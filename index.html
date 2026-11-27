@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Strokes – Golf Games</title>
+<meta name="description" content="Golf games, scoring, settle-up and handicap tracking for your group.">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Strokes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a caddie's clipboard: practical, confident, easy to read in sunlight
@@ -101,11 +110,13 @@ details ul{font-size:14px;padding-left:18px}
     <span id="saveState" class="pill">Loading…</span>
   </div>
   <nav class="tabs" id="tabs">
-    <a href="#setup">Setup</a><a href="#play">Scorecard</a><a href="#results">Results &amp; pay</a><a href="#handicap">My handicap</a>
+    <a href="#setup">Setup</a><a href="#play">Scorecard</a><a href="#results">Results &amp; pay</a><a href="#handicap">My handicap</a><a href="#account">Account</a>
   </nav>
 </header>
 <main id="view"></main>
 
+<script src="/config.js"></script>
+<script src="/vendor/supabase-2.119.0.js"></script>
 <script>
 {
 /* =========================================================
@@ -694,7 +705,7 @@ function hookChart() {
 /* =========================================================
    8. RENDER + ROUTING – tabs live in the URL hash (#play etc.)
    ========================================================= */
-const VIEWS = { setup: viewSetup, play: viewPlay, results: viewResults, handicap: viewHandicap };
+const VIEWS = { setup: viewSetup, play: viewPlay, results: viewResults, handicap: viewHandicap, account: viewAccount };
 const route = () => { const t = location.hash.slice(1); return VIEWS[t] ? t : 'play'; };
 function render() {
   if (!S) return;                     // nothing to draw until data has loaded
@@ -705,7 +716,7 @@ function render() {
 }
 // Re-render after the browser has moved focus, then put focus back where it was
 function renderSoon() { setTimeout(() => { const id = document.activeElement?.id; render(); if (id) document.getElementById(id)?.focus(); }, 0); }
-function commit() { S.sample = false; save(); renderSoon(); }
+function commit() { S.sample = false; S.updatedAt = Date.now(); save(); renderSoon(); }
 
 /* =========================================================
    9. EVENTS – one listener per event type, routed by data-* attributes
@@ -737,6 +748,9 @@ document.addEventListener('click', e => {
   const r = R(), d = b.dataset;
   if (d.act === 'searchCourse') return runSearch($('#cq').value);   // async actions handle their own saving
   if (d.act === 'pickRemote') return pickRemote(d.id);
+  if (['signUp', 'reset', 'signOut'].includes(d.act)) return authAction(d.act);
+  if (d.act === 'syncNow') return syncDown();
+  if (d.act === 'install') { installPrompt?.prompt(); installPrompt?.userChoice.finally(() => { installPrompt = null; render(); }); return; }
   switch (d.act) {
     case 'addPlayer': { const id = uid(); S.players.push({ id, name: 'Player ' + (S.players.length + 1), index: 18, venmo: '' }); r.playing.push(id); r.scores[id] = HOLES.map(() => null); break; }
     case 'delPlayer': S.players = S.players.filter(p => p.id !== d.id); r.playing = r.playing.filter(i => i !== d.id); delete r.scores[d.id]; break;
@@ -781,6 +795,8 @@ document.addEventListener('click', e => {
   commit();
 });
 document.addEventListener('submit', e => {
+  if (e.target.id === 'authForm') { e.preventDefault(); return authAction('signIn'); }
+  if (e.target.id === 'newPassForm') { e.preventDefault(); return authAction('newPass'); }
   if (e.target.id !== 'histForm') return;
   e.preventDefault();
   const f = new FormData(e.target);
@@ -791,9 +807,9 @@ window.addEventListener('hashchange', render);
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'cq') { e.preventDefault(); runSearch(e.target.value); } });
 
 /* =========================================================
-   10. SAVING – your account (if available), else this browser
+   10. SAVING – always on this device; also to your account when signed in
    ========================================================= */
-const KEY = 'press-golf-v1';   // same key as before, so old saves are found and upgraded
+const KEY = 'press-golf-v1';   // kept from the first version so old saves are found and upgraded
 const pill = t => { $('#saveState').textContent = t; };
 // Older saves (version 1) had one rating/slope per round; upgrade them to the tee list
 function migrate(s) {
@@ -807,30 +823,130 @@ function migrate(s) {
   return s;
 }
 function valid(s) { s = migrate(s); return s && s.v === 2 && Array.isArray(s.players) && s.round && Array.isArray(s.round.tees) && Array.isArray(s.history) ? s : null; }
-let lsOk = true;
+let lsOk = true, saveTimer;
 function loadLocal() { try { const t = localStorage.getItem(KEY); return t ? valid(JSON.parse(t)) : null; } catch (e) { lsOk = false; return null; } }
-let docRef = null, saveTimer, chain = Promise.resolve();
+function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { lsOk = false; } }
+const localLabel = () => lsOk ? 'Saved on this device' : 'Not saved: changes reset on reload';
 function save() { clearTimeout(saveTimer); pill('Saving…'); saveTimer = setTimeout(writeNow, 700); }
 function writeNow() {
-  const json = JSON.stringify(S);
-  try { localStorage.setItem(KEY, json); } catch (e) { lsOk = false; }
-  if (docRef) chain = chain.then(() => docRef.set({ json, at: Date.now() })).then(() => pill('Saved to your account'), () => pill(lsOk ? 'Saved on this device' : 'Not saved'));
-  else pill(lsOk ? 'Saved on this device' : 'Not saved: changes reset on reload');
+  saveLocal();
+  if (cloud.user) pushUp(); else pill(localLabel());
 }
-async function connect() {
-  const timer = setTimeout(() => { if (!docRef) pill(lsOk ? 'Saved on this device' : 'Not saved'); }, 10000);
+
+/* =========================================================
+   11. ACCOUNTS – Supabase handles sign-in; one row per person holds their data
+   ========================================================= */
+const CFG = window.STROKES_CONFIG || {};
+const cloud = { sb: null, user: null, msg: '', busy: false, recovery: false, lastPull: 0 };
+function initCloud() {
+  if (!CFG.supabaseUrl || !CFG.supabaseAnonKey || !window.supabase?.createClient) return;   // accounts not switched on yet
+  cloud.sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey,
+    { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+  cloud.sb.auth.onAuthStateChange((event, session) => {
+    const u = session?.user || null, changed = (u?.id || null) !== (cloud.user?.id || null);
+    cloud.user = u;
+    if (event === 'PASSWORD_RECOVERY') { cloud.recovery = true; location.hash = '#account'; }
+    // Supabase asks us not to call it again inside this callback, so the sync waits a tick
+    if (u && changed) setTimeout(syncDown, 0);
+    if (!u) pill(localLabel());
+    render();
+  });
+}
+// Pull your saved data. Whichever copy (this device or the account) was changed last wins.
+async function syncDown() {
+  if (!cloud.user) return;
+  cloud.lastPull = Date.now(); pill('Syncing…');
+  const { data, error } = await cloud.sb.from('user_state').select('data').eq('user_id', cloud.user.id).maybeSingle();
+  if (error) { console.error(error); pill('Sync problem: ' + localLabel().toLowerCase()); return; }
+  const remote = data && valid(data.data);
+  if (remote && (S.sample || (remote.updatedAt || 0) > (S.updatedAt || 0))) {
+    S = remote; saveLocal(); render(); pill('Synced to your account');
+  } else if (!S.sample) await pushUp();
+  else pill('Synced to your account');
+}
+let pushChain = Promise.resolve();
+function pushUp() {
+  if (!cloud.user) return pushChain;
+  const row = { user_id: cloud.user.id, data: JSON.parse(JSON.stringify(S)), updated_at: new Date().toISOString() };
+  pill('Syncing…');
+  pushChain = pushChain.then(async () => {   // one save at a time, in order
+    const { error } = await cloud.sb.from('user_state').upsert(row);
+    if (error) console.error(error);
+    pill(error ? 'Sync problem: ' + localLabel().toLowerCase() : 'Synced to your account');
+  });
+  return pushChain;
+}
+// When you come back to the app (say, on your phone after setting up a game on the computer), grab the latest
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && cloud.user && Date.now() - cloud.lastPull > 15000) syncDown();
+});
+async function authAction(kind) {
+  const email = ($('#acEmail')?.value || '').trim(), password = $('#acPass')?.value || '';
+  const ask = msg => { cloud.msg = msg; cloud.busy = false; render(); };
+  if (kind !== 'signOut' && kind !== 'newPass' && !/^\S+@\S+\.\S+$/.test(email)) return ask('Enter your email address.');
+  if ((kind === 'signIn' || kind === 'signUp') && password.length < 6) return ask('Passwords need at least 6 characters.');
+  cloud.busy = true; cloud.msg = ''; render();
   try {
-    if (!window.claude?.use) throw 0;
-    const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
-    const id = db && user && await user.id();
-    if (!id) throw 0;
-    const ref = db.collection('data/users/' + id).doc('state');
-    const snap = await ref.get();
-    const data = snap && typeof snap.data === 'function' ? snap.data() : snap;
-    if (data && data.json) { const s = valid(JSON.parse(data.json)); if (s) { S = s; render(); } }
-    docRef = ref; pill('Saved to your account');
-  } catch (e) { pill(lsOk ? 'Saved on this device' : 'Not saved'); }
-  clearTimeout(timer);
+    if (kind === 'signIn') {
+      const { error } = await cloud.sb.auth.signInWithPassword({ email, password }); if (error) throw error;
+      ask('');
+    } else if (kind === 'signUp') {
+      const { data, error } = await cloud.sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + '/' } });
+      if (error) throw error;
+      ask(data.session ? 'Account created. You\'re signed in.' : 'Almost done: check your email and tap the confirmation link, then sign in here.');
+    } else if (kind === 'reset') {
+      const { error } = await cloud.sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/' });
+      if (error) throw error;
+      ask('Check your email for a link to set a new password.');
+    } else if (kind === 'newPass') {
+      const pw = $('#acNew')?.value || '';
+      if (pw.length < 6) return ask('Passwords need at least 6 characters.');
+      const { error } = await cloud.sb.auth.updateUser({ password: pw }); if (error) throw error;
+      cloud.recovery = false; ask('Password updated.');
+    } else if (kind === 'signOut') {
+      await pushChain; await cloud.sb.auth.signOut(); ask('Signed out. This device keeps a copy of your data.');
+    }
+  } catch (e) { ask(e.message || 'Something went wrong. Try again.'); }
+}
+
+/* =========================================================
+   12. INSTALLING – home-screen app on phones, and working offline
+   ========================================================= */
+let installPrompt = null;
+const isInstalled = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; render(); });
+window.addEventListener('appinstalled', () => { installPrompt = null; render(); });
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
+  navigator.serviceWorker.register('/sw.js').catch(e => console.warn('Offline mode unavailable', e));
+
+function viewAccount() {
+  const installCard = `<section class="card">
+    <h2>Get the app</h2>
+    ${isInstalled() ? '<p><span class="ok">✓ Installed.</span> You\'re using Strokes as an app.</p>'
+      : installPrompt ? '<p>Add Strokes to your home screen so it opens like an app, full screen, even with weak signal on the course.</p><button class="pri" data-act="install">Install Strokes</button>'
+      : isIOS() ? `<p>On iPhone, open this page in <b>Safari</b>, then:</p>
+          <ol><li>Tap the <b>Share</b> button (the square with an arrow pointing up).</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. Strokes now has its own icon.</li></ol>`
+      : `<p>Open your browser's menu (⋮ or ⋯) and choose <b>Install app</b> or <b>Add to Home screen</b>. On iPhone, use Safari's Share button, then <b>Add to Home Screen</b>.</p>`}
+  </section>`;
+  const msg = cloud.msg ? `<p class="${/check your email|created|updated|signed out/i.test(cloud.msg) ? 'hint' : 'warn'}">${esc(cloud.msg)}</p>` : '';
+  let acct;
+  if (!cloud.sb) acct = `<p>Accounts aren't switched on for this site yet, so everything saves on this device only.</p>
+    <p class="hint">Site owner: add your Supabase project URL and anon key to <code>config.js</code>.</p>`;
+  else if (cloud.recovery) acct = `<p>Choose a new password.</p>
+    <form id="newPassForm" class="grid4"><label class="f">New password<input id="acNew" type="password" autocomplete="new-password" minlength="6" required></label>
+    <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Save password</button></label></form>${msg}`;
+  else if (cloud.user) acct = `<p>Signed in as <b>${esc(cloud.user.email)}</b>.</p>
+    <p class="hint" style="margin-top:0">Your players, rounds, handicap history and saved courses sync to every device where you sign in.</p>
+    <div class="row" style="margin-top:12px"><button data-act="syncNow">Sync now</button><button class="ghost" data-act="signOut">Sign out</button></div>${msg}`;
+  else acct = `<p>Sign in to keep your games, players and handicap history on every device. Set up a game on your computer, then open Strokes on your phone and it's there.</p>
+    <form id="authForm" class="grid4" style="margin-top:8px">
+      <label class="f">Email<input id="acEmail" type="email" autocomplete="email" required></label>
+      <label class="f">Password<input id="acPass" type="password" autocomplete="current-password" minlength="6" required></label>
+      <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Sign in</button></label>
+    </form>
+    <div class="row" style="margin-top:10px"><button data-act="signUp" ${cloud.busy ? 'disabled' : ''}>Create account</button><button class="ghost" data-act="reset">Forgot password?</button></div>${msg}`;
+  return `${installCard}<section class="card"><h2>Account</h2>${acct}</section>`;
 }
 
 // Start-up: load the course list (a file next to this page), then saved data, then draw
@@ -843,8 +959,9 @@ async function loadCourses() {
 }
 loadCourses().then(() => {
   S = loadLocal() || freshState();
+  initCloud();          // signs you back in automatically if you were signed in before
   render();
-  connect();
+  pill(localLabel());
 });
 }
 </script>

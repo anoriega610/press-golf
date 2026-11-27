@@ -18,6 +18,10 @@ Golf games, scoring, settle-up and handicap tracking for your group.
 | `api/course.js` | Server code: `/api/course?id=…` loads one course and converts it to Strokes' format |
 | `api/_lib.js` | Shared helper that does the converting |
 | `package.json` | Tells Vercel this is a modern Node.js project |
+| `config.js` | Supabase project URL and public key (turns on accounts) |
+| `supabase/setup.sql` | One-time database setup: the table and its privacy rules |
+| `manifest.webmanifest`, `sw.js`, `icons/` | Make Strokes installable and usable offline |
+| `vendor/` | The Supabase sign-in library, kept with the site so it works offline |
 
 ## Put it online (free, about 10 minutes)
 
@@ -40,9 +44,24 @@ npx vercel dev
 
 Then open http://localhost:3000. (Opening `index.html` by double-clicking also works, but course search needs the server, so it only works through `vercel dev` or the live site.)
 
-## How saving works right now
+## Accounts (Supabase)
 
-On your own site, everything saves in the browser on that device (rounds, players, handicap history, My courses). A good next step is accounts with a database (for example Supabase) so data follows you across devices and your group can share one live scorecard.
+Everything always saves on the device. With accounts switched on, signed-in players also sync to every device where they sign in: set up a game on the computer, open Strokes on your phone, and it's there.
+
+To switch accounts on:
+1. Create a free project at supabase.com.
+2. In the project, open **SQL Editor → New query**, paste everything from `supabase/setup.sql`, and click **Run**.
+3. Under **Authentication → URL Configuration**, set **Site URL** to your Strokes address (for example `https://press-golf-kappa.vercel.app`).
+4. Copy the **Project URL** and the **publishable** (or **anon public**) key from **Project Settings → API Keys / Data API** into `config.js`. Never use the secret or service_role key here.
+
+Sync rule: whichever copy was changed most recently wins. Each person's data is one row, protected so only they can read or change it.
+
+## Installing on a phone
+
+- **iPhone:** open the site in Safari → Share → **Add to Home Screen**.
+- **Android:** open it in Chrome → **Install app** (or use the Install button on the Account tab).
+
+After the first visit it opens and keeps scoring even with no signal; it syncs again when you're back online.
 
 ## Data credits
 
