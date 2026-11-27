@@ -116,7 +116,7 @@ details ul{font-size:14px;padding-left:18px}
 @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
 @keyframes splashSafety{to{opacity:0;visibility:hidden}}
-@media(prefers-reduced-motion:reduce){#splash *{animation:none!important}}
+@media(prefers-reduced-motion:reduce){#splash *,.livedot{animation:none!important}}
 /* Round tab */
 .seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px;margin-top:14px}
 .seg button{border:0;background:transparent;min-height:42px;border-radius:9px;font-size:14px;color:var(--mute)}
@@ -129,6 +129,16 @@ details ul{font-size:14px;padding-left:18px}
 .teams{display:grid;gap:8px}.trow{display:flex;align-items:center;justify-content:space-between;gap:12px}.trow b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .seg2{grid-template-columns:repeat(2,minmax(0,1fr));margin:0;min-width:190px}
 .rhead{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}.rhead>div{min-width:0}.rhead button{flex:none;min-height:40px;padding:0 12px}
+.tabs a{position:relative}.tabs a[data-badge]:not([data-badge="0"])::after{content:attr(data-badge);position:absolute;top:2px;right:calc(50% - 22px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--red);color:#000;font:700 11px/18px Inter,sans-serif;text-align:center}
+.seg3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.livedot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-right:6px;vertical-align:middle;animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.post .pscore{font:700 44px/1 'Barlow Condensed',sans-serif}
+.reacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.reacts button{min-height:38px;padding:0 10px;border-radius:99px;font-size:17px}.reacts button span{font-size:13px;color:var(--mute)}
+.reacts button.on{background:var(--tint);border-color:var(--green)}
+.coms{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px;font-size:15px}
+.linkish{min-height:0;padding:0 4px;border:0;background:none;color:var(--mute);font-size:12px;font-weight:500;text-decoration:underline}
+.notes li.unread{background:linear-gradient(90deg,rgba(34,197,94,.12),transparent);border-radius:8px;padding-inline:8px}
 .hs{display:block;font:500 11px Inter,sans-serif;color:var(--mute);white-space:nowrap}
 .stand{margin-bottom:6px}.stand td{font-size:15px}.stand td.num{font:700 20px 'Barlow Condensed',sans-serif}.stand tr.lead td:first-child{font-weight:700}.stand tr.lead td:first-child::before{content:'● ';color:var(--green)}
 .hbh{margin-top:6px}.hbh>summary{margin:8px 0 4px}
@@ -161,15 +171,16 @@ details ul{font-size:14px;padding-left:18px}
 @media(max-width:700px){
   .top{padding-bottom:12px}
   .bar h1{font-size:28px}.bar p{display:none}.bar>svg{width:34px;height:34px}
-  .pill{font-size:12px;padding:4px 9px}
+  .bar{flex-wrap:nowrap}.pill{font-size:12px;padding:4px 9px;max-width:42vw;overflow:hidden;text-overflow:ellipsis}
   .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;margin:0;background:rgba(0,0,0,.94);backdrop-filter:blur(10px);border-top:1px solid var(--line);
-    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom));max-width:none;overflow:visible}
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom));max-width:none;overflow:visible}
   .tabs a{flex-direction:column;gap:3px;padding:6px 2px;border-radius:10px;font-size:11px;font-weight:600;opacity:.7;justify-content:center;min-height:48px}
   .tabs a.on{background:transparent;opacity:1}
   .tabs svg{width:24px;height:24px}
   main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
   .startbar{bottom:calc(84px + env(safe-area-inset-bottom))}
   .seg button{font-size:13px}
+  .tabs a span{font-size:10.5px}
   .strokes.stack td{padding-inline-start:7em}.strokes.stack td::before{width:6.5em;margin-inline-start:-7em}
   .gtab th,.gtab td{padding:6px 4px}.gtab td{font-size:15px}.gtab th{font-size:12px}
   .rhead h2{font-size:24px}
@@ -202,7 +213,7 @@ details ul{font-size:14px;padding-left:18px}
     <a href="#account" id="acctBtn" class="avatar" aria-label="Account"></a>
   </div>
   <nav class="tabs" id="tabs">
-    <a href="#home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a><a href="#round"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 21V3"/><path d="M7 4l11 4-11 4"/><path d="M4 21h8"/></svg><span>Round</span></a><a href="#results"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 2.6 4.5 3 4.5 1.3 4.5 3-2 3-4.5 3-4.5-1.3-4.5-3"/></svg><span>Pay</span></a><a href="#handicap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19l5-6 4 3 7-9"/><path d="M15 7h5v5"/></svg><span>Handicap</span></a>
+    <a href="#home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a><a href="#round"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 21V3"/><path d="M7 4l11 4-11 4"/><path d="M4 21h8"/></svg><span>Round</span></a><a href="#social" id="socialTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.6c2.6.2 4.6 1.9 5.3 4.9"/></svg><span>Social</span></a><a href="#results"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 2.6 4.5 3 4.5 1.3 4.5 3-2 3-4.5 3-4.5-1.3-4.5-3"/></svg><span>Pay</span></a><a href="#handicap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19l5-6 4 3 7-9"/><path d="M15 7h5v5"/></svg><span>Handicap</span></a>
   </nav>
 </header>
 <main id="view"></main>
@@ -600,7 +611,7 @@ function viewSetup() {
       <thead><tr><th>Playing</th><th>Name</th><th>Handicap index</th><th>Tees</th><th>Venmo username</th><th class="num">Course hcp</th><th class="num">Gets strokes</th><th></th></tr></thead>
       <tbody>${S.players.map(p => { const on = r.playing.includes(p.id); return `<tr>
         <td><input type="checkbox" id="pl-${p.id}" data-play="${p.id}" ${on ? 'checked' : ''} aria-label="${esc(p.name)} is playing"></td>
-        <td><input id="pn-${p.id}" data-p="${p.id}" data-k="name" value="${esc(p.name)}" aria-label="Name">${p.friendId ? '<span class="chip good" style="margin-top:4px">Friend · auto-updates</span>' : ''}</td>
+        <td><input id="pn-${p.id}" data-p="${p.id}" data-k="name" value="${esc(p.name)}" aria-label="Name">${p.friendId ? `<span class="chip good" style="margin-top:4px">${(() => { const m = social.members.find(x => x.user_id === p.friendId); return m ? (m.status === 'joined' ? 'Joined' : m.status === 'declined' ? 'Declined' : 'Invite sent') : 'Friend'; })()}</span>` : ''}</td>
         <td><input id="pi-${p.id}" data-p="${p.id}" data-k="index" inputmode="decimal" value="${showIdx(p.index)}" aria-label="Handicap index"></td>
         <td><select id="pt-${p.id}" data-ptee="${p.id}" aria-label="Tees for ${esc(p.name)}">
           <option value="">Default (${esc(dt.name)})</option>
@@ -634,7 +645,7 @@ function viewSetup() {
 function friendPicker() {
   if (!cloud.user || !social.ready) return '';
   const r = R(), avail = social.friends.filter(f => { const p = S.players.find(x => x.friendId === f.id); return !p || !r.playing.includes(p.id); });
-  if (!social.friends.length) return '<a class="btn ghost" href="#account">+ Find friends</a>';
+  if (!social.friends.length) return '<a class="btn ghost" href="#social">+ Find friends</a>';
   if (!avail.length) return '';
   return `<select id="friendPick" style="width:auto" aria-label="Friend to add">${avail.map(f => `<option value="${esc(f.id)}">${esc(f.display_name || f.username)}${f.handicap_index != null ? ' (' + esc(showIdx(+f.handicap_index)) + ')' : ''}</option>`).join('')}</select>
     <button class="pri" data-act="addFriend">+ Add friend to game</button>`;
@@ -954,6 +965,7 @@ function archiveRound() {
     players: c.ids.map(i => ({ id: i, name: c.name(i),
       gross: sum(HOLES.map(h => gross(i, h))), money: Math.round((totals[i] || 0) * 100) / 100 })) };
   S.rounds = [entry, ...(S.rounds || [])].slice(0, 200);
+  createPost(entry);
 }
 
 /* ---------- Home ---------- */
@@ -1048,7 +1060,8 @@ function viewHome() {
         : '<p class="hint">Finish a round (Pay tab → Finish &amp; save round) and your winnings and losses add up here.</p>'}
     </section>
 
-    ${social.incoming.length ? `<section class="card row wide"><div><h3>${social.incoming.length} friend request${social.incoming.length === 1 ? '' : 's'}</h3><p class="hint" style="margin:2px 0 0">${social.incoming.map(x => esc(x.display_name)).join(', ')} want${social.incoming.length === 1 ? 's' : ''} to be friends.</p></div><a class="btn pri end" href="#account">Review</a></section>` : ''}
+    ${social.live.filter(l => l.status === 'live' && l.my === 'invited').map(l => `<section class="card row wide"><div><h3>${esc(nameOf(l.host) || 'A friend')} invited you to play</h3><p class="hint" style="margin:2px 0 0">${esc(l.course)}</p></div><div class="row end"><button class="ghost" data-act="declineRound" data-id="${esc(l.id)}">Decline</button><button class="pri" data-act="joinRound" data-id="${esc(l.id)}">Join</button></div></section>`).join('')}
+    ${social.incoming.length ? `<section class="card row wide"><div><h3>${social.incoming.length} friend request${social.incoming.length === 1 ? '' : 's'}</h3><p class="hint" style="margin:2px 0 0">${social.incoming.map(x => esc(x.display_name)).join(', ')} want${social.incoming.length === 1 ? 's' : ''} to be friends.</p></div><a class="btn pri end" href="#social">Review</a></section>` : ''}
     ${cloud.sb && !cloud.user ? `<section class="card row wide"><div><h3>Keep everything on every device</h3><p class="hint" style="margin:2px 0 0">Sign in and your rounds, players and handicap follow you from computer to phone.</p></div><a class="btn pri end" href="#account">Sign in</a></section>` : ''}
   </div>`;
 }
@@ -1115,7 +1128,7 @@ function hookChart() {
 /* =========================================================
    8. RENDER + ROUTING – tabs live in the URL hash (#play etc.)
    ========================================================= */
-const VIEWS = { home: viewHome, round: viewRound, results: viewResults, handicap: viewHandicap, account: viewAccount };
+const VIEWS = { home: viewHome, round: viewRound, social: viewSocialTab, results: viewResults, handicap: viewHandicap, account: viewAccount, live: viewLive };
 const ALIASES = { setup: 'round', play: 'round' };   // old links still work
 const route = () => { const h = location.hash.slice(1), t = ALIASES[h] || h; return VIEWS[t] ? t : 'home'; };
 function render() {
@@ -1126,7 +1139,8 @@ function render() {
   if (ab) { const u = cloud.user; ab.classList.toggle('in', !!u);
     ab.innerHTML = u ? esc((u.email || '?')[0].toUpperCase())
       : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>';
-    ab.dataset.badge = social.incoming.length;
+    ab.dataset.badge = 0;
+    const stab = $('#socialTab'); if (stab) stab.dataset.badge = cloud.user ? unreadCount() : 0;
     ab.setAttribute('aria-label', u ? 'Account: ' + u.email + (social.incoming.length ? `, ${social.incoming.length} friend request${social.incoming.length === 1 ? '' : 's'}` : '') : 'Account: sign in'); }
   $('#view').innerHTML = VIEWS[t]();
   if (t === 'handicap') hookChart();
@@ -1150,6 +1164,7 @@ document.addEventListener('change', e => {
   else if (d.g) { const g = r.games.find(x => x.id === d.g);
     if (d.k === 'stake') g.stake = Math.max(0, +v || 0); else g.opts[d.k.slice(4)] = v; }
   else if (d.me) S.meId = v;
+  else if (d.share) S.shareRounds = !!v;
   else if (d.course) { if (v) applyCourse(r, findCourse(v)); else r.courseId = null; }   // picking a course fills everything in
   else if (d.teeidx) r.teeIdx = +v;
   else if (d.ptee) { if (v === '') delete r.ptee[d.ptee]; else r.ptee[d.ptee] = +v; }
@@ -1169,6 +1184,16 @@ document.addEventListener('click', e => {
   if (d.act === 'mode') { cloud.email = ($('#acEmail')?.value || cloud.email).trim(); cloud.mode = d.mode; cloud.msg = ''; return render(); }
   if (d.act === 'syncNow') return syncDown();
   if (d.act === 'frRequest') return socialAction('request', d.id);
+  if (d.act === 'react') return feedAction('react', d.id, d.k);
+  if (d.act === 'delComment') return feedAction('delComment', d.id);
+  if (d.act === 'delPost') {
+    if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Tap again'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Delete'; } }, 3000); return; }
+    return feedAction('delPost', d.id); }
+  if (d.act === 'joinRound') return feedAction('join', d.id);
+  if (d.act === 'declineRound') return feedAction('decline', d.id);
+  if (d.act === 'watchLive') return openLive(d.id);
+  if (d.act === 'liveMode') { live.mode = d.m; return render(); }
+  if (d.act === 'frToRound') { addFriendToGame(d.id); inviteFriends([d.id]); if (isStarted()) editing = true; commit(); location.hash = '#round'; return; }
   if (d.act === 'frAccept') return socialAction('accept', d.fid);
   if (d.act === 'frRemove') return socialAction('remove', d.fid);
   if (d.act === 'frUnfriend') {
@@ -1187,7 +1212,7 @@ document.addEventListener('click', e => {
       const full = c.ids.filter(i => teams[i] === want && i !== d.p);
       if (full.length > 1) teams[full[full.length - 1]] = want === 1 ? 2 : 1;
       g.opts.teams = teams; delete g.opts.partner; break; }
-    case 'addFriend': { const v = $('#friendPick')?.value; if (!v) return; addFriendToGame(v); break; }
+    case 'addFriend': { const v = $('#friendPick')?.value; if (!v) return; addFriendToGame(v); inviteFriends([v]); break; }
     case 'delGame': r.games = r.games.filter(g => g.id !== d.id); break;
     case 'addTee': r.tees.push({ name: 'New tee', rating: 70, slope: 120, yards: null, holes: null }); break;
     case 'delTee': { const i = +d.i; r.tees.splice(i, 1);
@@ -1203,14 +1228,14 @@ document.addEventListener('click', e => {
     case 'newRound':
       if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Tap again to clear'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Clear scores'; } }, 3000); return; }
       archiveRound(); r.scores = {}; r.wolf = {}; r.hole = 0; r.started = false; location.hash = '#round'; break;
-    case 'finishRound': archiveRound(); r.scores = {}; r.wolf = {}; r.hole = 0; r.started = false; editing = false; location.hash = '#home'; break;
-    case 'startRound': r.started = true; editing = false; roundMode = 'enter'; if (!anyScores()) r.hole = 0; window.scrollTo(0, 0); break;
+    case 'finishRound': closeLive('finished'); archiveRound(); r.scores = {}; r.wolf = {}; r.hole = 0; r.started = false; editing = false; location.hash = '#home'; break;
+    case 'startRound': r.started = true; editing = false; roundMode = 'enter'; if (!anyScores()) r.hole = 0; window.scrollTo(0, 0); inviteFriends(friendIdsInRound()); break;
     case 'editSetup': editing = true; window.scrollTo(0, 0); render(); return;
     case 'backToScoring': editing = false; window.scrollTo(0, 0); render(); return;
     case 'rmode': roundMode = d.m; render(); return;
     case 'discardRound':
       if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Tap again to discard'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Discard round'; } }, 3000); return; }
-      r.scores = {}; r.wolf = {}; r.hole = 0; r.started = false; editing = false; window.scrollTo(0, 0); break;
+      closeLive('cancelled'); r.scores = {}; r.wolf = {}; r.hole = 0; r.started = false; editing = false; window.scrollTo(0, 0); break;
     case 'go': r.hole = Math.max(0, Math.min(17, +d.h)); break;
     case 'sc': { const a = r.scores[d.p] ||= HOLES.map(() => null), cur = a[r.hole];
       let n = cur == null ? r.pars[r.hole] + (+d.d < 0 ? -1 : 0) : cur + +d.d;
@@ -1240,6 +1265,7 @@ document.addEventListener('submit', e => {
   if (e.target.id === 'newPassForm') { e.preventDefault(); return authAction('newPass'); }
   if (e.target.id === 'profileForm') { e.preventDefault(); return socialAction('saveProfile'); }
   if (e.target.id === 'findForm') { e.preventDefault(); return socialAction('find'); }
+  if (e.target.classList.contains('cform')) { e.preventDefault(); return feedAction('comment', e.target.dataset.post); }
   if (e.target.id !== 'histForm') return;
   e.preventDefault();
   const f = new FormData(e.target);
@@ -1276,7 +1302,7 @@ const localLabel = () => lsOk ? 'Saved on this device' : 'Not saved: changes res
 function save() { clearTimeout(saveTimer); pill('Saving…'); saveTimer = setTimeout(writeNow, 700); }
 function writeNow() {
   saveLocal();
-  if (cloud.user) pushUp(); else pill(localLabel());
+  if (cloud.user) { pushUp(); publishLive(); } else pill(localLabel());
 }
 
 /* =========================================================
@@ -1306,9 +1332,9 @@ async function syncDown() {
   if (error) { console.error(error); pill('Sync problem: ' + localLabel().toLowerCase()); return; }
   const remote = data && valid(data.data);
   if (remote && (S.sample || (remote.updatedAt || 0) > (S.updatedAt || 0))) {
-    S = remote; saveLocal(); render(); pill('Synced to your account');
+    S = remote; saveLocal(); render(); pill('Synced');
   } else if (!S.sample) await pushUp();
-  else pill('Synced to your account');
+  else pill('Synced');
   loadSocial();
 }
 let pushChain = Promise.resolve();
@@ -1319,13 +1345,14 @@ function pushUp() {
   pushChain = pushChain.catch(() => {}).then(async () => {   // one save at a time, in order; a failed save never blocks the next
     const { error } = await cloud.sb.from('user_state').upsert(row);
     if (error) console.error(error);
-    pill(error ? 'Sync problem: ' + localLabel().toLowerCase() : 'Synced to your account');
+    pill(error ? 'Sync problem: ' + localLabel().toLowerCase() : 'Synced');
     if (!error) await syncMyIndex();
   });
   return pushChain;
 }
 /* ---------- Friends: profiles, requests, and pulling friends into games ---------- */
-const social = { ready: false, missing: false, profile: null, friends: [], incoming: [], outgoing: [], results: [], msg: '', q: '' };
+const social = { ready: false, missing: false, feedMissing: false, profile: null, friends: [], incoming: [], outgoing: [], results: [], msg: '', q: '',
+  notes: [], posts: [], comments: [], reactions: [], live: [], members: [] };
 const tableMissing = e => ['42P01', 'PGRST205', 'PGRST202', '42883'].includes(e?.code) || /does not exist|could not find/i.test(e?.message || '');
 async function loadSocial() {
   try { await loadSocialInner(); } catch (e) { console.error('Friends unavailable', e); social.missing = tableMissing(e); render(); }
@@ -1348,6 +1375,7 @@ async function loadSocialInner() {
     .sort((a, b) => String(a.display_name).localeCompare(String(b.display_name)));
   social.incoming = (rq.data || []).filter(x => x.direction === 'incoming');
   social.outgoing = (rq.data || []).filter(x => x.direction === 'outgoing');
+  await loadFeed(uid);
   social.ready = true;
   refreshLinkedPlayers();
   await syncMyIndex();
@@ -1419,18 +1447,15 @@ function addFriendToGame(fid) {
   }
   if (!R().playing.includes(p.id)) R().playing = S.players.map(x => x.id).filter(id => id === p.id || R().playing.includes(id));
 }
-function viewSocial() {
+function socialCards() {
   const me = P(S.meId), pf = social.profile || {};
-  if (social.missing) return `<section class="card"><h2>Friends</h2><p>Friends need a one-time database update.</p>
-    <p class="hint">Site owner: run <code>supabase/friends.sql</code> in the Supabase SQL Editor.</p></section>`;
-  if (!social.ready) return `<section class="card"><h2>Friends</h2><p class="hint">Loading…</p></section>`;
   const st = id => social.friends.some(f => f.id === id) ? '<span class="chip good">Friends</span>'
     : social.outgoing.some(r => r.other_id === id) ? '<span class="chip">Request sent</span>'
     : social.incoming.some(r => r.other_id === id) ? '<span class="chip">Wants to be friends</span>'
     : `<button class="pri" data-act="frRequest" data-id="${esc(id)}">Add friend</button>`;
   const who = x => `<b>${esc(x.display_name || 'Golfer')}</b>${x.username ? ` <span class="hint" style="margin:0">@${esc(x.username)}</span>` : ''}`;
   const msg = social.msg ? `<p class="${/saved|sent|now friends/i.test(social.msg) ? 'hint' : 'warn'}">${esc(social.msg)}</p>` : '';
-  return `
+  const profileCard = `
   <section class="card">
     <h2>Your profile</h2>
     <p class="hint" style="margin:0 0 10px">Friends see this, and it fills in when they add you to a game. Your handicap index updates on its own from My handicap.</p>
@@ -1442,8 +1467,9 @@ function viewSocial() {
       <label class="f">Handicap index<input value="${esc(showIdx(me?.index))}" disabled></label>
       <label class="f">&nbsp;<button class="pri" type="submit">Save profile</button></label>
     </form>
-  </section>
-
+    <label class="chk" style="margin-top:6px"><input type="checkbox" id="shareChk" data-share="1" ${S.shareRounds !== false ? 'checked' : ''}> Share my finished rounds with friends</label>
+  </section>`;
+  const friendsCard = `
   <section class="card" id="friends-card">
     <h2>Friends</h2>
     <form id="findForm" class="row">
@@ -1459,15 +1485,227 @@ function viewSocial() {
     <h3 style="margin-top:16px">Your friends${social.friends.length ? ` (${social.friends.length})` : ''}</h3>
     ${social.friends.length ? `<ul class="list">${social.friends.map(f => `<li><div>${who(f)}
         <div class="sub">Index ${esc(showIdx(f.handicap_index == null ? null : +f.handicap_index))}${f.venmo ? ' · Venmo @' + esc(f.venmo) : ''}${f.ghin ? ' · GHIN ' + esc(f.ghin) : ''}</div></div>
-        <button class="ghost" data-act="frUnfriend" data-fid="${esc(f.fid)}">Remove</button></li>`).join('')}</ul>`
+        <div class="row" style="justify-content:flex-end">${S.players.some(p => p.friendId === f.id && R().playing.includes(p.id)) ? '<span class="chip good">In your round</span>' : `<button class="pri" data-act="frToRound" data-id="${esc(f.id)}">Add to round</button>`}<button class="ghost" data-act="frUnfriend" data-fid="${esc(f.fid)}">Remove</button></div></li>`).join('')}</ul>`
       : '<p class="hint">No friends yet. Ask your group to sign up, set a username, and find each other here.</p>'}
 
     ${social.outgoing.length ? `<h3 style="margin-top:16px">Sent requests</h3><ul class="list">${social.outgoing.map(x => `<li><div>${who(x)}</div>
       <button class="ghost" data-act="frRemove" data-fid="${esc(x.id)}">Cancel</button></li>`).join('')}</ul>` : ''}
   </section>`;
+  return { profileCard, friendsCard };
+}
+
+/* ---------- Feed, notifications and live rounds ---------- */
+const REACTS = [['fire', '🔥'], ['clap', '👏'], ['laugh', '😂'], ['flag', '⛳'], ['money', '💸']];
+async function loadFeed(uid) {
+  const [nt, ps, mem] = await Promise.all([
+    cloud.sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(40),
+    cloud.sb.from('posts').select('*').order('created_at', { ascending: false }).limit(30),
+    cloud.sb.from('round_members').select('round_id, status').eq('user_id', uid)]);
+  const err = nt.error || ps.error || mem.error;
+  if (err) { social.feedMissing = tableMissing(err); if (!social.feedMissing) console.error(err); return; }
+  social.feedMissing = false;
+  social.notes = nt.data || []; social.posts = ps.data || [];
+  const pids = social.posts.map(p => p.id);
+  if (pids.length) {
+    const [cm, rx] = await Promise.all([
+      cloud.sb.from('comments').select('*').in('post_id', pids).order('created_at', { ascending: true }),
+      cloud.sb.from('reactions').select('post_id, user_id, kind').in('post_id', pids)]);
+    social.comments = cm.data || []; social.reactions = rx.data || [];
+  } else { social.comments = []; social.reactions = []; }
+  const rids = (mem.data || []).filter(x => x.status !== 'declined').map(x => x.round_id);
+  if (rids.length) {
+    const lr = await cloud.sb.from('live_rounds').select('id, host, course, status, updated_at').in('id', rids);
+    social.live = (lr.data || []).map(l => ({ ...l, my: (mem.data.find(x => x.round_id === l.id) || {}).status }));
+  } else social.live = [];
+  await loadMembers();
+}
+async function loadMembers() {
+  if (!R().liveId) { social.members = []; return; }
+  const rm = await cloud.sb.from('round_members').select('user_id, status').eq('round_id', R().liveId);
+  social.members = rm.data || [];
+}
+const nameOf = id => id === cloud.user?.id ? (social.profile?.display_name || 'You') : (social.friends.find(f => f.id === id)?.display_name || null);
+const unreadCount = () => social.notes.filter(n => !n.read).length + social.incoming.length;
+async function markNotesRead() {
+  if (!cloud.user || !social.notes.some(n => !n.read)) return;
+  social.notes.forEach(n => n.read = true);
+  await cloud.sb.from('notifications').update({ read: true }).eq('user_id', cloud.user.id).eq('read', false);
+}
+
+// Hosting a live round: friends you add get an invite and can follow along
+function liveState() {
+  const r = R();
+  return { v: 2, host: social.profile?.display_name || P(S.meId)?.name || 'Host',
+    players: S.players.filter(p => r.playing.includes(p.id)).map(({ id, name, index, venmo, friendId }) => ({ id, name, index, venmo, friendId })),
+    round: JSON.parse(JSON.stringify(r)) };
+}
+let liveCreating = null;
+async function ensureLive() {
+  if (R().liveId) return R().liveId;
+  if (liveCreating) return liveCreating;
+  liveCreating = (async () => {
+    const { data, error } = await cloud.sb.from('live_rounds').insert({ host: cloud.user.id, course: R().courseName, state: liveState() }).select('id').single();
+    if (error) throw error;
+    R().liveId = data.id; S.updatedAt = Date.now(); saveLocal(); save();
+    return data.id;
+  })();
+  try { return await liveCreating; } finally { liveCreating = null; }
+}
+async function inviteFriends(ids) {
+  if (!cloud.user || !ids.length) return;
+  try {
+    const rid = await ensureLive();
+    for (const fid of ids) {
+      if (social.members.some(m => m.user_id === fid)) continue;
+      const { error } = await cloud.sb.from('round_members').insert({ round_id: rid, user_id: fid });
+      if (error && error.code !== '23505') console.error(error);
+    }
+    await loadMembers(); render();
+  } catch (e) { console.error('Invite failed', e); }
+}
+const friendIdsInRound = () => S.players.filter(p => p.friendId && R().playing.includes(p.id)).map(p => p.friendId);
+let liveTimer;
+function publishLive() {
+  if (!cloud.user || !R().liveId) return;
+  clearTimeout(liveTimer);
+  liveTimer = setTimeout(() => cloud.sb.from('live_rounds').update({ state: liveState(), course: R().courseName, updated_at: new Date().toISOString() }).eq('id', R().liveId)
+    .then(({ error }) => error && console.error(error)), 400);
+}
+async function closeLive(status) {
+  const id = R().liveId; if (!cloud.user || !id) return;
+  const state = liveState();
+  R().liveId = null; social.members = [];
+  await cloud.sb.from('live_rounds').update({ state, status, updated_at: new Date().toISOString() }).eq('id', id);
+}
+// Post a finished round to friends
+async function createPost(entry) {
+  if (!cloud.user || S.shareRounds === false) return;
+  const me = entry.players.find(p => p.id === S.meId);
+  const summary = { holes: entry.holes, games: entry.games, players: entry.players.map(p => ({ name: p.name, gross: p.gross, money: p.money, me: p.id === S.meId })) };
+  const { error } = await cloud.sb.from('posts').insert({ user_id: cloud.user.id, played_on: entry.date, course: entry.course, score: me ? me.gross : null, summary });
+  if (error) console.error(error); else loadSocial();
+}
+async function feedAction(kind, a, b) {
+  const uid = cloud.user?.id; if (!uid) return;
+  try {
+    if (kind === 'react') {
+      const mine = social.reactions.find(x => x.post_id === a && x.user_id === uid && x.kind === b);
+      if (mine) { social.reactions = social.reactions.filter(x => x !== mine); render(); await cloud.sb.from('reactions').delete().eq('post_id', a).eq('user_id', uid).eq('kind', b); }
+      else { social.reactions.push({ post_id: a, user_id: uid, kind: b }); render(); await cloud.sb.from('reactions').insert({ post_id: a, user_id: uid, kind: b }); }
+      return;
+    }
+    if (kind === 'comment') {
+      const input = document.querySelector(`[data-cinput="${CSS.escape(a)}"]`), body = (input?.value || '').trim().slice(0, 500);
+      if (!body) return;
+      const { error } = await cloud.sb.from('comments').insert({ post_id: a, user_id: uid, body }); if (error) throw error;
+    }
+    if (kind === 'delComment') { await cloud.sb.from('comments').delete().eq('id', a); }
+    if (kind === 'delPost') { await cloud.sb.from('posts').delete().eq('id', a); }
+    if (kind === 'join' || kind === 'decline') {
+      const { error } = await cloud.sb.from('round_members').update({ status: kind === 'join' ? 'joined' : 'declined' }).eq('round_id', a).eq('user_id', uid);
+      if (error) throw error;
+      if (kind === 'join') { await loadSocial(); return openLive(a); }
+    }
+    await loadSocial();
+  } catch (e) { console.error(e); social.msg = e.message || 'Something went wrong.'; render(); }
+}
+
+// Watching a friend's live round
+const live = { id: null, data: null, at: 0, mode: 'card', err: '' };
+function openLive(id) { live.id = id; live.data = null; live.mode = 'card'; live.err = ''; location.hash = '#live'; fetchLive(); }
+async function fetchLive() {
+  if (!live.id || !cloud.user) return;
+  const { data, error } = await cloud.sb.from('live_rounds').select('*').eq('id', live.id).maybeSingle();
+  if (error || !data) { live.err = error?.message || 'This round is no longer available.'; }
+  else { live.data = data; live.at = Date.now(); live.err = ''; }
+  if (route() === 'live') render();
+}
+function withRound(state, fn) {   // draw someone else's round with the same scorecard code
+  const saved = S;
+  S = { ...saved, players: state.players || [], round: state.round, meId: (state.players || []).find(p => p.friendId === cloud.user?.id)?.id || saved.meId };
+  try { return fn(); } finally { S = saved; }
+}
+function viewLive() {
+  if (!live.id) return `<section class="card"><h2>No round selected</h2><p><a href="#social">Back to Social</a></p></section>`;
+  if (live.err) return `<section class="card"><h2>Round unavailable</h2><p class="hint">${esc(live.err)}</p><a class="btn" href="#social">Back to Social</a></section>`;
+  if (!live.data) return `<section class="card"><h2>Loading round…</h2></section>`;
+  const st = live.data.state || {};
+  if (!st.round || !st.players) return `<section class="card"><h2>${esc(live.data.course)}</h2><p class="hint">The host hasn't started scoring yet.</p></section>`;
+  const seg = [['card', 'Card'], ['games', 'Games'], ['strokes', 'Strokes']];
+  return withRound(st, () => {
+    const c = makeCtx(), done = HOLES.filter(c.done).length;
+    const body = live.mode === 'games' ? gameSheets(c) : live.mode === 'strokes' ? strokesView(c) : playParts().card;
+    return `<section class="card">
+      <div class="rhead"><div><h2 style="margin:0">${esc(live.data.course)}</h2>
+        <p class="hint" style="margin:2px 0 0">${live.data.status === 'live' ? '<span class="livedot"></span>Live' : live.data.status === 'finished' ? 'Final' : 'Cancelled'} · ${esc(st.host || 'Host')} keeping score · ${done === 18 ? 'all 18 in' : done ? 'thru ' + done : 'not started'}</p></div>
+        <a class="btn ghost" href="#social">Back</a></div>
+      <div class="seg seg3" role="tablist">${seg.map(([k, l]) => `<button role="tab" aria-selected="${live.mode === k}" class="${live.mode === k ? 'on' : ''}" data-act="liveMode" data-m="${k}">${l}</button>`).join('')}</div>
+      <p class="hint" style="margin:8px 0 0">Updates every few seconds while you watch.</p>
+    </section>${body}`;
+  });
+}
+
+function postCard(p) {
+  const uid = cloud.user.id, mine = p.user_id === uid, who = nameOf(p.user_id) || 'Friend', sm = p.summary || {};
+  const me = (sm.players || []).find(x => x.me), coms = social.comments.filter(x => x.post_id === p.id), rx = social.reactions.filter(x => x.post_id === p.id);
+  const date = new Date(p.played_on + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  return `<article class="card post">
+    <div class="rhead"><div class="row" style="gap:10px;flex-wrap:nowrap"><span class="avatar in" aria-hidden="true">${esc(who[0].toUpperCase())}</span>
+      <div><b>${esc(who)}</b><div class="sub hint" style="margin:0">${esc(p.course)} · ${esc(date)}</div></div></div>
+      ${mine ? `<button class="ghost" data-act="delPost" data-id="${esc(p.id)}" aria-label="Delete post">Delete</button>` : ''}</div>
+    <div class="row" style="align-items:flex-end;gap:20px;margin:12px 0 4px">
+      ${p.score != null ? `<div><div class="pscore">${esc(p.score)}</div><span class="hint" style="margin:0">shot${sm.holes && sm.holes < 18 ? ' (' + esc(sm.holes) + ' holes)' : ''}</span></div>` : ''}
+      ${me && me.money ? `<div><div class="pscore ${cls(me.money)}">${fmt(me.money)}</div><span class="hint" style="margin:0">${esc((sm.games || []).join(', ') || 'games')}</span></div>` : ''}
+    </div>
+    ${(sm.players || []).length > 1 ? `<details><summary>Leaderboard</summary><ul class="list">${[...sm.players].sort((a, b) => a.gross - b.gross).map(x => `<li><div>${esc(x.name)}</div><div class="row" style="gap:14px"><span>${esc(x.gross)}</span>${x.money ? `<span class="${cls(x.money)}">${fmt(x.money)}</span>` : ''}</div></li>`).join('')}</ul></details>` : ''}
+    <div class="reacts">${REACTS.map(([k, e]) => { const n = rx.filter(x => x.kind === k).length, on = rx.some(x => x.kind === k && x.user_id === uid);
+      return `<button class="${on ? 'on' : ''}" data-act="react" data-id="${esc(p.id)}" data-k="${k}" aria-pressed="${on}" aria-label="React ${k}">${e}${n ? ` <span>${n}</span>` : ''}</button>`; }).join('')}</div>
+    ${coms.length ? `<ul class="coms">${coms.map(x => `<li><b>${esc(nameOf(x.user_id) || x.author_name || 'Golfer')}</b> ${esc(x.body)}${x.user_id === uid || mine ? ` <button class="linkish" data-act="delComment" data-id="${esc(x.id)}" aria-label="Delete comment">Delete</button>` : ''}</li>`).join('')}</ul>` : ''}
+    <form class="cform row" data-post="${esc(p.id)}" style="margin-top:8px;flex-wrap:nowrap">
+      <input data-cinput="${esc(p.id)}" placeholder="Add a comment" maxlength="500" aria-label="Comment" style="flex:1 1 auto;width:auto">
+      <button type="submit">Post</button></form>
+  </article>`;
+}
+function noteLine(n) {
+  const who = esc(n.actor_name || nameOf(n.actor) || 'Someone');
+  const lr = social.live.find(l => l.id === n.round_id);
+  switch (n.kind) {
+    case 'friend_request': return { text: `<b>${who}</b> sent you a friend request`, act: `<a class="btn" href="#friends-card">Review</a>` };
+    case 'friend_accept': return { text: `<b>${who}</b> accepted your friend request` };
+    case 'comment': return { text: `<b>${who}</b> commented: “${esc(n.body)}”` };
+    case 'reaction': return { text: `<b>${who}</b> reacted ${(REACTS.find(r => r[0] === n.body) || [, ''])[1]} to your round` };
+    case 'joined': return { text: `<b>${who}</b> joined your round at ${esc(n.body)}` };
+    case 'invite': return { text: `<b>${who}</b> invited you to play at ${esc(n.body)}`,
+      act: !lr || lr.status !== 'live' ? '<span class="hint" style="margin:0">Round over</span>' : '' };   // live invites have their buttons under Live rounds
+    default: return { text: esc(n.body) };
+  }
+}
+function viewSocialTab() {
+  if (!cloud.sb) return `<section class="card"><h2>Social</h2><p>Social needs accounts, which aren't switched on for this site yet.</p></section>`;
+  if (!cloud.user) return `<section class="card"><h2>Social</h2><p>Sign in to add friends, see the rounds they post, and invite them to your games.</p><a class="btn pri" href="#account">Sign in</a></section>`;
+  if (social.missing || social.feedMissing) return `<section class="card"><h2>Social</h2><p>Social needs a one-time database update.</p><p class="hint">Site owner: run <code>supabase/social.sql</code> in the Supabase SQL Editor.</p></section>`;
+  if (!social.ready) return `<section class="card"><h2>Social</h2><p class="hint">Loading…</p></section>`;
+  const { profileCard, friendsCard } = socialCards();
+  const liveRounds = social.live.filter(l => l.status === 'live');
+  const notes = social.notes.slice(0, 15);
+  setTimeout(markNotesRead, 1500);   // seen once the tab has been open a moment
+  return `
+  ${liveRounds.length ? `<section class="card"><h2>Live rounds</h2><ul class="list">${liveRounds.map(l => `<li><div><b>${esc(l.course)}</b><div class="sub"><span class="livedot"></span>${esc(nameOf(l.host) || 'A friend')} is keeping score</div></div>
+    ${l.my === 'joined' ? `<button class="pri" data-act="watchLive" data-id="${esc(l.id)}">Watch</button>` : `<div class="row"><button class="ghost" data-act="declineRound" data-id="${esc(l.id)}">Decline</button><button class="pri" data-act="joinRound" data-id="${esc(l.id)}">Join</button></div>`}</li>`).join('')}</ul></section>` : ''}
+  ${notes.length ? `<section class="card"><h2>Notifications</h2><ul class="list notes">${notes.map(n => { const l = noteLine(n);
+    return `<li class="${n.read ? '' : 'unread'}"><div>${l.text}<div class="sub">${esc(new Date(n.created_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}</div></div><div>${l.act || ''}</div></li>`; }).join('')}</ul></section>` : ''}
+  <section class="card feedhead"><div class="rhead"><h2 style="margin:0">Feed</h2><button class="ghost" data-act="syncNow">Refresh</button></div>
+    <p class="hint" style="margin:4px 0 0">Rounds you and your friends finish show up here.${S.shareRounds === false ? ' You\'ve turned off sharing your rounds.' : ''}</p></section>
+  ${social.posts.length ? social.posts.map(postCard).join('') : `<section class="card"><p class="hint" style="margin:0">Nothing yet. Finish a round (Round tab → Finish &amp; save round) and it posts here for your friends.</p></section>`}
+  ${friendsCard}
+  ${profileCard}`;
 }
 
 // When you come back to the app (say, on your phone after setting up a game on the computer), grab the latest
+setInterval(() => {   // keep notifications fresh, and refresh a live round you're watching
+  if (document.visibilityState !== 'visible' || !cloud.user) return;
+  if (route() === 'live') fetchLive(); else if (Date.now() - cloud.lastPull > 25000) loadSocial();
+}, 8000);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && cloud.user && Date.now() - cloud.lastPull > 15000) syncDown();
 });
@@ -1550,7 +1788,7 @@ function viewAccount() {
       <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Sign in</button></label>
     </form>
     <div class="row" style="margin-top:10px"><button data-act="mode" data-mode="signup">Create account</button><button class="ghost" data-act="reset">Forgot password?</button></div>${msg}`;
-  return `${installCard}<section class="card"><h2>Account</h2>${acct}</section>${cloud.user && !cloud.recovery ? viewSocial() : ''}`;
+  return `${installCard}<section class="card"><h2>Account</h2>${acct}</section>${cloud.user && !cloud.recovery ? '<section class="card row"><div><h3>Friends, feed and invites</h3><p class="hint" style="margin:2px 0 0">Your profile, friends and their rounds live on the Social tab.</p></div><a class="btn pri end" href="#social">Open Social</a></section>' : ''}`;
 }
 
 // Start-up: load the course list (a file next to this page), then saved data, then draw
