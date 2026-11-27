@@ -748,7 +748,8 @@ document.addEventListener('click', e => {
   const r = R(), d = b.dataset;
   if (d.act === 'searchCourse') return runSearch($('#cq').value);   // async actions handle their own saving
   if (d.act === 'pickRemote') return pickRemote(d.id);
-  if (['signUp', 'reset', 'signOut'].includes(d.act)) return authAction(d.act);
+  if (['reset', 'signOut'].includes(d.act)) return authAction(d.act);
+  if (d.act === 'mode') { cloud.email = ($('#acEmail')?.value || cloud.email).trim(); cloud.mode = d.mode; cloud.msg = ''; return render(); }
   if (d.act === 'syncNow') return syncDown();
   if (d.act === 'install') { installPrompt?.prompt(); installPrompt?.userChoice.finally(() => { installPrompt = null; render(); }); return; }
   switch (d.act) {
@@ -795,7 +796,7 @@ document.addEventListener('click', e => {
   commit();
 });
 document.addEventListener('submit', e => {
-  if (e.target.id === 'authForm') { e.preventDefault(); return authAction('signIn'); }
+  if (e.target.id === 'authForm') { e.preventDefault(); return authAction(cloud.mode === 'signup' ? 'signUp' : 'signIn'); }
   if (e.target.id === 'newPassForm') { e.preventDefault(); return authAction('newPass'); }
   if (e.target.id !== 'histForm') return;
   e.preventDefault();
@@ -837,7 +838,7 @@ function writeNow() {
    11. ACCOUNTS – Supabase handles sign-in; one row per person holds their data
    ========================================================= */
 const CFG = window.STROKES_CONFIG || {};
-const cloud = { sb: null, user: null, msg: '', busy: false, recovery: false, lastPull: 0 };
+const cloud = { sb: null, user: null, msg: '', busy: false, recovery: false, lastPull: 0, mode: 'signin', email: '' };
 function initCloud() {
   if (!CFG.supabaseUrl || !CFG.supabaseAnonKey || !window.supabase?.createClient) return;   // accounts not switched on yet
   cloud.sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey,
@@ -881,10 +882,15 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && cloud.user && Date.now() - cloud.lastPull > 15000) syncDown();
 });
 async function authAction(kind) {
-  const email = ($('#acEmail')?.value || '').trim(), password = $('#acPass')?.value || '';
+  const email = ($('#acEmail')?.value || cloud.email || '').trim(), password = $('#acPass')?.value || '';
+  const newPw = $('#acNew')?.value || '', newPw2 = $('#acNew2')?.value || '';   // read before the form redraws
+  cloud.email = email;                                   // keep what was typed if the form redraws
   const ask = msg => { cloud.msg = msg; cloud.busy = false; render(); };
   if (kind !== 'signOut' && kind !== 'newPass' && !/^\S+@\S+\.\S+$/.test(email)) return ask('Enter your email address.');
   if ((kind === 'signIn' || kind === 'signUp') && password.length < 6) return ask('Passwords need at least 6 characters.');
+  if (kind === 'signUp' && password !== ($('#acPass2')?.value || '')) return ask("Passwords don't match. Type the same password in both boxes.");
+  if (kind === 'newPass' && newPw.length < 6) return ask('Passwords need at least 6 characters.');
+  if (kind === 'newPass' && newPw !== newPw2) return ask("Passwords don't match. Type the same password in both boxes.");
   cloud.busy = true; cloud.msg = ''; render();
   try {
     if (kind === 'signIn') {
@@ -893,15 +899,14 @@ async function authAction(kind) {
     } else if (kind === 'signUp') {
       const { data, error } = await cloud.sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + '/' } });
       if (error) throw error;
+      if (!data.session) cloud.mode = 'signin';           // they'll sign in after confirming their email
       ask(data.session ? 'Account created. You\'re signed in.' : 'Almost done: check your email and tap the confirmation link, then sign in here.');
     } else if (kind === 'reset') {
       const { error } = await cloud.sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/' });
       if (error) throw error;
       ask('Check your email for a link to set a new password.');
     } else if (kind === 'newPass') {
-      const pw = $('#acNew')?.value || '';
-      if (pw.length < 6) return ask('Passwords need at least 6 characters.');
-      const { error } = await cloud.sb.auth.updateUser({ password: pw }); if (error) throw error;
+      const { error } = await cloud.sb.auth.updateUser({ password: newPw }); if (error) throw error;
       cloud.recovery = false; ask('Password updated.');
     } else if (kind === 'signOut') {
       await pushChain; await cloud.sb.auth.signOut(); ask('Signed out. This device keeps a copy of your data.');
@@ -935,17 +940,26 @@ function viewAccount() {
     <p class="hint">Site owner: add your Supabase project URL and anon key to <code>config.js</code>.</p>`;
   else if (cloud.recovery) acct = `<p>Choose a new password.</p>
     <form id="newPassForm" class="grid4"><label class="f">New password<input id="acNew" type="password" autocomplete="new-password" minlength="6" required></label>
+    <label class="f">Confirm new password<input id="acNew2" type="password" autocomplete="new-password" minlength="6" required></label>
     <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Save password</button></label></form>${msg}`;
   else if (cloud.user) acct = `<p>Signed in as <b>${esc(cloud.user.email)}</b>.</p>
     <p class="hint" style="margin-top:0">Your players, rounds, handicap history and saved courses sync to every device where you sign in.</p>
     <div class="row" style="margin-top:12px"><button data-act="syncNow">Sync now</button><button class="ghost" data-act="signOut">Sign out</button></div>${msg}`;
+  else if (cloud.mode === 'signup') acct = `<p>Create an account to keep your games, players and handicap history on every device.</p>
+    <form id="authForm" class="grid4" style="margin-top:8px">
+      <label class="f">Email<input id="acEmail" type="email" autocomplete="email" value="${esc(cloud.email)}" required></label>
+      <label class="f">Password<input id="acPass" type="password" autocomplete="new-password" minlength="6" required></label>
+      <label class="f">Confirm password<input id="acPass2" type="password" autocomplete="new-password" minlength="6" required></label>
+      <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Create account</button></label>
+    </form>
+    <div class="row" style="margin-top:10px"><span class="hint" style="margin:0">Already have an account?</span><button class="ghost" data-act="mode" data-mode="signin">Sign in instead</button></div>${msg}`;
   else acct = `<p>Sign in to keep your games, players and handicap history on every device. Set up a game on your computer, then open Strokes on your phone and it's there.</p>
     <form id="authForm" class="grid4" style="margin-top:8px">
-      <label class="f">Email<input id="acEmail" type="email" autocomplete="email" required></label>
+      <label class="f">Email<input id="acEmail" type="email" autocomplete="email" value="${esc(cloud.email)}" required></label>
       <label class="f">Password<input id="acPass" type="password" autocomplete="current-password" minlength="6" required></label>
       <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Sign in</button></label>
     </form>
-    <div class="row" style="margin-top:10px"><button data-act="signUp" ${cloud.busy ? 'disabled' : ''}>Create account</button><button class="ghost" data-act="reset">Forgot password?</button></div>${msg}`;
+    <div class="row" style="margin-top:10px"><button data-act="mode" data-mode="signup">Create account</button><button class="ghost" data-act="reset">Forgot password?</button></div>${msg}`;
   return `${installCard}<section class="card"><h2>Account</h2>${acct}</section>`;
 }
 
