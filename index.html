@@ -1184,6 +1184,7 @@ document.addEventListener('click', e => {
   if (['reset', 'signOut'].includes(d.act)) return authAction(d.act);
   if (d.act === 'mode') { cloud.email = ($('#acEmail')?.value || cloud.email).trim(); cloud.mode = d.mode; cloud.msg = ''; return render(); }
   if (d.act === 'syncNow') return syncDown();
+  if (d.act === 'linkOpen') { cloud.link = cloud.link === d.k ? '' : d.k; cloud.linkCodeSent = false; cloud.linkMsg = ''; return render(); }
   if (d.act === 'authMethod') { cloud.method = d.m; cloud.msg = ''; return render(); }
   if (d.act === 'phoneRestart') return phoneAction('restart');
   if (d.act === 'phoneResend') { cloud.codeSent = false; return phoneAction('send'); }
@@ -1269,6 +1270,10 @@ document.addEventListener('submit', e => {
   if (e.target.id === 'newPassForm') { e.preventDefault(); return authAction('newPass'); }
   if (e.target.id === 'profileForm') { e.preventDefault(); return saveProfileForm(); }
   if (e.target.id === 'phoneForm') { e.preventDefault(); return phoneAction('send'); }
+  if (e.target.id === 'lkPhoneForm') { e.preventDefault(); return linkAction('phoneSend'); }
+  if (e.target.id === 'lkCodeForm') { e.preventDefault(); return linkAction('phoneVerify'); }
+  if (e.target.id === 'lkEmailForm') { e.preventDefault(); return linkAction('email'); }
+  if (e.target.id === 'lkPassForm') { e.preventDefault(); return linkAction('password'); }
   if (e.target.id === 'codeForm') { e.preventDefault(); return phoneAction('verify'); }
   if (e.target.id === 'findForm') { e.preventDefault(); return socialAction('find'); }
   if (e.target.classList.contains('cform')) { e.preventDefault(); return feedAction('comment', e.target.dataset.post); }
@@ -1319,13 +1324,13 @@ function writeNow() {
    11. ACCOUNTS – Supabase handles sign-in; one row per person holds their data
    ========================================================= */
 const CFG = window.STROKES_CONFIG || {};
-const cloud = { sb: null, user: null, msg: '', busy: false, recovery: false, lastPull: 0, mode: 'signin', email: '', method: 'email', phone: '', codeSent: false, pmsg: '' };
+const cloud = { sb: null, user: null, msg: '', busy: false, recovery: false, lastPull: 0, mode: 'signin', email: '', method: 'email', phone: '', codeSent: false, pmsg: '', link: '', linkCodeSent: false, linkMsg: '' };
 function initCloud() {
   if (!CFG.supabaseUrl || !CFG.supabaseAnonKey || !window.supabase?.createClient) return;   // accounts not switched on yet
   cloud.sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey,
     { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
   cloud.sb.auth.onAuthStateChange((event, session) => {
-    const u = session?.user || null, changed = (u?.id || null) !== (cloud.user?.id || null);
+    const u = session?.user || null, changed = (u?.id || null) !== (cloud.user?.id || null);   // USER_UPDATED also lands here after linking
     cloud.user = u;
     if (event === 'PASSWORD_RECOVERY') { cloud.recovery = true; location.hash = '#account'; }
     // Supabase asks us not to call it again inside this callback, so the sync waits a tick
@@ -1771,6 +1776,46 @@ function toE164(raw) {
   return null;
 }
 const prettyPhone = p => { const d = String(p || '').replace(/\D/g, ''); return d.length === 11 && d[0] === '1' ? `(${d.slice(1, 4)}) ${d.slice(4, 7)}-${d.slice(7)}` : p ? '+' + d : ''; };
+// Add a second way to sign in (email or phone) to the account you're signed in to
+async function linkAction(kind) {
+  const say = (m, keep) => { cloud.linkMsg = m; cloud.busy = false; if (!keep) cloud.link = ''; render(); };
+  const taken = m => /already (been )?registered|already exists|in use/i.test(m || '');
+  try {
+    if (kind === 'phoneSend') {
+      const ph = toE164($('#lkPhone')?.value || '');
+      if (!ph) return say('Enter a 10-digit US number, or start with + and a country code.', true);
+      cloud.busy = true; render();
+      const { error } = await cloud.sb.auth.updateUser({ phone: ph });
+      if (error) return say(taken(error.message) ? 'That number already has its own Strokes account. It has to be removed before you can add it here (ask me how).' : "Couldn't send the code. " + error.message, true);
+      cloud.linkPhone = ph; cloud.linkCodeSent = true; return say(`We texted a code to ${prettyPhone(ph)}.`, true);
+    }
+    if (kind === 'phoneVerify') {
+      const code = ($('#lkCode')?.value || '').replace(/\D/g, '');
+      if (code.length < 4) return say('Enter the code from the text.', true);
+      cloud.busy = true; render();
+      const { data, error } = await cloud.sb.auth.verifyOtp({ phone: cloud.linkPhone, token: code, type: 'phone_change' });
+      if (error) return say(/expired|invalid/i.test(error.message) ? 'That code is wrong or expired. Try again or send a new one.' : error.message, true);
+      if (data?.user) cloud.user = data.user;
+      cloud.linkCodeSent = false; return say('Phone number added. You can now sign in with either one.');
+    }
+    if (kind === 'email') {
+      const email = ($('#lkEmail')?.value || '').trim();
+      if (!/^\S+@\S+\.\S+$/.test(email)) return say('Enter your email address.', true);
+      cloud.busy = true; render();
+      const { error } = await cloud.sb.auth.updateUser({ email }, { emailRedirectTo: location.origin + '/' });
+      if (error) return say(taken(error.message) ? 'That email already has its own Strokes account. It has to be removed before you can add it here (ask me how).' : error.message, true);
+      return say(`Check ${email} and tap the confirmation link. Then set a password below so you can sign in with email.`);
+    }
+    if (kind === 'password') {
+      const a = $('#lkPass')?.value || '', b = $('#lkPass2')?.value || '';
+      if (a.length < 6) return say('Passwords need at least 6 characters.', true);
+      if (a !== b) return say("Passwords don't match.", true);
+      cloud.busy = true; render();
+      const { error } = await cloud.sb.auth.updateUser({ password: a }); if (error) return say(error.message, true);
+      return say('Password saved. You can sign in with your email and this password.');
+    }
+  } catch (e) { console.error(e); say(e.message || 'Something went wrong.', true); }
+}
 async function phoneAction(kind) {
   const ask = msg => { cloud.msg = msg; cloud.busy = false; render(); };
   const friendly = e => { const m = e?.message || '';
@@ -1839,6 +1884,25 @@ window.addEventListener('appinstalled', () => { installPrompt = null; render(); 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
   navigator.serviceWorker.register('/sw.js').catch(e => console.warn('Offline mode unavailable', e));
 
+function signInMethods() {
+  const u = cloud.user, lm = cloud.linkMsg ? `<p class="${/added|saved|check |texted/i.test(cloud.linkMsg) ? 'hint' : 'warn'}">${esc(cloud.linkMsg)}</p>` : '';
+  const row = (label, val, k, pending) => `<li><div><b>${label}</b><div class="sub">${val ? esc(val) : pending ? 'Waiting for you to confirm ' + esc(pending) : 'Not added'}</div></div>
+    ${val ? '<span class="chip good">Linked</span>' : `<button data-act="linkOpen" data-k="${k}">${pending ? 'Change' : 'Add ' + label.toLowerCase()}</button>`}</li>`;
+  const form = cloud.link === 'email' ? `<form id="lkEmailForm" class="grid4" style="margin-top:8px"><label class="f">Email<input id="lkEmail" type="email" autocomplete="email" required></label>
+      <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Add email</button></label></form>`
+    : cloud.link === 'phone' ? (cloud.linkCodeSent
+      ? `<form id="lkCodeForm" class="grid4" style="margin-top:8px"><label class="f">Code from the text<input id="lkCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required></label>
+          <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Verify</button></label></form>`
+      : `<form id="lkPhoneForm" class="grid4" style="margin-top:8px"><label class="f">Mobile number<input id="lkPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(760) 555-1234" required></label>
+          <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Text me a code</button></label></form>`) : '';
+  return `<h3 style="margin-top:14px">Ways to sign in</h3>
+    <ul class="list">${row('Email', u.email, 'email', u.new_email)}${row('Phone', u.phone ? prettyPhone(u.phone) : '', 'phone')}</ul>
+    ${form}${lm}
+    ${u.email || u.new_email ? `<details style="margin-top:6px"><summary>Set or change password</summary>
+      <form id="lkPassForm" class="grid4" style="margin-top:8px"><label class="f">New password<input id="lkPass" type="password" autocomplete="new-password" minlength="6" required></label>
+        <label class="f">Confirm password<input id="lkPass2" type="password" autocomplete="new-password" minlength="6" required></label>
+        <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Save password</button></label></form></details>` : ''}`;
+}
 const methodSeg = () => `<div class="seg seg2" role="group" aria-label="Sign in with" style="margin:0 0 12px;max-width:320px">
   ${[['email', 'Email'], ['phone', 'Phone']].map(([k, l]) => `<button type="button" class="${cloud.method === k ? 'on' : ''}" aria-pressed="${cloud.method === k}" data-act="authMethod" data-m="${k}">${l}</button>`).join('')}</div>`;
 function viewAccount() {
@@ -1859,6 +1923,7 @@ function viewAccount() {
     <label class="f">Confirm new password<input id="acNew2" type="password" autocomplete="new-password" minlength="6" required></label>
     <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Save password</button></label></form>${msg}`;
   else if (cloud.user) acct = `<p>Signed in as <b>${esc(cloud.user.email || prettyPhone(cloud.user.phone))}</b>.</p>
+    ${signInMethods()}
     <p class="hint" style="margin-top:0">Your players, rounds, handicap history and saved courses sync to every device where you sign in.</p>
     <div class="row" style="margin-top:12px"><button data-act="syncNow">Sync now</button><button class="ghost" data-act="signOut">Sign out</button></div>${msg}`;
   else if (cloud.method === 'phone') acct = `${methodSeg()}<p>Sign in or create an account with your phone number. We'll text you a code; there's no password to remember.</p>
