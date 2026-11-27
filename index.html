@@ -126,6 +126,8 @@ details ul{font-size:14px;padding-left:18px}
 .gtab{min-width:100%}.gtab th,.gtab td{text-align:center;padding:7px 6px;white-space:nowrap}
 .gtab td{font:600 17px 'Barlow Condensed',sans-serif}.gtab td:first-child,.gtab th:first-child{text-align:left}
 .gtab tfoot td{border-top:2px solid var(--line);border-bottom:0;color:var(--ink)}
+.teams{display:grid;gap:8px}.trow{display:flex;align-items:center;justify-content:space-between;gap:12px}.trow b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seg2{grid-template-columns:repeat(2,minmax(0,1fr));margin:0;min-width:190px}
 .rhead{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}.rhead>div{min-width:0}.rhead button{flex:none;min-height:40px;padding:0 12px}
 .win{display:inline-block;background:var(--tint);color:var(--pos);border-radius:6px;padding:1px 7px;font-weight:700}
 /* Home */
@@ -356,6 +358,15 @@ const lowest = vals => Math.min(...vals);
       run(ctx, game) → { rows:[{id, disp}], money:{id:$}, log:[text], line:text }
       money always sums to zero (what one player wins, others lose)
    ========================================================= */
+// Two-person teams: Team 1 and Team 2, two players each
+function teamsFor(c, g) {
+  const t = g.opts.teams || {};
+  const A = c.ids.filter(i => t[i] === 1), B = c.ids.filter(i => t[i] === 2);
+  if (A.length === 2 && B.length === 2) return [A, B];
+  // not picked yet (or an older save that chose a partner): first two vs last two
+  const [p0, ...rest] = c.ids, mate = rest.includes(g.opts.partner) ? g.opts.partner : rest[0];
+  return [[p0, mate], c.ids.filter(i => i !== p0 && i !== mate)];
+}
 const GAMES = {
   skins: {
     name: 'Skins', stake: 2, unit: '$ per skin, from each player', min: 2, max: 8, col: 'Skins',
@@ -442,10 +453,9 @@ const GAMES = {
   bestball: {
     name: 'Best ball, 2 v 2', stake: 10, unit: '$ per player', min: 4, max: 4, col: 'Team',
     blurb: 'Two-player teams. The better net score on each team counts; win more holes than the other team to win the match.',
-    opts: [{ k:'partner', label:'Partner', type:'player', def:'' }],
+    opts: [{ k:'teams', label:'Teams', type:'teams', def:null }],
     run(c, g) {
-      const [p0, ...rest] = c.ids, mate = rest.includes(g.opts.partner) ? g.opts.partner : rest[0];
-      const A = [p0, mate], B = c.ids.filter(i => !A.includes(i)), tn = t => t.map(c.name).join(' & ');
+      const [A, B] = teamsFor(c, g), tn = t => t.map(c.name).join(' & ');
       let up = 0, played = 0, closed = '';
       for (const h of HOLES) {
         if (!c.done(h) || closed) continue;
@@ -635,9 +645,10 @@ function startBar(c) {
 }
 function gameSetup(g, c) {
   const G = GAMES[g.type], n = c.ids.length;
-  const opt = o => o.type === 'player'
-    ? `<label class="f">Partner for ${esc(c.name(c.ids[0]))}<select id="o-${g.id}-${o.k}" data-g="${g.id}" data-k="opt:${o.k}">${c.ids.slice(1).map(i =>
-        `<option value="${i}" ${g.opts[o.k] === i ? 'selected' : ''}>${esc(c.name(i))}</option>`).join('')}</select></label>`
+  const opt = o => o.type === 'teams'
+    ? (c.ids.length === 4 ? (() => { const [A] = teamsFor(c, g); return `<div class="teams" style="grid-column:1/-1">${c.ids.map(i => { const t = A.includes(i) ? 1 : 2; return `<div class="trow">
+        <b>${esc(c.name(i))}</b>
+        <div class="seg seg2" role="group" aria-label="Team for ${esc(c.name(i))}">${[1, 2].map(n => `<button type="button" class="${t === n ? 'on' : ''}" aria-pressed="${t === n}" data-act="setTeam" data-g="${g.id}" data-p="${i}" data-t="${n}">Team ${n}</button>`).join('')}</div></div>`; }).join('')}</div>`; })() : '')
     : `<label class="chk"><input type="checkbox" id="o-${g.id}-${o.k}" data-g="${g.id}" data-k="opt:${o.k}" ${g.opts[o.k] ? 'checked' : ''}> ${o.label}</label>`;
   return `<div class="game">
     <div class="row"><h3>${G.name}</h3><button class="ghost end" data-act="delGame" data-id="${g.id}" aria-label="Remove ${G.name}">Remove</button></div>
@@ -680,6 +691,7 @@ function playParts() {
         `<button data-act="wolf" data-pick="${i}" class="${pick === i ? 'on' : ''}">${esc(c.name(i))}</button>`).join('')}
         <button data-act="wolf" data-pick="lone" class="${pick === 'lone' ? 'on' : ''}">Lone wolf (×2)</button></div></div>` : ''}
     <div class="row" style="margin-top:14px">
+      ${h > 0 ? `<button data-act="go" data-h="${h - 1}">← Last hole</button>` : ''}
       ${h < 17 ? `<button class="pri end" data-act="go" data-h="${h + 1}">Next hole →</button>` : `<a class="btn pri end" href="#results">See results &amp; pay →</a>`}
     </div>
   </section>`;
@@ -794,19 +806,18 @@ const SHEETS = {
     return { note: `${g.opts.net ? 'Net' : 'Gross'} scores for each match. The front 9 count resets at hole 10; overall runs all 18.`, html: out.join('') };
   },
   bestball(c, g) {
-    const [p0, ...rest] = c.ids, mate = rest.includes(g.opts.partner) ? g.opts.partner : rest[0];
-    const A = [p0, mate], B = c.ids.filter(i => !A.includes(i)), tn = t => t.map(i => short(c.name(i))).join(' & ');
+    const [A, B] = teamsFor(c, g), tn = t => t.map(i => short(c.name(i))).join(' & ');
     let up = 0, played = 0, closed = ''; const rows = [];
     for (const h of HOLES) {
       if (!c.done(h)) continue;
       const a = Math.min(...A.map(i => c.net(i, h))), b = Math.min(...B.map(i => c.net(i, h))), r = a < b ? 1 : a > b ? -1 : 0;
       if (closed) { rows.push([h + 1, a, b, '–', `<span class="hint" style="margin:0">Match over</span>`]); continue; }
       up += r; played++;
-      if (Math.abs(up) > 18 - played) closed = `${up > 0 ? 'A' : 'B'} wins ${Math.abs(up)} & ${18 - played}`;
-      rows.push([h + 1, `<span class="${r > 0 ? 'win' : ''}">${a}</span>`, `<span class="${r < 0 ? 'win' : ''}">${b}</span>`, r ? (r > 0 ? 'A' : 'B') : 'Halved', closed ? `<b class="pos">${closed}</b>` : up ? `${up > 0 ? 'A' : 'B'} ${Math.abs(up)} up` : 'AS']);
+      if (Math.abs(up) > 18 - played) closed = `Team ${up > 0 ? 1 : 2} wins ${Math.abs(up)} & ${18 - played}`;
+      rows.push([h + 1, `<span class="${r > 0 ? 'win' : ''}">${a}</span>`, `<span class="${r < 0 ? 'win' : ''}">${b}</span>`, r ? (r > 0 ? 'Team 1' : 'Team 2') : 'Halved', closed ? `<b class="pos">${closed}</b>` : up ? `Team ${up > 0 ? 1 : 2} ${Math.abs(up)} up` : 'AS']);
     }
-    return { note: `Team A: ${tn(A)}. Team B: ${tn(B)}. Better net score on each team counts.`,
-      html: sheetTable(['Hole', 'Team A', 'Team B', 'Hole to', 'Match'], rows) };
+    return { note: `Team 1: ${tn(A)}. Team 2: ${tn(B)}. Better net score on each team counts.`,
+      html: sheetTable(['Hole', 'Team 1', 'Team 2', 'Hole to', 'Match'], rows) };
   },
   wolf(c, g) {
     const tot = zero(c.ids), rows = [];
@@ -1123,6 +1134,14 @@ document.addEventListener('click', e => {
     case 'addPlayer': { const id = uid(); S.players.push({ id, name: 'Player ' + (S.players.length + 1), index: 18, venmo: '' }); r.playing.push(id); r.scores[id] = HOLES.map(() => null); break; }
     case 'delPlayer': S.players = S.players.filter(p => p.id !== d.id); r.playing = r.playing.filter(i => i !== d.id); delete r.scores[d.id]; break;
     case 'addGame': r.games.push(newGame($('#addType').value)); break;
+    case 'setTeam': {   // put this player on the team; if that team now has 3, the other player moves over
+      const g = r.games.find(x => x.id === d.g), c = makeCtx(), [A, B] = teamsFor(c, g), want = +d.t;
+      const teams = {}; A.forEach(i => teams[i] = 1); B.forEach(i => teams[i] = 2);
+      if (teams[d.p] === want) return;
+      teams[d.p] = want;
+      const full = c.ids.filter(i => teams[i] === want && i !== d.p);
+      if (full.length > 1) teams[full[full.length - 1]] = want === 1 ? 2 : 1;
+      g.opts.teams = teams; delete g.opts.partner; break; }
     case 'addFriend': { const v = $('#friendPick')?.value; if (!v) return; addFriendToGame(v); break; }
     case 'delGame': r.games = r.games.filter(g => g.id !== d.id); break;
     case 'addTee': r.tees.push({ name: 'New tee', rating: 70, slope: 120, yards: null, holes: null }); break;
