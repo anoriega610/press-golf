@@ -99,6 +99,7 @@ details ul{font-size:14px;padding-left:18px}
 .avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#1c1c1c;border:1px solid var(--line);color:var(--ink);font:700 17px 'Barlow Condensed',sans-serif;text-decoration:none;flex:none}
 .avatar.in{background:var(--green);color:var(--on-green);border-color:transparent}
 .avatar svg{width:20px;height:20px}
+.avatar{position:relative}.avatar[data-badge]:not([data-badge="0"])::after{content:'';position:absolute;top:-1px;right:-1px;width:12px;height:12px;border-radius:50%;background:var(--red);border:2px solid #000}
 /* Loading screen */
 #splash{position:fixed;inset:0;z-index:100;background:#000;display:grid;place-items:center;transition:opacity .35s ease;animation:splashSafety .4s 5s forwards}
 #splash.out{opacity:0;pointer-events:none}
@@ -531,25 +532,25 @@ function viewSetup() {
   return `
   <section class="card">
     <h2>Course</h2>
-    <div class="grid4">
-      <label class="f" style="grid-column:span 2">Pick a course
-        <select id="coursePick" data-course="1">
-          <option value="" ${r.courseId ? '' : 'selected'}>Custom: type it in below</option>
-          ${S.myCourses?.length ? `<optgroup label="My courses">${S.myCourses.map(opt).join('')}</optgroup>` : ''}
-          ${Object.keys(byCity).sort().map(city => `<optgroup label="${esc(city)}">${byCity[city].map(opt).join('')}</optgroup>`).join('')}
-        </select></label>
-      <label class="f" style="grid-column:span 2">Default tees for the round
-        <select id="teePick" data-teeidx="1">${r.tees.map((t, i) => `<option value="${i}" ${i === r.teeIdx ? 'selected' : ''}>${esc(teeLabel(t))}</option>`).join('')}</select></label>
-      <label class="f" style="grid-column:span 2">Course name<input id="f-course" data-f="courseName" value="${esc(r.courseName)}"></label>
-    </div>
-
-    <div class="row" style="margin-top:12px">
-      <input id="cq" type="search" placeholder="Search any US course, e.g. Pebble Beach" value="${esc(search.q)}" style="flex:1 1 240px;width:auto" aria-label="Search courses">
-      <button data-act="searchCourse">Search</button>
+    <div class="row">
+      <input id="cq" type="search" placeholder="Search any US course" value="${esc(search.q)}" style="flex:1 1 150px;width:auto" aria-label="Search courses">
+      <button class="pri" data-act="searchCourse">Search</button>
     </div>
     ${search.msg ? `<p class="hint">${esc(search.msg)}</p>` : ''}
     ${search.results.length ? `<div class="row" style="margin-top:8px">${search.results.map(c =>
       `<button class="ghost" data-act="pickRemote" data-id="${esc(c.id)}">${esc(c.name)}<span class="hint" style="margin:0">${esc([c.city, c.state].filter(Boolean).join(', '))}</span></button>`).join('')}</div>` : ''}
+
+    <div class="grid4" style="margin-top:14px">
+      <label class="f" style="grid-column:span 2">Or pick from your courses (works offline)
+        <select id="coursePick" data-course="1">
+          ${S.myCourses?.length ? `<optgroup label="My courses">${S.myCourses.map(opt).join('')}</optgroup>` : ''}
+          ${Object.keys(byCity).sort().map(city => `<optgroup label="${esc(city)}">${byCity[city].map(opt).join('')}</optgroup>`).join('')}
+          <option value="" ${r.courseId ? '' : 'selected'}>Not listed: enter it myself</option>
+        </select></label>
+      <label class="f" style="grid-column:span 2">Default tees for the round
+        <select id="teePick" data-teeidx="1">${r.tees.map((t, i) => `<option value="${i}" ${i === r.teeIdx ? 'selected' : ''}>${esc(teeLabel(t))}</option>`).join('')}</select></label>
+      ${r.courseId ? '' : `<label class="f" style="grid-column:span 2">Name for this course<input id="f-course" data-f="courseName" value="${esc(r.courseName)}" placeholder="e.g. Rancho Santa Fe CC"></label>`}
+    </div>
 
     <details style="margin-top:12px" ${r.courseId ? '' : 'open'}><summary>Tees, ratings and slopes (${r.tees.length})</summary>
       <table class="stack" style="margin-top:8px"><thead><tr><th>Tee</th><th>Course rating</th><th>Slope</th><th>Yards</th><th></th></tr></thead><tbody>
@@ -573,7 +574,7 @@ function viewSetup() {
       <button data-act="saveCourse">${isMine ? 'Update in My courses' : 'Save to My courses'}</button>
       ${isMine ? '<button class="ghost" data-act="forgetCourse">Remove from My courses</button>' : ''}
     </div>
-    <p class="hint">${COURSES.length ? `${COURSES.length} San Diego-area courses built in. ` : ''}Course list from <a href="https://opengolfapi.org" target="_blank" rel="noopener">OpenGolfAPI</a>, course data © OpenStreetMap contributors (ODbL). It's community data, so check it against the scorecard. Not in the list? Search above, or pick Custom, type it in and save it to My courses.</p>
+    <p class="hint">${COURSES.length ? `${COURSES.length} San Diego-area courses built in. ` : ''}Course list from <a href="https://opengolfapi.org" target="_blank" rel="noopener">OpenGolfAPI</a>, course data © OpenStreetMap contributors (ODbL). It's community data, so check it against the scorecard. Not found? Choose "Not listed" and type it in, then save it to My courses.</p>
   </section>
 
   <section class="card">
@@ -582,7 +583,7 @@ function viewSetup() {
       <thead><tr><th>Playing</th><th>Name</th><th>Handicap index</th><th>Tees</th><th>Venmo username</th><th class="num">Course hcp</th><th class="num">Gets strokes</th><th></th></tr></thead>
       <tbody>${S.players.map(p => { const on = r.playing.includes(p.id); return `<tr>
         <td><input type="checkbox" id="pl-${p.id}" data-play="${p.id}" ${on ? 'checked' : ''} aria-label="${esc(p.name)} is playing"></td>
-        <td><input id="pn-${p.id}" data-p="${p.id}" data-k="name" value="${esc(p.name)}" aria-label="Name"></td>
+        <td><input id="pn-${p.id}" data-p="${p.id}" data-k="name" value="${esc(p.name)}" aria-label="Name">${p.friendId ? '<span class="chip good" style="margin-top:4px">Friend · auto-updates</span>' : ''}</td>
         <td><input id="pi-${p.id}" data-p="${p.id}" data-k="index" inputmode="decimal" value="${showIdx(p.index)}" aria-label="Handicap index"></td>
         <td><select id="pt-${p.id}" data-ptee="${p.id}" aria-label="Tees for ${esc(p.name)}">
           <option value="">Default (${esc(dt.name)})</option>
@@ -594,6 +595,7 @@ function viewSetup() {
       </tbody>
     </table>
     <div class="row" style="margin-top:12px">
+      ${friendPicker()}
       <button data-act="addPlayer">+ Add player</button>
       <label class="f" style="width:170px">Handicap allowance<select id="f-allow" data-f="allowance">${[100,95,90,85,80,75].map(a => `<option ${a === r.allowance ? 'selected' : ''} value="${a}">${a}%</option>`).join('')}</select></label>
       <label class="chk"><input type="checkbox" id="f-offlow" data-f="offLow" ${r.offLow ? 'checked' : ''}> Play off the low man</label>
@@ -611,6 +613,14 @@ function viewSetup() {
   </section>
 
   ${startBar(c)}`;
+}
+function friendPicker() {
+  if (!cloud.user || !social.ready) return '';
+  const r = R(), avail = social.friends.filter(f => { const p = S.players.find(x => x.friendId === f.id); return !p || !r.playing.includes(p.id); });
+  if (!social.friends.length) return '<a class="btn ghost" href="#account">+ Find friends</a>';
+  if (!avail.length) return '';
+  return `<select id="friendPick" style="width:auto" aria-label="Friend to add">${avail.map(f => `<option value="${esc(f.id)}">${esc(f.display_name || f.username)}${f.handicap_index != null ? ' (' + esc(showIdx(+f.handicap_index)) + ')' : ''}</option>`).join('')}</select>
+    <button class="pri" data-act="addFriend">+ Add friend to game</button>`;
 }
 // Pinned bar at the bottom of setup: Start round (or Back to scoring when editing mid-round)
 function startBar(c) {
@@ -982,6 +992,7 @@ function viewHome() {
         : '<p class="hint">Finish a round (Pay tab → Finish &amp; save round) and your winnings and losses add up here.</p>'}
     </section>
 
+    ${social.incoming.length ? `<section class="card row wide"><div><h3>${social.incoming.length} friend request${social.incoming.length === 1 ? '' : 's'}</h3><p class="hint" style="margin:2px 0 0">${social.incoming.map(x => esc(x.display_name)).join(', ')} want${social.incoming.length === 1 ? 's' : ''} to be friends.</p></div><a class="btn pri end" href="#account">Review</a></section>` : ''}
     ${cloud.sb && !cloud.user ? `<section class="card row wide"><div><h3>Keep everything on every device</h3><p class="hint" style="margin:2px 0 0">Sign in and your rounds, players and handicap follow you from computer to phone.</p></div><a class="btn pri end" href="#account">Sign in</a></section>` : ''}
   </div>`;
 }
@@ -1059,7 +1070,8 @@ function render() {
   if (ab) { const u = cloud.user; ab.classList.toggle('in', !!u);
     ab.innerHTML = u ? esc((u.email || '?')[0].toUpperCase())
       : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>';
-    ab.setAttribute('aria-label', u ? 'Account: ' + u.email : 'Account: sign in'); }
+    ab.dataset.badge = social.incoming.length;
+    ab.setAttribute('aria-label', u ? 'Account: ' + u.email + (social.incoming.length ? `, ${social.incoming.length} friend request${social.incoming.length === 1 ? '' : 's'}` : '') : 'Account: sign in'); }
   $('#view').innerHTML = VIEWS[t]();
   if (t === 'handicap') hookChart();
 }
@@ -1100,11 +1112,18 @@ document.addEventListener('click', e => {
   if (['reset', 'signOut'].includes(d.act)) return authAction(d.act);
   if (d.act === 'mode') { cloud.email = ($('#acEmail')?.value || cloud.email).trim(); cloud.mode = d.mode; cloud.msg = ''; return render(); }
   if (d.act === 'syncNow') return syncDown();
+  if (d.act === 'frRequest') return socialAction('request', d.id);
+  if (d.act === 'frAccept') return socialAction('accept', d.fid);
+  if (d.act === 'frRemove') return socialAction('remove', d.fid);
+  if (d.act === 'frUnfriend') {
+    if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Tap again'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Remove'; } }, 3000); return; }
+    return socialAction('remove', d.fid); }
   if (d.act === 'install') { installPrompt?.prompt(); installPrompt?.userChoice.finally(() => { installPrompt = null; render(); }); return; }
   switch (d.act) {
     case 'addPlayer': { const id = uid(); S.players.push({ id, name: 'Player ' + (S.players.length + 1), index: 18, venmo: '' }); r.playing.push(id); r.scores[id] = HOLES.map(() => null); break; }
     case 'delPlayer': S.players = S.players.filter(p => p.id !== d.id); r.playing = r.playing.filter(i => i !== d.id); delete r.scores[d.id]; break;
     case 'addGame': r.games.push(newGame($('#addType').value)); break;
+    case 'addFriend': { const v = $('#friendPick')?.value; if (!v) return; addFriendToGame(v); break; }
     case 'delGame': r.games = r.games.filter(g => g.id !== d.id); break;
     case 'addTee': r.tees.push({ name: 'New tee', rating: 70, slope: 120, yards: null, holes: null }); break;
     case 'delTee': { const i = +d.i; r.tees.splice(i, 1);
@@ -1155,6 +1174,8 @@ document.addEventListener('click', e => {
 document.addEventListener('submit', e => {
   if (e.target.id === 'authForm') { e.preventDefault(); return authAction(cloud.mode === 'signup' ? 'signUp' : 'signIn'); }
   if (e.target.id === 'newPassForm') { e.preventDefault(); return authAction('newPass'); }
+  if (e.target.id === 'profileForm') { e.preventDefault(); return socialAction('saveProfile'); }
+  if (e.target.id === 'findForm') { e.preventDefault(); return socialAction('find'); }
   if (e.target.id !== 'histForm') return;
   e.preventDefault();
   const f = new FormData(e.target);
@@ -1208,8 +1229,8 @@ function initCloud() {
     cloud.user = u;
     if (event === 'PASSWORD_RECOVERY') { cloud.recovery = true; location.hash = '#account'; }
     // Supabase asks us not to call it again inside this callback, so the sync waits a tick
-    if (u && changed) setTimeout(syncDown, 0);
-    if (!u) pill(localLabel());
+    if (u && changed) setTimeout(syncDown, 0);   // syncDown also loads friends
+    if (!u) { pill(localLabel()); Object.assign(social, { ready: false, profile: null, friends: [], incoming: [], outgoing: [], results: [], msg: '' }); }
     render();
   });
 }
@@ -1224,19 +1245,164 @@ async function syncDown() {
     S = remote; saveLocal(); render(); pill('Synced to your account');
   } else if (!S.sample) await pushUp();
   else pill('Synced to your account');
+  loadSocial();
 }
 let pushChain = Promise.resolve();
 function pushUp() {
   if (!cloud.user) return pushChain;
   const row = { user_id: cloud.user.id, data: JSON.parse(JSON.stringify(S)), updated_at: new Date().toISOString() };
   pill('Syncing…');
-  pushChain = pushChain.then(async () => {   // one save at a time, in order
+  pushChain = pushChain.catch(() => {}).then(async () => {   // one save at a time, in order; a failed save never blocks the next
     const { error } = await cloud.sb.from('user_state').upsert(row);
     if (error) console.error(error);
     pill(error ? 'Sync problem: ' + localLabel().toLowerCase() : 'Synced to your account');
+    if (!error) await syncMyIndex();
   });
   return pushChain;
 }
+/* ---------- Friends: profiles, requests, and pulling friends into games ---------- */
+const social = { ready: false, missing: false, profile: null, friends: [], incoming: [], outgoing: [], results: [], msg: '', q: '' };
+const tableMissing = e => ['42P01', 'PGRST205', 'PGRST202', '42883'].includes(e?.code) || /does not exist|could not find/i.test(e?.message || '');
+async function loadSocial() {
+  try { await loadSocialInner(); } catch (e) { console.error('Friends unavailable', e); social.missing = tableMissing(e); render(); }
+}
+async function loadSocialInner() {
+  if (!cloud.user) return;
+  const uid = cloud.user.id;
+  const prof = await cloud.sb.from('profiles').select('*').eq('id', uid).maybeSingle();
+  if (prof.error) { social.missing = tableMissing(prof.error); console.error(prof.error); return render(); }
+  social.missing = false; social.profile = prof.data || null;
+  const [fr, rq] = await Promise.all([
+    cloud.sb.from('friendships').select('id, requester, addressee, status').eq('status', 'accepted'),
+    cloud.sb.rpc('my_requests')]);
+  if (fr.error || rq.error) { console.error(fr.error || rq.error); social.missing = tableMissing(fr.error || rq.error); return render(); }
+  const other = f => f.requester === uid ? f.addressee : f.requester;
+  const ids = (fr.data || []).map(other);
+  let profs = [];
+  if (ids.length) { const r = await cloud.sb.from('profiles').select('id, display_name, username, venmo, ghin, handicap_index, updated_at').in('id', ids); profs = r.data || []; }
+  social.friends = (fr.data || []).map(f => ({ fid: f.id, ...(profs.find(p => p.id === other(f)) || { id: other(f), display_name: 'Friend' }) }))
+    .sort((a, b) => String(a.display_name).localeCompare(String(b.display_name)));
+  social.incoming = (rq.data || []).filter(x => x.direction === 'incoming');
+  social.outgoing = (rq.data || []).filter(x => x.direction === 'outgoing');
+  social.ready = true;
+  refreshLinkedPlayers();
+  await syncMyIndex();
+  render();
+}
+// Friends in your roster keep their latest handicap index and Venmo from their own profile
+function refreshLinkedPlayers() {
+  let changed = false;
+  for (const p of S.players) {
+    if (!p.friendId) continue;
+    const f = social.friends.find(x => x.id === p.friendId); if (!f) continue;
+    if (f.handicap_index != null && +f.handicap_index !== p.index) { p.index = +f.handicap_index; changed = true; }
+    if (f.venmo && f.venmo !== p.venmo) { p.venmo = f.venmo; changed = true; }
+  }
+  if (changed) { S.updatedAt = Date.now(); save(); }
+}
+// Your own profile shows your current index to friends
+async function syncMyIndex() {
+  const me = P(S.meId);
+  if (!cloud.user || !social.profile || !me) return;
+  const idx = me.index == null ? null : Math.round(me.index * 10) / 10;
+  if ((social.profile.handicap_index == null ? null : +social.profile.handicap_index) === idx) return;
+  try {
+    const { error } = await cloud.sb.from('profiles').update({ handicap_index: idx, updated_at: new Date().toISOString() }).eq('id', cloud.user.id);
+    if (!error) social.profile.handicap_index = idx;
+  } catch (e) { console.warn('Could not share handicap with friends', e); }
+}
+async function socialAction(kind, arg) {
+  const uid = cloud.user?.id; if (!uid) return;
+  const say = m => { social.msg = m; render(); };
+  try {
+    if (kind === 'saveProfile') {
+      const name = ($('#pfName')?.value || '').trim().slice(0, 40), uname = ($('#pfUser')?.value || '').trim().replace(/^@/, '').toLowerCase();
+      const venmo = ($('#pfVenmo')?.value || '').trim().replace(/^@/, '').replace(/\s/g, '').slice(0, 30), ghin = ($('#pfGhin')?.value || '').replace(/\D/g, '').slice(0, 10);
+      if (!name) return say('Add the name your friends know you by.');
+      if (uname && !/^[a-z0-9_]{3,20}$/.test(uname)) return say('Usernames are 3–20 characters: lowercase letters, numbers or _.');
+      const me = P(S.meId);
+      const row = { id: uid, display_name: name, username: uname || null, venmo, ghin, handicap_index: me?.index ?? null, updated_at: new Date().toISOString() };
+      const { error } = await cloud.sb.from('profiles').upsert(row);
+      if (error) return say(error.code === '23505' ? 'That username is taken. Try another.' : error.message);
+      social.profile = row;
+      if (me) { if (venmo) me.venmo = venmo; S.updatedAt = Date.now(); save(); }
+      return say('Profile saved.');
+    }
+    if (kind === 'find') {
+      const q = ($('#frQ')?.value || '').trim(); social.q = q;
+      if (q.length < 3) return say('Type their exact username or email.');
+      const { data, error } = await cloud.sb.rpc('find_player', { q });
+      if (error) throw error;
+      social.results = data || [];
+      return say(social.results.length ? '' : 'No one found. Usernames and emails have to match exactly.');
+    }
+    if (kind === 'request') {
+      const { error } = await cloud.sb.from('friendships').insert({ requester: uid, addressee: arg });
+      if (error) return say(error.code === '23505' ? 'You already have a request or friendship with them.' : error.message);
+      social.results = []; social.q = ''; social.msg = 'Friend request sent.';
+    }
+    if (kind === 'accept') { const { error } = await cloud.sb.from('friendships').update({ status: 'accepted' }).eq('id', arg); if (error) throw error; social.msg = 'You\'re now friends.'; }
+    if (kind === 'remove') { const { error } = await cloud.sb.from('friendships').delete().eq('id', arg); if (error) throw error; social.msg = ''; }
+    await loadSocial();
+  } catch (e) { console.error(e); say(e.message || 'Something went wrong. Try again.'); }
+}
+function addFriendToGame(fid) {
+  const f = social.friends.find(x => x.id === fid); if (!f) return;
+  let p = S.players.find(x => x.friendId === fid);
+  if (!p) {
+    p = { id: uid(), name: f.display_name || f.username || 'Friend', index: f.handicap_index != null ? +f.handicap_index : 18, venmo: f.venmo || '', friendId: fid };
+    S.players.push(p); R().scores[p.id] = HOLES.map(() => null);
+  }
+  if (!R().playing.includes(p.id)) R().playing = S.players.map(x => x.id).filter(id => id === p.id || R().playing.includes(id));
+}
+function viewSocial() {
+  const me = P(S.meId), pf = social.profile || {};
+  if (social.missing) return `<section class="card"><h2>Friends</h2><p>Friends need a one-time database update.</p>
+    <p class="hint">Site owner: run <code>supabase/friends.sql</code> in the Supabase SQL Editor.</p></section>`;
+  if (!social.ready) return `<section class="card"><h2>Friends</h2><p class="hint">Loading…</p></section>`;
+  const st = id => social.friends.some(f => f.id === id) ? '<span class="chip good">Friends</span>'
+    : social.outgoing.some(r => r.other_id === id) ? '<span class="chip">Request sent</span>'
+    : social.incoming.some(r => r.other_id === id) ? '<span class="chip">Wants to be friends</span>'
+    : `<button class="pri" data-act="frRequest" data-id="${esc(id)}">Add friend</button>`;
+  const who = x => `<b>${esc(x.display_name || 'Golfer')}</b>${x.username ? ` <span class="hint" style="margin:0">@${esc(x.username)}</span>` : ''}`;
+  const msg = social.msg ? `<p class="${/saved|sent|now friends/i.test(social.msg) ? 'hint' : 'warn'}">${esc(social.msg)}</p>` : '';
+  return `
+  <section class="card">
+    <h2>Your profile</h2>
+    <p class="hint" style="margin:0 0 10px">Friends see this, and it fills in when they add you to a game. Your handicap index updates on its own from My handicap.</p>
+    <form id="profileForm" class="grid4">
+      <label class="f">Name<input id="pfName" value="${esc(pf.display_name || me?.name || '')}" maxlength="40" required></label>
+      <label class="f">Username<input id="pfUser" value="${esc(pf.username || '')}" placeholder="e.g. alexn" maxlength="21" autocapitalize="none" autocomplete="off"></label>
+      <label class="f">Venmo username<input id="pfVenmo" value="${esc(pf.venmo || me?.venmo || '')}" placeholder="@username" autocapitalize="none"></label>
+      <label class="f">GHIN number (optional)<input id="pfGhin" value="${esc(pf.ghin || '')}" inputmode="numeric"></label>
+      <label class="f">Handicap index<input value="${esc(showIdx(me?.index))}" disabled></label>
+      <label class="f">&nbsp;<button class="pri" type="submit">Save profile</button></label>
+    </form>
+  </section>
+
+  <section class="card" id="friends-card">
+    <h2>Friends</h2>
+    <form id="findForm" class="row">
+      <input id="frQ" type="search" value="${esc(social.q)}" placeholder="Friend's username or email" style="flex:1 1 220px;width:auto" autocapitalize="none" aria-label="Find a friend">
+      <button class="pri" type="submit">Find</button>
+    </form>
+    ${msg}
+    ${social.results.length ? `<ul class="list">${social.results.map(x => `<li><div>${who(x)}</div><div>${st(x.id)}</div></li>`).join('')}</ul>` : ''}
+
+    ${social.incoming.length ? `<h3 style="margin-top:16px">Friend requests</h3><ul class="list">${social.incoming.map(x => `<li><div>${who(x)}</div>
+      <div class="row"><button class="ghost" data-act="frRemove" data-fid="${esc(x.id)}">Decline</button><button class="pri" data-act="frAccept" data-fid="${esc(x.id)}">Accept</button></div></li>`).join('')}</ul>` : ''}
+
+    <h3 style="margin-top:16px">Your friends${social.friends.length ? ` (${social.friends.length})` : ''}</h3>
+    ${social.friends.length ? `<ul class="list">${social.friends.map(f => `<li><div>${who(f)}
+        <div class="sub">Index ${esc(showIdx(f.handicap_index == null ? null : +f.handicap_index))}${f.venmo ? ' · Venmo @' + esc(f.venmo) : ''}${f.ghin ? ' · GHIN ' + esc(f.ghin) : ''}</div></div>
+        <button class="ghost" data-act="frUnfriend" data-fid="${esc(f.fid)}">Remove</button></li>`).join('')}</ul>`
+      : '<p class="hint">No friends yet. Ask your group to sign up, set a username, and find each other here.</p>'}
+
+    ${social.outgoing.length ? `<h3 style="margin-top:16px">Sent requests</h3><ul class="list">${social.outgoing.map(x => `<li><div>${who(x)}</div>
+      <button class="ghost" data-act="frRemove" data-fid="${esc(x.id)}">Cancel</button></li>`).join('')}</ul>` : ''}
+  </section>`;
+}
+
 // When you come back to the app (say, on your phone after setting up a game on the computer), grab the latest
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && cloud.user && Date.now() - cloud.lastPull > 15000) syncDown();
@@ -1320,7 +1486,7 @@ function viewAccount() {
       <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Sign in</button></label>
     </form>
     <div class="row" style="margin-top:10px"><button data-act="mode" data-mode="signup">Create account</button><button class="ghost" data-act="reset">Forgot password?</button></div>${msg}`;
-  return `${installCard}<section class="card"><h2>Account</h2>${acct}</section>`;
+  return `${installCard}<section class="card"><h2>Account</h2>${acct}</section>${cloud.user && !cloud.recovery ? viewSocial() : ''}`;
 }
 
 // Start-up: load the course list (a file next to this page), then saved data, then draw
