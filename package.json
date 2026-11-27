@@ -2,7 +2,7 @@
   "name": "press-golf",
   "version": "1.0.0",
   "private": true,
-  "description": "Press: golf games, scoring, settle-up and handicap tracking",
+  "description": "Strokes: golf games, scoring, settle-up and handicap tracking",
   "type": "module",
   "engines": { "node": ">=18" }
 }

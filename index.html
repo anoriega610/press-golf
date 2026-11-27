@@ -3,29 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Press – Golf Games</title>
+<title>Strokes – Golf Games</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a caddie's clipboard: practical, confident, easy to read in sunlight
    IDEA: the course scorecard, with a ruled grid, condensed numerals, birdie circles and bogey squares
    PICTURE: the live scorecard and hole-by-hole entry; a pin flag marks the header
-   COLOUR and TYPE: fairway-green band, white cards, flag-yellow accent; Barlow Condensed numerals + Inter
-   LAYOUT: green header with tabs, one column of cards up to 1100px, hole entry first on phones */
-:root{color-scheme:light dark;
-  --bg:light-dark(#f3f6f1,#0b150f);--card:light-dark(#fff,#12211a);--ink:light-dark(#13201a,#e5efe8);
-  --mute:light-dark(#56675d,#93a79a);--line:light-dark(#d9e2db,#24382c);--green:light-dark(#14532d,#1b6a3b);
-  --tint:light-dark(#e4f1e8,#173424);--flag:#f2c230;--red:light-dark(#b42318,#ff8f80);--pos:light-dark(#137a37,#62d38d)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+   COLOUR and TYPE: black and green: black background, charcoal cards, bright green accent; Barlow Condensed numerals + Inter
+   LAYOUT: black header with a green rule and tabs, one column of cards up to 1100px, hole entry first on phones */
+:root{color-scheme:dark;
+  --bg:#0a0a0a;--card:#151515;--ink:#f1f5f2;--mute:#9ca3a0;--line:#2a2d2b;
+  --green:#22c55e;--on-green:#04140a;--tint:#0f2a1a;--flag:#22c55e;--red:#ff8f80;--pos:#4ade80}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-.top{background:var(--green);color:#fff;padding:16px max(4vw,16px) 0}
+.top{background:#000;color:#fff;border-bottom:3px solid var(--green);padding:16px max(4vw,16px) 0}
 .bar{display:flex;align-items:center;gap:12px;max-width:1100px;margin:auto;flex-wrap:wrap}
-.bar h1{font:700 36px/1 'Barlow Condensed',sans-serif;margin:0}
+.bar h1{font:700 36px/1 'Barlow Condensed',sans-serif;margin:0;letter-spacing:.5px}
 .bar p{margin:2px 0 0;opacity:.85;font-size:14px}
-.pill{margin-left:auto;font-size:13px;background:rgba(255,255,255,.15);padding:5px 11px;border-radius:99px;white-space:nowrap}
+.pill{margin-left:auto;font-size:13px;background:rgba(34,197,94,.15);color:var(--pos);padding:5px 11px;border-radius:99px;white-space:nowrap}
 .tabs{display:flex;gap:4px;max-width:1100px;margin:14px auto 0;overflow-x:auto}
 .tabs a{flex:none;color:#fff;text-decoration:none;padding:11px 16px;border-radius:10px 10px 0 0;font-weight:600;font-size:15px;opacity:.85}
-.tabs a.on{background:var(--bg);color:var(--ink);opacity:1}
+.tabs a.on{background:var(--bg);color:var(--green);opacity:1}
 main{max-width:1100px;margin:auto;padding:18px max(4vw,16px) 64px;display:grid;gap:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2.5vw,24px)}
 h2{font:700 28px/1.1 'Barlow Condensed',sans-serif;margin:0 0 12px;text-wrap:balance}
@@ -36,7 +34,7 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);b
 input[type=checkbox]{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--green)}
 :focus-visible{outline:3px solid var(--flag);outline-offset:2px}
 button,.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;white-space:nowrap}
-.pri{background:var(--green);color:#fff;border-color:transparent}
+.pri{background:var(--green);color:var(--on-green);border-color:transparent}
 .ghost{background:transparent}
 .grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row .end{margin-left:auto}
@@ -50,7 +48,7 @@ th{font-size:13px;color:var(--mute);font-weight:600}
 .sc td{font:600 17px 'Barlow Condensed',sans-serif}.sc .nm{text-align:left;font:600 15px Inter,sans-serif;white-space:nowrap}
 .sc .sub{background:var(--tint)}
 .hint{color:var(--mute);font-size:14px;margin:10px 0 0}
-.warn{background:light-dark(#fff3d1,#3a2f0a);border-radius:8px;padding:8px 12px;font-size:14px;margin:10px 0 0}
+.warn{background:#3a2f0a;border-radius:8px;padding:8px 12px;font-size:14px;margin:10px 0 0}
 .game{border-top:1px solid var(--line);padding:14px 0}.game:first-of-type{border-top:0;padding-top:0}
 /* Scorecard */
 .holehead{display:grid;grid-template-columns:56px 1fr 56px;align-items:center;text-align:center}
@@ -59,13 +57,13 @@ th{font-size:13px;color:var(--mute);font-weight:600}
 .step{font-size:28px;padding:0}
 .dots{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:3px;margin:14px 0 4px}
 .dots button{min-height:32px;padding:0;font-size:12px;border-radius:6px}
-.dots .done{background:var(--tint)}.dots .cur{background:var(--green);color:#fff;border-color:transparent}
+.dots .done{background:var(--tint)}.dots .cur{background:var(--green);color:var(--on-green);border-color:transparent}
 .prow{display:grid;grid-template-columns:1fr 52px 70px 52px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .prow b{display:block}.prow small{color:var(--mute);font-size:13px}
 .prow output{font:700 40px/1 'Barlow Condensed',sans-serif;text-align:center}
 .strk{color:var(--green);font-weight:700}
 .wolf{background:var(--tint);border-radius:10px;padding:12px;margin-top:12px}
-.wolf .row button.on{background:var(--green);color:#fff}
+.wolf .row button.on{background:var(--green);color:var(--on-green)}
 .mk{display:inline-grid;place-items:center;width:27px;height:27px}
 .birdie,.eagle{border:1.5px solid currentColor;border-radius:50%}
 .bogey,.dbl{border:1.5px solid currentColor}
@@ -84,7 +82,6 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;margin-top:8px}
 details ul{font-size:14px;padding-left:18px}
 /* Handicap */
 .big{font:700 clamp(64px,10vw,96px)/1 'Barlow Condensed',sans-serif;color:var(--green)}
-:root[data-theme=dark] .big{color:var(--pos)}
 .fig{position:relative;min-height:240px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .ok{color:var(--pos);font-weight:700}
 @media(max-width:600px){table{font-size:13px}.hn{font-size:44px}.prow{grid-template-columns:1fr 48px 56px 48px}
@@ -97,10 +94,10 @@ details ul{font-size:14px;padding-left:18px}
 <header class="top">
   <div class="bar">
     <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true">
-      <ellipse cx="22" cy="38" rx="16" ry="4" fill="#0e3d20"/><ellipse cx="22" cy="38" rx="4" ry="1.4" fill="#06210f"/>
-      <rect x="21" y="6" width="2" height="32" rx="1" fill="#fff"/><path d="M23 6 L38 11 L23 16 Z" fill="#f2c230"/>
+      <ellipse cx="22" cy="38" rx="16" ry="4" fill="#14532d"/><ellipse cx="22" cy="38" rx="4" ry="1.4" fill="#000"/>
+      <rect x="21" y="6" width="2" height="32" rx="1" fill="#fff"/><path d="M23 6 L38 11 L23 16 Z" fill="#22c55e"/>
     </svg>
-    <div><h1>Press</h1><p>Golf games, scoring &amp; settle-up</p></div>
+    <div><h1>Strokes</h1><p>Golf games, scoring &amp; settle-up</p></div>
     <span id="saveState" class="pill">Loading…</span>
   </div>
   <nav class="tabs" id="tabs">
@@ -172,7 +169,7 @@ async function runSearch(q) {
     search.results = data.courses || [];
     search.msg = search.results.length ? `${search.results.length} found. Tap one to load it.` : 'No courses found. Try fewer words.';
   } catch (e) {
-    search.msg = e.message || 'Live search only works on the Press website (not this preview). Pick from the list or type the course in.';
+    search.msg = e.message || 'Live search only works on the Strokes website (not this preview). Pick from the list or type the course in.';
   }
   renderSoon();
 }
@@ -183,7 +180,7 @@ async function pickRemote(id) {
     const res = await fetch('api/course?id=' + encodeURIComponent(id));
     const c = await res.json();
     if (!res.ok) throw new Error(c.error);
-    if (c.holeCount !== 18 || c.par.some(p => !p)) throw new Error(`${c.name} has ${c.holeCount} holes of data. Press scores 18-hole rounds, so pick Custom and type it in.`);
+    if (c.holeCount !== 18 || c.par.some(p => !p)) throw new Error(`${c.name} has ${c.holeCount} holes of data. Strokes scores 18-hole rounds, so pick Custom and type it in.`);
     if (!c.tees.length) throw new Error(`${c.name} has no tee ratings yet. Pick Custom and type rating and slope from the scorecard.`);
     const siOk = [...c.si].sort((a, b) => a - b).every((v, i) => v === i + 1);
     if (!siOk) c.si = c.si.map((v, i) => v || i + 1);       // keep going; Setup shows a warning to fix it
@@ -601,7 +598,7 @@ function viewResults() {
   const { results, totals } = runAll(c), tx = settle(totals);
   const maxAbs = Math.max(1, ...Object.values(totals).map(Math.abs));
   const holesDone = HOLES.filter(c.done).length, me = P(S.meId);
-  const note = `Press · ${r.courseName} · ${today()}`;
+  const note = `Strokes · ${r.courseName} · ${today()}`;
   const canPost = me && c.ids.includes(me.id) && HOLES.every(h => gross(me.id, h) != null);
   return `
   <section class="card">
@@ -685,11 +682,11 @@ function hookChart() {
     const x = i => pl + i * (W - pl - pr) / (pts.length - 1), y = v => pt + (hi - v) * (H - pt - pb) / (hi - lo);
     const ticks = [lo, (lo + hi) / 2, hi].map(v => `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" opacity=".12"/><text x="${pl - 8}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".6">${v.toFixed(1)}</text>`).join('');
     const d = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i)},${y(p.v)}`).join('');
-    s.innerHTML = `${ticks}<path d="${d}" fill="none" stroke="#1f8a4c" stroke-width="3" stroke-linejoin="round"/>
-      ${pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.v)}" r="4" fill="#1f8a4c"/>`).join('')}
+    s.innerHTML = `${ticks}<path d="${d}" fill="none" stroke="#22c55e" stroke-width="3" stroke-linejoin="round"/>
+      ${pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.v)}" r="4" fill="#22c55e"/>`).join('')}
       <text x="${pl}" y="${H - 6}" font-size="12" fill="currentColor" opacity=".6">${esc(pts[0].date)}</text>
       <text x="${W - pr}" y="${H - 6}" font-size="12" text-anchor="end" fill="currentColor" opacity=".6">${esc(pts[pts.length - 1].date)}</text>
-      <circle cx="${x(pts.length - 1)}" cy="${y(pts[pts.length - 1].v)}" r="7" fill="#f2c230"/>`;
+      <circle cx="${x(pts.length - 1)}" cy="${y(pts[pts.length - 1].v)}" r="7" fill="#fff" stroke="#22c55e" stroke-width="3"/>`;
   };
   if (ro) ro.disconnect(); ro = new ResizeObserver(draw); ro.observe(s);
 }

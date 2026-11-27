@@ -1,4 +1,4 @@
-# Press
+# Strokes
 
 Golf games, scoring, settle-up and handicap tracking for your group.
 
@@ -15,7 +15,7 @@ Golf games, scoring, settle-up and handicap tracking for your group.
 | `index.html` | The whole app: screens, game engine, handicap math |
 | `courses.json` | Built-in San Diego course list (tees, ratings, slopes, yardages) |
 | `api/search.js` | Server code: `/api/search?q=pebble` searches OpenGolfAPI |
-| `api/course.js` | Server code: `/api/course?id=…` loads one course and converts it to Press's format |
+| `api/course.js` | Server code: `/api/course?id=…` loads one course and converts it to Strokes' format |
 | `api/_lib.js` | Shared helper that does the converting |
 | `package.json` | Tells Vercel this is a modern Node.js project |
 

@@ -1,4 +1,4 @@
-// GET /api/course?id=<OpenGolfAPI id>  →  one course in Press's shape
+// GET /api/course?id=<OpenGolfAPI id>  →  one course in Strokes' shape
 // Add &raw=1 to see the original OpenGolfAPI record (handy for debugging).
 import { OGA, normalize } from './_lib.js';
 

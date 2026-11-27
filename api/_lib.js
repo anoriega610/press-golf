@@ -5,7 +5,7 @@ export const OGA = 'https://api.opengolfapi.org/api/v1';
 
 const num = v => (v === null || v === undefined || v === '' || isNaN(+v)) ? null : +v;
 
-// Turn an OpenGolfAPI course record into the shape Press uses:
+// Turn an OpenGolfAPI course record into the shape Strokes uses:
 // { id, name, city, state, par[18], si[18], tees:[{ name, rating, slope, yards, holes[18] | null }] }
 export function normalize(c) {
   const rawHoles = c.holes_data || c.holes || [];
