@@ -116,6 +116,17 @@ details ul{font-size:14px;padding-left:18px}
 @keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
 @keyframes splashSafety{to{opacity:0;visibility:hidden}}
 @media(prefers-reduced-motion:reduce){#splash *{animation:none!important}}
+/* Round tab */
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px;margin-top:14px}
+.seg button{border:0;background:transparent;min-height:42px;border-radius:9px;font-size:14px;color:var(--mute)}
+.seg button.on{background:var(--green);color:var(--on-green)}
+.startbar{position:sticky;bottom:16px;z-index:5;display:flex;flex-wrap:wrap;gap:12px;align-items:center;border-color:var(--green);box-shadow:0 10px 30px rgba(0,0,0,.6)}
+.startbar .pri{min-height:52px;font-size:17px;padding:0 26px}
+.gtab{min-width:100%}.gtab th,.gtab td{text-align:center;padding:7px 6px;white-space:nowrap}
+.gtab td{font:600 17px 'Barlow Condensed',sans-serif}.gtab td:first-child,.gtab th:first-child{text-align:left}
+.gtab tfoot td{border-top:2px solid var(--line);border-bottom:0;color:var(--ink)}
+.rhead{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}.rhead>div{min-width:0}.rhead button{flex:none;min-height:40px;padding:0 12px}
+.win{display:inline-block;background:var(--tint);color:var(--pos);border-radius:6px;padding:1px 7px;font-weight:700}
 /* Home */
 .home{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .home .wide{grid-column:1/-1}
@@ -144,11 +155,15 @@ details ul{font-size:14px;padding-left:18px}
   .bar h1{font-size:28px}.bar p{display:none}.bar>svg{width:34px;height:34px}
   .pill{font-size:12px;padding:4px 9px}
   .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;margin:0;background:rgba(0,0,0,.94);backdrop-filter:blur(10px);border-top:1px solid var(--line);
-    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom));max-width:none;overflow:visible}
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom));max-width:none;overflow:visible}
   .tabs a{flex-direction:column;gap:3px;padding:6px 2px;border-radius:10px;font-size:11px;font-weight:600;opacity:.7;justify-content:center;min-height:48px}
   .tabs a.on{background:transparent;opacity:1}
   .tabs svg{width:24px;height:24px}
   main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  .startbar{bottom:calc(84px + env(safe-area-inset-bottom))}
+  .gtab th,.gtab td{padding:6px 4px}.gtab td{font-size:15px}.gtab th{font-size:12px}
+  .rhead h2{font-size:24px}
+  .startbar .pri{width:100%}
   .home{grid-template-columns:minmax(0,1fr)}
   .hero{grid-template-columns:minmax(0,1fr);gap:8px}
   .spark{height:80px}
@@ -177,7 +192,7 @@ details ul{font-size:14px;padding-left:18px}
     <a href="#account" id="acctBtn" class="avatar" aria-label="Account"></a>
   </div>
   <nav class="tabs" id="tabs">
-    <a href="#home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a><a href="#setup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Setup</span></a><a href="#play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Score</span></a><a href="#results"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 2.6 4.5 3 4.5 1.3 4.5 3-2 3-4.5 3-4.5-1.3-4.5-3"/></svg><span>Pay</span></a><a href="#handicap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19l5-6 4 3 7-9"/><path d="M15 7h5v5"/></svg><span>Handicap</span></a>
+    <a href="#home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a><a href="#round"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 21V3"/><path d="M7 4l11 4-11 4"/><path d="M4 21h8"/></svg><span>Round</span></a><a href="#results"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 2.6 4.5 3 4.5 1.3 4.5 3-2 3-4.5 3-4.5-1.3-4.5-3"/></svg><span>Pay</span></a><a href="#handicap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19l5-6 4 3 7-9"/><path d="M15 7h5v5"/></svg><span>Handicap</span></a>
   </nav>
 </header>
 <main id="view"></main>
@@ -217,7 +232,7 @@ function freshState() {
   const round = {
     playing: ids, allowance: 100, offLow: true,
     games: [newGame('skins'), newGame('nassau'), newGame('wolf')],
-    scores, wolf: { 0:'p3', 1:'lone', 2:'p2', 3:'p1', 4:'p2', 5:'p4', 6:'lone' }, hole: 7 };
+    scores, wolf: { 0:'p3', 1:'lone', 2:'p2', 3:'p1', 4:'p2', 5:'p4', 6:'lone' }, hole: 7, started: true };
   applyCourse(round, findCourse('153d9fce') || BLANK_COURSE);   // Encinitas Ranch if the list loaded
   return {
     v: 2, meId: 'p1', sample: true, myCourses: [], rounds: [],
@@ -595,9 +610,17 @@ function viewSetup() {
     </div>
   </section>
 
-  <section class="card row">
-    <div><h3>Start a new round</h3><p class="hint" style="margin:2px 0 0">Clears scores and Wolf picks. Keeps the course, players and games.</p></div>
-    <button class="end" id="newRound" data-act="newRound">Clear scores</button>
+  ${startBar(c)}`;
+}
+// Pinned bar at the bottom of setup: Start round (or Back to scoring when editing mid-round)
+function startBar(c) {
+  const r = R(), dt = r.tees[r.teeIdx] || r.tees[0], live = isStarted();
+  const okGames = r.games.filter(g => fits(g, c)).length;
+  return `<section class="card startbar">
+    <div style="flex:1 1 200px"><b>${esc(r.courseName)} · ${esc(dt.name)}</b>
+      <div class="hint" style="margin:2px 0 0">${c.ids.length} player${c.ids.length === 1 ? '' : 's'} · ${okGames} game${okGames === 1 ? '' : 's'} ready${okGames < r.games.length ? ` · ${r.games.length - okGames} need a different number of players` : ''}</div></div>
+    ${live ? '<button class="pri" data-act="backToScoring">Back to scoring →</button>'
+      : `<button class="pri" data-act="startRound" ${c.ids.length ? '' : 'disabled'}>Start round →</button>`}
   </section>`;
 }
 function gameSetup(g, c) {
@@ -622,16 +645,15 @@ function scoreMark(g, par) {
   const d = g - par, k = d <= -2 ? 'eagle' : d === -1 ? 'birdie' : d === 1 ? 'bogey' : d >= 2 ? 'dbl' : '';
   return `<span class="mk ${k}">${g}</span>`;
 }
-function viewPlay() {
+function playParts() {
   const c = makeCtx(), r = R(), h = r.hole;
-  if (!c.ids.length) return `<section class="card"><h2>No one is playing yet</h2><p>Tick players in <a href="#setup">Setup</a> to start a card.</p></section>`;
   const par = r.pars[h], si = r.si[h], { results } = runAll(c);
   const wolfGame = r.games.some(g => g.type === 'wolf') && c.ids.length === 4;
   const wolf = c.ids[h % 4], pick = r.wolf[h];
   const side = (from, to, i) => sum(HOLES.slice(from, to).map(x => gross(i, x)));
-  return `
+  const entry = `
   <section class="card">
-    ${S.sample ? '<p class="hint" style="margin:0 0 10px">Sample round in progress. Go to Setup and tap Clear scores to start your own.</p>' : ''}
+    ${S.sample ? '<p class="hint" style="margin:0 0 10px">Sample round in progress. Scroll down and tap Discard round to start your own.</p>' : ''}
     <div class="holehead">
       <button class="step" data-act="go" data-h="${h - 1}" ${h === 0 ? 'disabled' : ''} aria-label="Previous hole">‹</button>
       <div><span class="hn">Hole ${h + 1}</span><span class="hm">Par ${par}${r.tees[r.teeIdx]?.holes ? ` · ${r.tees[r.teeIdx].holes[h]} yds` : ''} · Stroke index ${si} · ${esc(r.courseName)}</span></div>
@@ -650,13 +672,13 @@ function viewPlay() {
     <div class="row" style="margin-top:14px">
       ${h < 17 ? `<button class="pri end" data-act="go" data-h="${h + 1}">Next hole →</button>` : `<a class="btn pri end" href="#results">See results &amp; pay →</a>`}
     </div>
-  </section>
-
+  </section>`;
+  const live = `
   <section class="card">
     <h2>Live</h2>
     <ul class="live">${results.map(x => `<li><b>${GAMES[x.g.type].name}:</b> ${x.bad ? 'wrong number of players' : esc(x.line)}</li>`).join('') || '<li>No games set up.</li>'}</ul>
-  </section>
-
+  </section>`;
+  const card = `
   <section class="card">
     <h2>Scorecard</h2>
     <div class="scroll"><table class="sc">
@@ -668,11 +690,153 @@ function viewPlay() {
     </table></div>
     <p class="hint">Circle = birdie, double circle = eagle, square = bogey, double square = double bogey or worse. Dots mark handicap strokes.</p>
   </section>`;
+  return { entry, live, card };
+}
+
+/* ---------- Round tab: set up, then score ---------- */
+let roundMode = 'enter', editing = false;
+const anyScores = () => Object.values(R().scores || {}).some(a => a && a.some(v => v != null));
+const isStarted = () => R().started ?? anyScores();
+function viewRound() {
+  const r = R(), c = makeCtx();
+  if (!isStarted() || editing) return (editing ? `<section class="card row"><div><h3>Editing the round in progress</h3><p class="hint" style="margin:2px 0 0">Changes apply to the live round. Scores are kept.</p></div></section>` : '') + viewSetup();
+  if (!c.ids.length) { editing = true; return viewSetup(); }
+  const parts = playParts(), done = HOLES.filter(c.done).length, dt = r.tees[r.teeIdx] || r.tees[0];
+  const seg = [['enter', 'Enter scores'], ['card', 'Scorecard'], ['games', 'Games']];
+  const body = roundMode === 'card' ? parts.card : roundMode === 'games' ? gameSheets(c) : parts.entry + parts.live;
+  return `
+  <section class="card">
+    <div class="rhead"><div><h2 style="margin:0">${esc(r.courseName)}</h2>
+      <p class="hint" style="margin:2px 0 0">${esc(dt.name)} · ${c.ids.length} players · ${done === 18 ? 'all 18 in' : done ? 'thru ' + done : 'not started'}</p></div>
+      <button class="ghost" data-act="editSetup">Edit setup</button></div>
+    <div class="seg" role="tablist" aria-label="Round view">${seg.map(([k, l]) =>
+      `<button role="tab" aria-selected="${roundMode === k}" class="${roundMode === k ? 'on' : ''}" data-act="rmode" data-m="${k}">${l}</button>`).join('')}</div>
+  </section>
+  ${body}
+  <section class="card row">
+    <div style="flex:1 1 220px"><h3>Done playing?</h3><p class="hint" style="margin:2px 0 0">Finish saves the round to your history and season money. Discard throws the scores away.</p></div>
+    <div class="row end">
+      <button data-act="discardRound">Discard round</button>
+      ${done ? '<button class="pri" data-act="finishRound">Finish &amp; save round</button>' : ''}
+    </div>
+  </section>`;
+}
+
+/* ---------- Game sheets: each game's results, hole by hole ---------- */
+const short = n => esc(String(n).split(' ')[0]);
+function sheetTable(cols, rows, foot) {
+  return `<div class="scroll"><table class="gtab"><thead><tr>${cols.map(x => `<th>${x}</th>`).join('')}</tr></thead>
+    <tbody>${rows.length ? rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${cols.length}" class="hint">No holes finished yet.</td></tr>`}</tbody>
+    ${foot ? `<tfoot><tr>${foot.map(x => `<td>${x}</td>`).join('')}</tr></tfoot>` : ''}</table></div>`;
+}
+const toParTxt = d => d === 0 ? 'E' : d > 0 ? '+' + d : String(d);
+const SHEETS = {
+  skins(c, g) {
+    let carry = 0; const won = zero(c.ids), rows = [];
+    for (const h of HOLES) {
+      if (!c.done(h)) continue;
+      const sc = c.ids.map(i => g.opts.net ? c.net(i, h) : c.gross(i, h)), lo = Math.min(...sc), w = c.ids.filter((i, k) => sc[k] === lo), val = 1 + carry;
+      let res;
+      if (w.length === 1) { won[w[0]] += val; carry = 0; res = `<b class="pos">${short(c.name(w[0]))} +${val}</b>`; }
+      else if (g.opts.carry) { carry = val; res = `Carry ${val}`; } else res = 'Tie';
+      rows.push([h + 1, c.r.pars[h], ...c.ids.map((i, k) => `<span class="${w.length === 1 && w[0] === i ? 'win' : ''}">${sc[k]}</span>`), res]);
+    }
+    return { note: g.opts.net ? 'Net scores. The lowest score on a hole wins it outright.' : 'Gross scores. The lowest score on a hole wins it outright.',
+      html: sheetTable(['Hole', 'Par', ...c.ids.map(i => short(c.name(i))), 'Result'], rows, ['Skins', '', ...c.ids.map(i => `<b>${won[i]}</b>`), carry ? `${carry} riding` : '']) };
+  },
+  stableford(c, g) {
+    const pts = zero(c.ids), rows = [];
+    for (const h of HOLES) {
+      if (!c.done(h)) continue;
+      rows.push([h + 1, c.r.pars[h], ...c.ids.map(i => { const s = g.opts.net ? c.net(i, h) : c.gross(i, h), p = Math.max(0, 2 + c.r.pars[h] - s); pts[i] += p;
+        return `<b class="${p >= 3 ? 'win' : ''}">${p}</b><span class="hint" style="margin:0"> (${s})</span>`; })]);
+    }
+    return { note: `Points per hole (${g.opts.net ? 'net' : 'gross'} score in brackets): bogey 1, par 2, birdie 3, eagle 4.`,
+      html: sheetTable(['Hole', 'Par', ...c.ids.map(i => short(c.name(i)))], rows, ['Total', '', ...c.ids.map(i => `<b>${pts[i]}</b>`)]) };
+  },
+  medal(c, g) {
+    const tot = zero(c.ids), par = zero(c.ids), rows = [];
+    for (const h of HOLES) {
+      if (!c.done(h)) continue;
+      rows.push([h + 1, c.r.pars[h], ...c.ids.map(i => { const s = g.opts.net ? c.net(i, h) : c.gross(i, h); tot[i] += s; par[i] += c.r.pars[h];
+        return `${s}<span class="hint" style="margin:0"> ${toParTxt(tot[i] - par[i])}</span>`; })]);
+    }
+    return { note: `${g.opts.net ? 'Net' : 'Gross'} score on each hole, with the running total to par.`,
+      html: sheetTable(['Hole', 'Par', ...c.ids.map(i => short(c.name(i)))], rows, ['Total', '', ...c.ids.map(i => rows.length ? `<b>${tot[i]}</b> ${toParTxt(tot[i] - par[i])}` : '')]) };
+  },
+  nassau(c, g) {
+    const out = [];
+    for (let a = 0; a < c.ids.length; a++) for (let b = a + 1; b < c.ids.length; b++) {
+      const A = c.ids[a], B = c.ids[b], d = g.opts.net ? c.ph[A] - c.ph[B] : 0, rows = [];
+      let seg = 0, all = 0;
+      const st = (n) => n === 0 ? 'AS' : `${short(c.name(n > 0 ? A : B))} ${Math.abs(n)} up`;
+      for (const h of HOLES) {
+        if (h === 9) seg = 0;
+        if (!c.done(h)) continue;
+        let x = c.gross(A, h), y = c.gross(B, h);
+        if (d > 0) x -= strokesOn(d, c.r.si[h]); if (d < 0) y -= strokesOn(-d, c.r.si[h]);
+        const r = x < y ? 1 : x > y ? -1 : 0; seg += r; all += r;
+        rows.push([h + 1, `<span class="${r > 0 ? 'win' : ''}">${x}</span>`, `<span class="${r < 0 ? 'win' : ''}">${y}</span>`, r ? short(c.name(r > 0 ? A : B)) : 'Halved', st(seg), st(all)]);
+      }
+      out.push(`<details ${out.length ? '' : 'open'}><summary><b style="color:var(--ink)">${short(c.name(A))} v ${short(c.name(B))}</b>${d ? ` · ${short(c.name(d > 0 ? A : B))} gets ${Math.abs(d)}` : ''}</summary>
+        ${sheetTable(['Hole', short(c.name(A)), short(c.name(B)), 'Hole to', 'Front / back', 'Overall'], rows)}</details>`);
+    }
+    return { note: `${g.opts.net ? 'Net' : 'Gross'} scores for each match. The front 9 count resets at hole 10; overall runs all 18.`, html: out.join('') };
+  },
+  bestball(c, g) {
+    const [p0, ...rest] = c.ids, mate = rest.includes(g.opts.partner) ? g.opts.partner : rest[0];
+    const A = [p0, mate], B = c.ids.filter(i => !A.includes(i)), tn = t => t.map(i => short(c.name(i))).join(' & ');
+    let up = 0, played = 0, closed = ''; const rows = [];
+    for (const h of HOLES) {
+      if (!c.done(h)) continue;
+      const a = Math.min(...A.map(i => c.net(i, h))), b = Math.min(...B.map(i => c.net(i, h))), r = a < b ? 1 : a > b ? -1 : 0;
+      if (closed) { rows.push([h + 1, a, b, '–', `<span class="hint" style="margin:0">Match over</span>`]); continue; }
+      up += r; played++;
+      if (Math.abs(up) > 18 - played) closed = `${up > 0 ? 'A' : 'B'} wins ${Math.abs(up)} & ${18 - played}`;
+      rows.push([h + 1, `<span class="${r > 0 ? 'win' : ''}">${a}</span>`, `<span class="${r < 0 ? 'win' : ''}">${b}</span>`, r ? (r > 0 ? 'A' : 'B') : 'Halved', closed ? `<b class="pos">${closed}</b>` : up ? `${up > 0 ? 'A' : 'B'} ${Math.abs(up)} up` : 'AS']);
+    }
+    return { note: `Team A: ${tn(A)}. Team B: ${tn(B)}. Better net score on each team counts.`,
+      html: sheetTable(['Hole', 'Team A', 'Team B', 'Hole to', 'Match'], rows) };
+  },
+  wolf(c, g) {
+    const tot = zero(c.ids), rows = [];
+    for (const h of HOLES) {
+      if (!c.done(h)) continue;
+      const wolf = c.ids[h % 4], pick = c.r.wolf[h], each = zero(c.ids);
+      let res = 'Not picked';
+      if (pick) {
+        const lone = pick === 'lone', W = lone ? [wolf] : [wolf, pick], O = c.ids.filter(i => !W.includes(i));
+        const bw = Math.min(...W.map(i => c.net(i, h))), bo = Math.min(...O.map(i => c.net(i, h)));
+        if (bw === bo) res = 'Push';
+        else { const win = bw < bo ? W : O, lose = bw < bo ? O : W, per = lone ? 2 * g.stake : g.stake;
+          win.forEach(i => each[i] += per * lose.length); lose.forEach(i => each[i] -= per * win.length);
+          res = `${win.map(i => short(c.name(i))).join(' & ')} win`; }
+      }
+      c.ids.forEach(i => tot[i] += each[i]);
+      rows.push([h + 1, short(c.name(wolf)), !pick ? '–' : pick === 'lone' ? '<b>Lone</b>' : short(c.name(pick)), res, ...c.ids.map(i => each[i] ? `<span class="${cls(each[i])}">${fmt(each[i])}</span>` : '')]);
+    }
+    return { note: 'Who was the Wolf, who they picked, who won, and what each hole was worth.',
+      html: sheetTable(['Hole', 'Wolf', 'Picked', 'Result', ...c.ids.map(i => short(c.name(i)))], rows, ['', '', '', 'Total', ...c.ids.map(i => `<b class="${cls(tot[i])}">${fmt(tot[i])}</b>`)]) };
+  },
+};
+function gameSheets(c) {
+  const games = R().games;
+  if (!games.length) return `<section class="card"><h2>No games yet</h2><p class="hint">Tap Edit setup to add Skins, Nassau, Wolf and more.</p></section>`;
+  return games.map(g => {
+    const G = GAMES[g.type];
+    if (!fits(g, c)) return `<section class="card"><h2>${G.name}</h2><p class="warn">Needs ${G.min === G.max ? G.min : G.min + ' to ' + G.max} players.</p></section>`;
+    const res = G.run(c, g), sh = SHEETS[g.type](c, g);
+    return `<section class="card">
+      <div class="row"><h2 style="margin:0">${G.name}</h2><span class="hint end" style="margin:0">${usd(g.stake)} · ${G.unit}</span></div>
+      <p style="margin:6px 0 2px"><b>${esc(res.line)}</b></p><p class="hint" style="margin:0 0 10px">${sh.note}</p>
+      ${sh.html}
+    </section>`;
+  }).join('');
 }
 
 function viewResults() {
   const c = makeCtx(), r = R();
-  if (!c.ids.length) return `<section class="card"><h2>No round yet</h2><p>Add players in <a href="#setup">Setup</a>.</p></section>`;
+  if (!c.ids.length) return `<section class="card"><h2>No round yet</h2><p>Add players on the <a href="#round">Round</a> tab.</p></section>`;
   const { results, totals } = runAll(c), tx = settle(totals);
   const maxAbs = Math.max(1, ...Object.values(totals).map(Math.abs));
   const holesDone = HOLES.filter(c.done).length, me = P(S.meId);
@@ -749,7 +913,7 @@ function viewHome() {
     : change > 0 ? `<span class="chip bad">▲ ${change.toFixed(1)} last ${back} rounds</span>` : `<span class="chip">No change, last ${back} rounds</span>`;
 
   // round in progress
-  const c = makeCtx(), done = HOLES.filter(c.done).length, started = c.ids.some(i => HOLES.some(h => gross(i, h) != null));
+  const c = makeCtx(), done = HOLES.filter(c.done).length, started = isStarted() && c.ids.length > 0;
   const { totals } = runAll(c), nextHole = HOLES.find(h => !c.done(h)) ?? 17;
   const myMoney = me && c.ids.includes(me.id) ? totals[me.id] : null;
   const myTee = me ? teeOf(me.id) : null;
@@ -761,11 +925,11 @@ function viewHome() {
         <div><div class="hole">${done === 18 ? 'Done' : 'Hole ' + (nextHole + 1)}</div><span class="hint" style="margin:0">${done === 18 ? 'All 18 in' : 'Thru ' + done}</span></div>
         ${myMoney != null ? `<div><div class="hole ${cls(myMoney)}">${fmt(myMoney)}</div><span class="hint" style="margin:0">${esc(name)} so far</span></div>` : ''}
       </div>
-      <div class="row" style="margin-top:14px">${done === 18 ? '<a class="btn pri" href="#results">Settle up</a>' : '<a class="btn pri" href="#play">Continue scoring</a>'}<a class="btn" href="#results">Standings</a></div>
+      <div class="row" style="margin-top:14px">${done === 18 ? '<a class="btn pri" href="#results">Settle up</a>' : '<a class="btn pri" href="#round">Continue scoring</a>'}<a class="btn" href="#results">Standings</a></div>
     </section>`
     : `<section class="card live-round"><h2>Ready for a round?</h2>
       <p class="hint" style="margin:0 0 12px">${esc(r.courseName)}${myTee ? ' · ' + esc(myTee.name) : ''}${myStrokes != null ? ` · you get <b style="color:var(--ink)">${myStrokes}</b> strokes` : ''}</p>
-      <div class="row"><a class="btn pri" href="#play">Start scoring</a><a class="btn" href="#setup">Change course or games</a></div></section>`;
+      <div class="row"><a class="btn pri" href="#round">Set up a round</a></div></section>`;
 
   // stats from posted scores
   const yr = String(new Date().getFullYear()), scores = hist.map(x => x.score);
@@ -884,8 +1048,9 @@ function hookChart() {
 /* =========================================================
    8. RENDER + ROUTING – tabs live in the URL hash (#play etc.)
    ========================================================= */
-const VIEWS = { home: viewHome, setup: viewSetup, play: viewPlay, results: viewResults, handicap: viewHandicap, account: viewAccount };
-const route = () => { const t = location.hash.slice(1); return VIEWS[t] ? t : 'home'; };
+const VIEWS = { home: viewHome, round: viewRound, results: viewResults, handicap: viewHandicap, account: viewAccount };
+const ALIASES = { setup: 'round', play: 'round' };   // old links still work
+const route = () => { const h = location.hash.slice(1), t = ALIASES[h] || h; return VIEWS[t] ? t : 'home'; };
 function render() {
   if (!S) return;                     // nothing to draw until data has loaded
   const t = route();
@@ -954,8 +1119,15 @@ document.addEventListener('click', e => {
     case 'forgetCourse': S.myCourses = (S.myCourses || []).filter(c => c.id !== r.courseId); r.courseId = null; break;
     case 'newRound':
       if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Tap again to clear'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Clear scores'; } }, 3000); return; }
-      archiveRound(); r.scores = {}; r.wolf = {}; r.hole = 0; location.hash = '#play'; break;
-    case 'finishRound': archiveRound(); r.scores = {}; r.wolf = {}; r.hole = 0; location.hash = '#home'; break;
+      archiveRound(); r.scores = {}; r.wolf = {}; r.hole = 0; r.started = false; location.hash = '#round'; break;
+    case 'finishRound': archiveRound(); r.scores = {}; r.wolf = {}; r.hole = 0; r.started = false; editing = false; location.hash = '#home'; break;
+    case 'startRound': r.started = true; editing = false; roundMode = 'enter'; if (!anyScores()) r.hole = 0; window.scrollTo(0, 0); break;
+    case 'editSetup': editing = true; window.scrollTo(0, 0); render(); return;
+    case 'backToScoring': editing = false; window.scrollTo(0, 0); render(); return;
+    case 'rmode': roundMode = d.m; render(); return;
+    case 'discardRound':
+      if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Tap again to discard'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Discard round'; } }, 3000); return; }
+      r.scores = {}; r.wolf = {}; r.hole = 0; r.started = false; editing = false; window.scrollTo(0, 0); break;
     case 'go': r.hole = Math.max(0, Math.min(17, +d.h)); break;
     case 'sc': { const a = r.scores[d.p] ||= HOLES.map(() => null), cur = a[r.hole];
       let n = cur == null ? r.pars[r.hole] + (+d.d < 0 ? -1 : 0) : cur + +d.d;
@@ -965,7 +1137,7 @@ document.addEventListener('click', e => {
       const adj = sum(HOLES.map(h => Math.min(gross(me.id, h), r.pars[h] + 2 + Math.max(0, strokesOn(ch, r.si[h])))));
       S.history.push({ id: uid(), date: today(), course: `${r.courseName} · ${tee.name}`, rating: tee.rating, slope: tee.slope, score: adj });
       location.hash = '#handicap'; break; }
-    case 'applyIdx': { const c = calcIndex([...S.history].sort((a, b) => a.date < b.date ? -1 : 1)); P(S.meId).index = c.index; location.hash = '#setup'; break; }
+    case 'applyIdx': { const c = calcIndex([...S.history].sort((a, b) => a.date < b.date ? -1 : 1)); P(S.meId).index = c.index; if (isStarted()) editing = true; location.hash = '#round'; break; }
     case 'delHist': S.history = S.history.filter(x => x.id !== d.id); break;
     case 'sampleHist': [88,84,91,86,82,89,85,83,87,80,84,81].forEach((s, i) => {
       const dt = new Date(); dt.setDate(dt.getDate() - (12 - i) * 9);
@@ -1008,6 +1180,7 @@ function migrate(s) {
     s.myCourses = []; s.v = 2;
   }
   if (s && !Array.isArray(s.rounds)) s.rounds = [];        // round history (added with the Home page)
+  if (s?.round && s.round.started === undefined) s.round.started = Object.values(s.round.scores || {}).some(a => a && a.some(v => v != null));
   return s;
 }
 function valid(s) { s = migrate(s); return s && s.v === 2 && Array.isArray(s.players) && s.round && Array.isArray(s.round.tees) && Array.isArray(s.history) ? s : null; }
