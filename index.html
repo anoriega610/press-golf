@@ -257,6 +257,7 @@ function freshState() {
   applyCourse(round, findCourse('153d9fce') || BLANK_COURSE);   // Encinitas Ranch if the list loaded
   return {
     v: 2, meId: 'p1', sample: true, myCourses: [], rounds: [],
+    profile: { name: 'Alex', username: '', venmo: '', ghin: '', index: 12.4, updatedAt: 0 },
     players: [
       { id:'p1', name:'Alex',   index:12.4, venmo:'' },
       { id:'p2', name:'Nick',   index:8.1,  venmo:'' },
@@ -611,12 +612,12 @@ function viewSetup() {
       <thead><tr><th>Playing</th><th>Name</th><th>Handicap index</th><th>Tees</th><th>Venmo username</th><th class="num">Course hcp</th><th class="num">Gets strokes</th><th></th></tr></thead>
       <tbody>${S.players.map(p => { const on = r.playing.includes(p.id); return `<tr>
         <td><input type="checkbox" id="pl-${p.id}" data-play="${p.id}" ${on ? 'checked' : ''} aria-label="${esc(p.name)} is playing"></td>
-        <td><input id="pn-${p.id}" data-p="${p.id}" data-k="name" value="${esc(p.name)}" aria-label="Name">${p.friendId ? `<span class="chip good" style="margin-top:4px">${(() => { const m = social.members.find(x => x.user_id === p.friendId); return m ? (m.status === 'joined' ? 'Joined' : m.status === 'declined' ? 'Declined' : 'Invite sent') : 'Friend'; })()}</span>` : ''}</td>
-        <td><input id="pi-${p.id}" data-p="${p.id}" data-k="index" inputmode="decimal" value="${showIdx(p.index)}" aria-label="Handicap index"></td>
+        <td><input id="pn-${p.id}" data-p="${p.id}" data-k="name" value="${esc(p.name)}" aria-label="Name" ${p.id === S.meId ? 'disabled' : ''}>${p.id === S.meId ? '<a class="chip good" style="margin-top:4px;text-decoration:none" href="#account">You · edit in Account</a>' : ''}${p.friendId ? `<span class="chip good" style="margin-top:4px">${(() => { const m = social.members.find(x => x.user_id === p.friendId); return m ? (m.status === 'joined' ? 'Joined' : m.status === 'declined' ? 'Declined' : 'Invite sent') : 'Friend'; })()}</span>` : ''}</td>
+        <td><input id="pi-${p.id}" data-p="${p.id}" data-k="index" ${p.id === S.meId ? 'disabled' : ''} inputmode="decimal" value="${showIdx(p.index)}" aria-label="Handicap index"></td>
         <td><select id="pt-${p.id}" data-ptee="${p.id}" aria-label="Tees for ${esc(p.name)}">
           <option value="">Default (${esc(dt.name)})</option>
           ${r.tees.map((t, i) => `<option value="${i}" ${r.ptee[p.id] === i ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></td>
-        <td><input id="pv-${p.id}" data-p="${p.id}" data-k="venmo" placeholder="@username" value="${esc(p.venmo)}" aria-label="Venmo username"></td>
+        <td><input id="pv-${p.id}" data-p="${p.id}" data-k="venmo" ${p.id === S.meId ? 'disabled' : ''} placeholder="@username" value="${esc(p.venmo)}" aria-label="Venmo username"></td>
         <td class="num">${courseHcp(p.index, teeOf(p.id), r.pars)}</td>
         <td class="num">${on ? c.hcp[p.id] : '–'}</td>
         <td><button class="ghost" data-act="delPlayer" data-id="${p.id}" aria-label="Remove ${esc(p.name)}">Remove</button></td></tr>`; }).join('')}
@@ -1077,7 +1078,7 @@ function viewHandicap() {
     </div>
     <div class="row" style="margin-top:14px;align-items:flex-end;gap:24px">
       <div><div class="big">${showIdx(calc.index)}</div><div class="hint" style="margin:0">${calc.index == null ? `Post ${3 - calc.n} more round${3 - calc.n === 1 ? '' : 's'} to get an index` : `Best ${calc.k} of your last ${calc.n} differentials`}</div></div>
-      ${calc.index != null && me ? `<button data-act="applyIdx">Use ${showIdx(calc.index)} for ${esc(me.name)} in Setup</button>` : ''}
+      ${calc.index != null && me ? `<button data-act="applyIdx">Use ${showIdx(calc.index)} as my index</button>` : ''}
     </div>
     <div class="fig" style="margin-top:16px"><svg id="hchart" role="img" aria-label="Handicap index over time"></svg></div>
   </section>
@@ -1137,11 +1138,11 @@ function render() {
   document.querySelectorAll('#tabs a').forEach(a => { const on = a.getAttribute('href') === '#' + t; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   const ab = $('#acctBtn');
   if (ab) { const u = cloud.user; ab.classList.toggle('in', !!u);
-    ab.innerHTML = u ? esc((u.email || '?')[0].toUpperCase())
+    ab.innerHTML = u ? esc((prof().name || u.email || u.phone || '?')[0].toUpperCase())
       : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>';
     ab.dataset.badge = 0;
     const stab = $('#socialTab'); if (stab) stab.dataset.badge = cloud.user ? unreadCount() : 0;
-    ab.setAttribute('aria-label', u ? 'Account: ' + u.email + (social.incoming.length ? `, ${social.incoming.length} friend request${social.incoming.length === 1 ? '' : 's'}` : '') : 'Account: sign in'); }
+    ab.setAttribute('aria-label', u ? 'Account: ' + (u.email || u.phone || '') + (social.incoming.length ? `, ${social.incoming.length} friend request${social.incoming.length === 1 ? '' : 's'}` : '') : 'Account: sign in'); }
   $('#view').innerHTML = VIEWS[t]();
   if (t === 'handicap') hookChart();
 }
@@ -1163,7 +1164,7 @@ document.addEventListener('change', e => {
     else p.name = String(v).trim() || 'Player'; }
   else if (d.g) { const g = r.games.find(x => x.id === d.g);
     if (d.k === 'stake') g.stake = Math.max(0, +v || 0); else g.opts[d.k.slice(4)] = v; }
-  else if (d.me) S.meId = v;
+  else if (d.me) { S.meId = v; applyProfileToMe(); }
   else if (d.share) S.shareRounds = !!v;
   else if (d.course) { if (v) applyCourse(r, findCourse(v)); else r.courseId = null; }   // picking a course fills everything in
   else if (d.teeidx) r.teeIdx = +v;
@@ -1183,6 +1184,9 @@ document.addEventListener('click', e => {
   if (['reset', 'signOut'].includes(d.act)) return authAction(d.act);
   if (d.act === 'mode') { cloud.email = ($('#acEmail')?.value || cloud.email).trim(); cloud.mode = d.mode; cloud.msg = ''; return render(); }
   if (d.act === 'syncNow') return syncDown();
+  if (d.act === 'authMethod') { cloud.method = d.m; cloud.msg = ''; return render(); }
+  if (d.act === 'phoneRestart') return phoneAction('restart');
+  if (d.act === 'phoneResend') { cloud.codeSent = false; return phoneAction('send'); }
   if (d.act === 'frRequest') return socialAction('request', d.id);
   if (d.act === 'react') return feedAction('react', d.id, d.k);
   if (d.act === 'delComment') return feedAction('delComment', d.id);
@@ -1245,7 +1249,7 @@ document.addEventListener('click', e => {
       const adj = sum(HOLES.map(h => Math.min(gross(me.id, h), r.pars[h] + 2 + Math.max(0, strokesOn(ch, r.si[h])))));
       S.history.push({ id: uid(), date: today(), course: `${r.courseName} · ${tee.name}`, rating: tee.rating, slope: tee.slope, score: adj });
       location.hash = '#handicap'; break; }
-    case 'applyIdx': { const c = calcIndex([...S.history].sort((a, b) => a.date < b.date ? -1 : 1)); P(S.meId).index = c.index; if (isStarted()) editing = true; location.hash = '#round'; break; }
+    case 'applyIdx': { const c = calcIndex([...S.history].sort((a, b) => a.date < b.date ? -1 : 1)); prof().index = c.index; prof().updatedAt = Date.now(); applyProfileToMe(); if (cloud.user) pushProfile(); location.hash = '#account'; break; }
     case 'delHist': S.history = S.history.filter(x => x.id !== d.id); break;
     case 'sampleHist': [88,84,91,86,82,89,85,83,87,80,84,81].forEach((s, i) => {
       const dt = new Date(); dt.setDate(dt.getDate() - (12 - i) * 9);
@@ -1263,7 +1267,9 @@ document.addEventListener('click', e => {
 document.addEventListener('submit', e => {
   if (e.target.id === 'authForm') { e.preventDefault(); return authAction(cloud.mode === 'signup' ? 'signUp' : 'signIn'); }
   if (e.target.id === 'newPassForm') { e.preventDefault(); return authAction('newPass'); }
-  if (e.target.id === 'profileForm') { e.preventDefault(); return socialAction('saveProfile'); }
+  if (e.target.id === 'profileForm') { e.preventDefault(); return saveProfileForm(); }
+  if (e.target.id === 'phoneForm') { e.preventDefault(); return phoneAction('send'); }
+  if (e.target.id === 'codeForm') { e.preventDefault(); return phoneAction('verify'); }
   if (e.target.id === 'findForm') { e.preventDefault(); return socialAction('find'); }
   if (e.target.classList.contains('cform')) { e.preventDefault(); return feedAction('comment', e.target.dataset.post); }
   if (e.target.id !== 'histForm') return;
@@ -1291,6 +1297,10 @@ function migrate(s) {
     s.myCourses = []; s.v = 2;
   }
   if (s && !Array.isArray(s.rounds)) s.rounds = [];        // round history (added with the Home page)
+  if (s && s.players && !s.profile) {                        // your profile (added with the Account page): start from your player
+    const me = s.players.find(p => p.id === s.meId) || s.players[0] || {};
+    s.profile = { name: me.name || '', username: '', venmo: me.venmo || '', ghin: '', index: me.index ?? null, updatedAt: 0 };
+  }
   if (s?.round && s.round.started === undefined) s.round.started = Object.values(s.round.scores || {}).some(a => a && a.some(v => v != null));
   return s;
 }
@@ -1309,7 +1319,7 @@ function writeNow() {
    11. ACCOUNTS – Supabase handles sign-in; one row per person holds their data
    ========================================================= */
 const CFG = window.STROKES_CONFIG || {};
-const cloud = { sb: null, user: null, msg: '', busy: false, recovery: false, lastPull: 0, mode: 'signin', email: '' };
+const cloud = { sb: null, user: null, msg: '', busy: false, recovery: false, lastPull: 0, mode: 'signin', email: '', method: 'email', phone: '', codeSent: false, pmsg: '' };
 function initCloud() {
   if (!CFG.supabaseUrl || !CFG.supabaseAnonKey || !window.supabase?.createClient) return;   // accounts not switched on yet
   cloud.sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey,
@@ -1350,6 +1360,53 @@ function pushUp() {
   });
   return pushChain;
 }
+/* ---------- Your profile: edited on Account, read everywhere else ---------- */
+const prof = () => S.profile || (S.profile = { name: '', username: '', venmo: '', ghin: '', index: null, updatedAt: 0 });
+function applyProfileToMe() {   // your player in every round mirrors your profile
+  const me = P(S.meId), pf = prof(); if (!me) return false;
+  let ch = false;
+  if (pf.name && me.name !== pf.name) { me.name = pf.name; ch = true; }
+  if (pf.index != null && me.index !== pf.index) { me.index = pf.index; ch = true; }
+  if ((pf.venmo || '') !== (me.venmo || '')) { me.venmo = pf.venmo || ''; ch = true; }
+  return ch;
+}
+// After signing in: whichever copy of the profile changed last wins
+async function reconcileProfile() {
+  const sp = social.profile; if (!cloud.user || !sp) return;
+  const pf = prof(), serverAt = Date.parse(sp.updated_at || 0) || 0;
+  if (serverAt > (pf.updatedAt || 0) && (sp.display_name || sp.username || sp.venmo)) {
+    Object.assign(pf, { name: sp.display_name || pf.name, username: sp.username || '', venmo: sp.venmo || '', ghin: sp.ghin || '',
+      index: sp.handicap_index != null ? +sp.handicap_index : pf.index, updatedAt: serverAt });
+    applyProfileToMe(); S.updatedAt = Date.now(); save();
+  } else if ((pf.updatedAt || 0) > serverAt) await pushProfile();
+}
+async function pushProfile() {
+  if (!cloud.user) return { error: null };
+  const pf = prof();
+  const row = { id: cloud.user.id, display_name: pf.name || 'Golfer', username: pf.username || null, venmo: pf.venmo || '', ghin: pf.ghin || '',
+    handicap_index: pf.index == null ? null : Math.round(pf.index * 10) / 10, updated_at: new Date(pf.updatedAt || Date.now()).toISOString() };
+  const { error } = await cloud.sb.from('profiles').upsert(row);
+  if (!error) social.profile = { ...(social.profile || {}), ...row };
+  return { error };
+}
+async function saveProfileForm() {
+  const say = m => { cloud.pmsg = m; render(); };
+  const name = ($('#pfName')?.value || '').trim().slice(0, 40), uname = ($('#pfUser')?.value || '').trim().replace(/^@/, '').toLowerCase();
+  const venmo = ($('#pfVenmo')?.value || '').trim().replace(/^@/, '').replace(/\s/g, '').slice(0, 30), ghin = ($('#pfGhin')?.value || '').replace(/\D/g, '').slice(0, 10);
+  const rawIdx = ($('#pfIdx')?.value || '').trim(), n = parseFloat(rawIdx.replace('+', ''));
+  if (!name) return say('Add the name your friends know you by.');
+  if (uname && !/^[a-z0-9_]{3,20}$/.test(uname)) return say('Usernames are 3–20 characters: lowercase letters, numbers or _.');
+  if (rawIdx && (isNaN(n) || n > 54)) return say('Handicap index should be a number up to 54 (use + for plus handicaps).');
+  const pf = prof(), before = { ...pf };
+  Object.assign(pf, { name, username: cloud.user ? uname : pf.username, venmo, ghin, index: rawIdx ? (rawIdx.startsWith('+') ? -Math.abs(n) : n) : null, updatedAt: Date.now() });
+  if (cloud.user) {
+    const { error } = await pushProfile();
+    if (error) { Object.assign(pf, before); return say(error.code === '23505' ? 'That username is taken. Try another.' : error.message); }
+  }
+  applyProfileToMe(); S.sample = false; S.updatedAt = Date.now(); save();
+  say('Profile saved.');
+}
+
 /* ---------- Friends: profiles, requests, and pulling friends into games ---------- */
 const social = { ready: false, missing: false, feedMissing: false, profile: null, friends: [], incoming: [], outgoing: [], results: [], msg: '', q: '',
   notes: [], posts: [], comments: [], reactions: [], live: [], members: [] };
@@ -1360,9 +1417,10 @@ async function loadSocial() {
 async function loadSocialInner() {
   if (!cloud.user) return;
   const uid = cloud.user.id;
-  const prof = await cloud.sb.from('profiles').select('*').eq('id', uid).maybeSingle();
-  if (prof.error) { social.missing = tableMissing(prof.error); console.error(prof.error); return render(); }
-  social.missing = false; social.profile = prof.data || null;
+  const pr = await cloud.sb.from('profiles').select('*').eq('id', uid).maybeSingle();
+  if (pr.error) { social.missing = tableMissing(pr.error); console.error(pr.error); return render(); }
+  social.missing = false; social.profile = pr.data || null;
+  await reconcileProfile();
   const [fr, rq] = await Promise.all([
     cloud.sb.from('friendships').select('id, requester, addressee, status').eq('status', 'accepted'),
     cloud.sb.rpc('my_requests')]);
@@ -1394,9 +1452,8 @@ function refreshLinkedPlayers() {
 }
 // Your own profile shows your current index to friends
 async function syncMyIndex() {
-  const me = P(S.meId);
-  if (!cloud.user || !social.profile || !me) return;
-  const idx = me.index == null ? null : Math.round(me.index * 10) / 10;
+  if (!cloud.user || !social.profile) return;
+  const pi = prof().index, idx = pi == null ? null : Math.round(pi * 10) / 10;
   if ((social.profile.handicap_index == null ? null : +social.profile.handicap_index) === idx) return;
   try {
     const { error } = await cloud.sb.from('profiles').update({ handicap_index: idx, updated_at: new Date().toISOString() }).eq('id', cloud.user.id);
@@ -1407,7 +1464,8 @@ async function socialAction(kind, arg) {
   const uid = cloud.user?.id; if (!uid) return;
   const say = m => { social.msg = m; render(); };
   try {
-    if (kind === 'saveProfile') {
+    if (kind === 'saveProfile') { return saveProfileForm(); }
+    if (kind === 'saveProfileOld') {
       const name = ($('#pfName')?.value || '').trim().slice(0, 40), uname = ($('#pfUser')?.value || '').trim().replace(/^@/, '').toLowerCase();
       const venmo = ($('#pfVenmo')?.value || '').trim().replace(/^@/, '').replace(/\s/g, '').slice(0, 30), ghin = ($('#pfGhin')?.value || '').replace(/\D/g, '').slice(0, 10);
       if (!name) return say('Add the name your friends know you by.');
@@ -1422,11 +1480,11 @@ async function socialAction(kind, arg) {
     }
     if (kind === 'find') {
       const q = ($('#frQ')?.value || '').trim(); social.q = q;
-      if (q.length < 3) return say('Type their exact username or email.');
+      if (q.length < 3) return say('Type their exact username, email or phone number.');
       const { data, error } = await cloud.sb.rpc('find_player', { q });
       if (error) throw error;
       social.results = data || [];
-      return say(social.results.length ? '' : 'No one found. Usernames and emails have to match exactly.');
+      return say(social.results.length ? '' : 'No one found. Usernames, emails and phone numbers have to match exactly.');
     }
     if (kind === 'request') {
       const { error } = await cloud.sb.from('friendships').insert({ requester: uid, addressee: arg });
@@ -1455,25 +1513,20 @@ function socialCards() {
     : `<button class="pri" data-act="frRequest" data-id="${esc(id)}">Add friend</button>`;
   const who = x => `<b>${esc(x.display_name || 'Golfer')}</b>${x.username ? ` <span class="hint" style="margin:0">@${esc(x.username)}</span>` : ''}`;
   const msg = social.msg ? `<p class="${/saved|sent|now friends/i.test(social.msg) ? 'hint' : 'warn'}">${esc(social.msg)}</p>` : '';
+  const pf2 = prof();
   const profileCard = `
-  <section class="card">
-    <h2>Your profile</h2>
-    <p class="hint" style="margin:0 0 10px">Friends see this, and it fills in when they add you to a game. Your handicap index updates on its own from My handicap.</p>
-    <form id="profileForm" class="grid4">
-      <label class="f">Name<input id="pfName" value="${esc(pf.display_name || me?.name || '')}" maxlength="40" required></label>
-      <label class="f">Username<input id="pfUser" value="${esc(pf.username || '')}" placeholder="e.g. alexn" maxlength="21" autocapitalize="none" autocomplete="off"></label>
-      <label class="f">Venmo username<input id="pfVenmo" value="${esc(pf.venmo || me?.venmo || '')}" placeholder="@username" autocapitalize="none"></label>
-      <label class="f">GHIN number (optional)<input id="pfGhin" value="${esc(pf.ghin || '')}" inputmode="numeric"></label>
-      <label class="f">Handicap index<input value="${esc(showIdx(me?.index))}" disabled></label>
-      <label class="f">&nbsp;<button class="pri" type="submit">Save profile</button></label>
-    </form>
-    <label class="chk" style="margin-top:6px"><input type="checkbox" id="shareChk" data-share="1" ${S.shareRounds !== false ? 'checked' : ''}> Share my finished rounds with friends</label>
+  <section class="card row">
+    <span class="avatar in" aria-hidden="true">${esc((pf2.name || '?')[0].toUpperCase())}</span>
+    <div style="flex:1 1 200px"><b>${esc(pf2.name || 'Your name')}</b>${pf2.username ? ` <span class="hint" style="margin:0">@${esc(pf2.username)}</span>` : ''}
+      <div class="hint" style="margin:2px 0 0">Index ${esc(showIdx(pf2.index))}${pf2.venmo ? ' · Venmo @' + esc(pf2.venmo) : ''}${pf2.ghin ? ' · GHIN ' + esc(pf2.ghin) : ''}</div>
+      ${pf2.username ? '' : '<div class="hint" style="margin:2px 0 0">Add a username so friends can find you.</div>'}</div>
+    <a class="btn end" href="#account">Edit profile</a>
   </section>`;
   const friendsCard = `
   <section class="card" id="friends-card">
     <h2>Friends</h2>
     <form id="findForm" class="row">
-      <input id="frQ" type="search" value="${esc(social.q)}" placeholder="Friend's username or email" style="flex:1 1 220px;width:auto" autocapitalize="none" aria-label="Find a friend">
+      <input id="frQ" type="search" value="${esc(social.q)}" placeholder="Username, email or phone" style="flex:1 1 220px;width:auto" autocapitalize="none" aria-label="Find a friend">
       <button class="pri" type="submit">Find</button>
     </form>
     ${msg}
@@ -1524,7 +1577,7 @@ async function loadMembers() {
   const rm = await cloud.sb.from('round_members').select('user_id, status').eq('round_id', R().liveId);
   social.members = rm.data || [];
 }
-const nameOf = id => id === cloud.user?.id ? (social.profile?.display_name || 'You') : (social.friends.find(f => f.id === id)?.display_name || null);
+const nameOf = id => id === cloud.user?.id ? (prof().name || 'You') : (social.friends.find(f => f.id === id)?.display_name || null);
 const unreadCount = () => social.notes.filter(n => !n.read).length + social.incoming.length;
 async function markNotesRead() {
   if (!cloud.user || !social.notes.some(n => !n.read)) return;
@@ -1535,7 +1588,7 @@ async function markNotesRead() {
 // Hosting a live round: friends you add get an invite and can follow along
 function liveState() {
   const r = R();
-  return { v: 2, host: social.profile?.display_name || P(S.meId)?.name || 'Host',
+  return { v: 2, host: prof().name || P(S.meId)?.name || 'Host',
     players: S.players.filter(p => r.playing.includes(p.id)).map(({ id, name, index, venmo, friendId }) => ({ id, name, index, venmo, friendId })),
     round: JSON.parse(JSON.stringify(r)) };
 }
@@ -1709,6 +1762,37 @@ setInterval(() => {   // keep notifications fresh, and refresh a live round you'
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && cloud.user && Date.now() - cloud.lastPull > 15000) syncDown();
 });
+// US numbers can be typed any way: (760) 555-1234, 760-555-1234, +1 760 555 1234
+function toE164(raw) {
+  const t = String(raw || '').trim(), d = t.replace(/\D/g, '');
+  if (t.startsWith('+')) return d.length >= 8 ? '+' + d : null;
+  if (d.length === 10) return '+1' + d;
+  if (d.length === 11 && d[0] === '1') return '+' + d;
+  return null;
+}
+const prettyPhone = p => { const d = String(p || '').replace(/\D/g, ''); return d.length === 11 && d[0] === '1' ? `(${d.slice(1, 4)}) ${d.slice(4, 7)}-${d.slice(7)}` : p ? '+' + d : ''; };
+async function phoneAction(kind) {
+  const ask = msg => { cloud.msg = msg; cloud.busy = false; render(); };
+  const friendly = e => /provider|sms|unsupported|disabled/i.test(e?.message || '') ? "Phone sign-in isn't switched on for Strokes yet. Use email for now." : (e?.message || 'Something went wrong. Try again.');
+  if (kind === 'send') {
+    const ph = toE164($('#acPhone')?.value || cloud.phone);
+    cloud.phone = $('#acPhone')?.value || cloud.phone;
+    if (!ph) return ask('Enter a 10-digit US number, or start with + and a country code.');
+    cloud.busy = true; cloud.msg = ''; render();
+    const { error } = await cloud.sb.auth.signInWithOtp({ phone: ph });
+    if (error) return ask(friendly(error));
+    cloud.codeSent = true; cloud.e164 = ph; return ask(`We texted a 6-digit code to ${prettyPhone(ph)}.`);
+  }
+  if (kind === 'verify') {
+    const code = ($('#acCode')?.value || '').replace(/\D/g, '');
+    if (code.length < 6) return ask('Enter the 6-digit code from the text.');
+    cloud.busy = true; cloud.msg = ''; render();
+    const { error } = await cloud.sb.auth.verifyOtp({ phone: cloud.e164, token: code, type: 'sms' });
+    if (error) return ask(/expired|invalid/i.test(error.message) ? 'That code is wrong or expired. Check it, or send a new one.' : friendly(error));
+    cloud.codeSent = false; return ask('');
+  }
+  if (kind === 'restart') { cloud.codeSent = false; return ask(''); }
+}
 async function authAction(kind) {
   const email = ($('#acEmail')?.value || cloud.email || '').trim(), password = $('#acPass')?.value || '';
   const newPw = $('#acNew')?.value || '', newPw2 = $('#acNew2')?.value || '';   // read before the form redraws
@@ -1753,6 +1837,8 @@ window.addEventListener('appinstalled', () => { installPrompt = null; render(); 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
   navigator.serviceWorker.register('/sw.js').catch(e => console.warn('Offline mode unavailable', e));
 
+const methodSeg = () => `<div class="seg seg2" role="group" aria-label="Sign in with" style="margin:0 0 12px;max-width:320px">
+  ${[['email', 'Email'], ['phone', 'Phone']].map(([k, l]) => `<button type="button" class="${cloud.method === k ? 'on' : ''}" aria-pressed="${cloud.method === k}" data-act="authMethod" data-m="${k}">${l}</button>`).join('')}</div>`;
 function viewAccount() {
   const installCard = `<section class="card">
     <h2>Get the app</h2>
@@ -1762,7 +1848,7 @@ function viewAccount() {
           <ol><li>Tap the <b>Share</b> button (the square with an arrow pointing up).</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. Strokes now has its own icon.</li></ol>`
       : `<p>Open your browser's menu (⋮ or ⋯) and choose <b>Install app</b> or <b>Add to Home screen</b>. On iPhone, use Safari's Share button, then <b>Add to Home Screen</b>.</p>`}
   </section>`;
-  const msg = cloud.msg ? `<p class="${/check your email|created|updated|signed out/i.test(cloud.msg) ? 'hint' : 'warn'}">${esc(cloud.msg)}</p>` : '';
+  const msg = cloud.msg ? `<p class="${/check your email|created|updated|signed out|we texted/i.test(cloud.msg) ? 'hint' : 'warn'}">${esc(cloud.msg)}</p>` : '';
   let acct;
   if (!cloud.sb) acct = `<p>Accounts aren't switched on for this site yet, so everything saves on this device only.</p>
     <p class="hint">Site owner: add your Supabase project URL and anon key to <code>config.js</code>.</p>`;
@@ -1770,10 +1856,19 @@ function viewAccount() {
     <form id="newPassForm" class="grid4"><label class="f">New password<input id="acNew" type="password" autocomplete="new-password" minlength="6" required></label>
     <label class="f">Confirm new password<input id="acNew2" type="password" autocomplete="new-password" minlength="6" required></label>
     <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Save password</button></label></form>${msg}`;
-  else if (cloud.user) acct = `<p>Signed in as <b>${esc(cloud.user.email)}</b>.</p>
+  else if (cloud.user) acct = `<p>Signed in as <b>${esc(cloud.user.email || prettyPhone(cloud.user.phone))}</b>.</p>
     <p class="hint" style="margin-top:0">Your players, rounds, handicap history and saved courses sync to every device where you sign in.</p>
     <div class="row" style="margin-top:12px"><button data-act="syncNow">Sync now</button><button class="ghost" data-act="signOut">Sign out</button></div>${msg}`;
-  else if (cloud.mode === 'signup') acct = `<p>Create an account to keep your games, players and handicap history on every device.</p>
+  else if (cloud.method === 'phone') acct = `${methodSeg()}<p>Sign in or create an account with your phone number. We'll text you a code; there's no password to remember.</p>
+    ${cloud.codeSent ? `<form id="codeForm" class="grid4" style="margin-top:8px">
+        <label class="f">6-digit code<input id="acCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></label>
+        <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Verify</button></label></form>
+        <div class="row" style="margin-top:10px"><button class="ghost" data-act="phoneRestart">Use a different number</button><button class="ghost" data-act="phoneResend">Send a new code</button></div>`
+      : `<form id="phoneForm" class="grid4" style="margin-top:8px">
+        <label class="f">Mobile number<input id="acPhone" type="tel" inputmode="tel" autocomplete="tel" value="${esc(cloud.phone)}" placeholder="(760) 555-1234" required></label>
+        <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Text me a code</button></label></form>
+        <p class="hint">Message and data rates may apply.</p>`}${msg}`;
+  else if (cloud.mode === 'signup') acct = `${methodSeg()}<p>Create an account to keep your games, players and handicap history on every device.</p>
     <form id="authForm" class="grid4" style="margin-top:8px">
       <label class="f">Email<input id="acEmail" type="email" autocomplete="email" value="${esc(cloud.email)}" required></label>
       <label class="f">Password<input id="acPass" type="password" autocomplete="new-password" minlength="6" required></label>
@@ -1781,14 +1876,32 @@ function viewAccount() {
       <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Create account</button></label>
     </form>
     <div class="row" style="margin-top:10px"><span class="hint" style="margin:0">Already have an account?</span><button class="ghost" data-act="mode" data-mode="signin">Sign in instead</button></div>${msg}`;
-  else acct = `<p>Sign in to keep your games, players and handicap history on every device. Set up a game on your computer, then open Strokes on your phone and it's there.</p>
+  else acct = `${methodSeg()}<p>Sign in to keep your games, players and handicap history on every device. Set up a game on your computer, then open Strokes on your phone and it's there.</p>
     <form id="authForm" class="grid4" style="margin-top:8px">
       <label class="f">Email<input id="acEmail" type="email" autocomplete="email" value="${esc(cloud.email)}" required></label>
       <label class="f">Password<input id="acPass" type="password" autocomplete="current-password" minlength="6" required></label>
       <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Sign in</button></label>
     </form>
     <div class="row" style="margin-top:10px"><button data-act="mode" data-mode="signup">Create account</button><button class="ghost" data-act="reset">Forgot password?</button></div>${msg}`;
-  return `${installCard}<section class="card"><h2>Account</h2>${acct}</section>${cloud.user && !cloud.recovery ? '<section class="card row"><div><h3>Friends, feed and invites</h3><p class="hint" style="margin:2px 0 0">Your profile, friends and their rounds live on the Social tab.</p></div><a class="btn pri end" href="#social">Open Social</a></section>' : ''}`;
+  const pf = prof(), calc = calcIndex(sortedHistory());
+  const pmsg = cloud.pmsg ? `<p class="${/saved/i.test(cloud.pmsg) ? 'hint' : 'warn'}">${esc(cloud.pmsg)}</p>` : '';
+  const profileCard = `<section class="card" id="profile">
+    <h2>Your profile</h2>
+    <p class="hint" style="margin:0 0 10px">This is the one place to change your name, handicap and Venmo. Your player in every round, the Pay tab and your friends all read from here.</p>
+    <form id="profileForm" class="grid4">
+      <label class="f">Name<input id="pfName" value="${esc(pf.name)}" maxlength="40" autocomplete="name" required></label>
+      ${cloud.user ? `<label class="f">Username<input id="pfUser" value="${esc(pf.username)}" placeholder="e.g. alexn" maxlength="21" autocapitalize="none" autocomplete="off"></label>` : ''}
+      <label class="f">Handicap index<input id="pfIdx" value="${pf.index == null ? '' : esc(showIdx(pf.index))}" inputmode="decimal" placeholder="e.g. 12.4"></label>
+      <label class="f">Venmo username<input id="pfVenmo" value="${esc(pf.venmo)}" placeholder="@username" autocapitalize="none"></label>
+      <label class="f">GHIN number (optional)<input id="pfGhin" value="${esc(pf.ghin)}" inputmode="numeric"></label>
+      <label class="f">&nbsp;<button class="pri" type="submit">Save profile</button></label>
+    </form>
+    ${calc.index != null && calc.index !== pf.index ? `<p class="hint">Your scores on My handicap work out to <b style="color:var(--ink)">${esc(showIdx(calc.index))}</b>. <button class="linkish" data-act="applyIdx">Use that</button></p>` : ''}
+    ${cloud.user ? `<label class="chk" style="margin-top:6px"><input type="checkbox" id="shareChk" data-share="1" ${S.shareRounds !== false ? 'checked' : ''}> Share my finished rounds with friends</label>` : ''}
+    ${pmsg}
+  </section>`;
+  const acctCard = `<section class="card"><h2>Account</h2>${acct}</section>`;
+  return `${cloud.user ? profileCard + installCard + acctCard : acctCard + profileCard + installCard}${cloud.user && !cloud.recovery ? '<section class="card row"><div><h3>Friends, feed and invites</h3><p class="hint" style="margin:2px 0 0">Your profile, friends and their rounds live on the Social tab.</p></div><a class="btn pri end" href="#social">Open Social</a></section>' : ''}`;
 }
 
 // Start-up: load the course list (a file next to this page), then saved data, then draw
@@ -1801,6 +1914,7 @@ async function loadCourses() {
 }
 loadCourses().then(() => {
   S = loadLocal() || freshState();
+  applyProfileToMe();
   initCloud();          // signs you back in automatically if you were signed in before
   render();
   pill(localLabel());

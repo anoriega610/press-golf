@@ -28,7 +28,7 @@ create unique index if not exists friendships_one_per_pair
 create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  insert into public.profiles (id, display_name) values (new.id, split_part(new.email, '@', 1))
+  insert into public.profiles (id, display_name) values (new.id, coalesce(nullif(split_part(coalesce(new.email, ''), '@', 1), ''), 'Golfer'))
   on conflict (id) do nothing;
   return new;
 end $$;
@@ -37,7 +37,7 @@ create trigger on_auth_user_created after insert on auth.users
   for each row execute function public.handle_new_user();
 -- ...and people who already signed up get one now
 insert into public.profiles (id, display_name)
-  select id, split_part(email, '@', 1) from auth.users on conflict (id) do nothing;
+  select id, coalesce(nullif(split_part(coalesce(email, ''), '@', 1), ''), 'Golfer') from auth.users on conflict (id) do nothing;
 
 -- 4) Privacy rules
 alter table public.profiles    enable row level security;
@@ -63,7 +63,7 @@ create policy "Send friend requests"   on public.friendships for insert to authe
 create policy "Accept requests to me"  on public.friendships for update to authenticated using (addressee = (select auth.uid())) with check (addressee = (select auth.uid()) and status = 'accepted');
 create policy "Remove own friendships" on public.friendships for delete to authenticated using ((select auth.uid()) in (requester, addressee));
 
--- 5) Find a player by exact username or email (exact match only, so nobody can browse the member list)
+-- 5) Find a player by exact username, email or phone number (exact match only, so nobody can browse the member list)
 create or replace function public.find_player(q text)
 returns table (id uuid, display_name text, username text)
 language sql stable security definer set search_path = public as $$
@@ -71,7 +71,10 @@ language sql stable security definer set search_path = public as $$
   from public.profiles p join auth.users u on u.id = p.id
   where p.id <> auth.uid()
     and length(trim(q)) >= 3
-    and (p.username = lower(trim(leading '@' from trim(q))) or lower(u.email) = lower(trim(q)))
+    and (p.username = lower(trim(leading '@' from trim(q)))
+         or lower(u.email) = lower(trim(q))
+         or (length(regexp_replace(q, '\D', '', 'g')) >= 10
+             and u.phone in (regexp_replace(q, '\D', '', 'g'), '1' || regexp_replace(q, '\D', '', 'g'))))
   limit 5
 $$;
 
