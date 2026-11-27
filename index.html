@@ -89,6 +89,7 @@ sup{color:var(--green);font-size:10px}
 .tx{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .tx .amt{font:700 26px 'Barlow Condensed',sans-serif}
 .venmo{background:#008cff;color:#fff;border-color:transparent}
+.invite{background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.35);border-radius:14px;padding:12px 14px;margin:0 0 14px;gap:10px}
 .paybar{border-color:#008cff;position:sticky;top:8px;z-index:6;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 .tx.mine{background:linear-gradient(90deg,rgba(34,197,94,.10),transparent);border-radius:8px;padding-inline:8px}
 details summary{cursor:pointer;color:var(--mute);font-size:14px;margin-top:8px}
@@ -777,6 +778,11 @@ function viewRound() {
   </section>
   ${body}
   <section class="card row">
+    <div style="flex:1 1 220px"><h3>Share this round</h3><p class="hint" style="margin:2px 0 0">Text a link so anyone can follow the scorecard and games live, no app needed. People with Strokes can join and get the payout summary.</p>
+      ${roundLinkErr ? `<p class="warn" style="margin:4px 0 0">${esc(roundLinkErr)}</p>` : ''}</div>
+    <button class="pri end" data-act="shareRound">${cloud.user ? 'Share round link' : 'Sign in to share'}</button>
+  </section>
+  <section class="card row">
     <div style="flex:1 1 220px"><h3>Done playing?</h3><p class="hint" style="margin:2px 0 0">Finish saves the round to your history and season money. Discard throws the scores away.</p></div>
     <div class="row end">
       <button data-act="discardRound">Discard round</button>
@@ -1299,6 +1305,11 @@ document.addEventListener('click', e => {
   if (d.act === 'payNext' && payQ) { const it = payQ.items[payQ.i]; payQ.i++; render(); return openVenmo(it.user, 'pay', it.amt, it.note); }
   if (d.act === 'paySkip' && payQ) { payQ.i++; return render(); }
   if (d.act === 'payStop') { payQ = null; return render(); }
+  if (d.act === 'shareInvite') return shareInvite(b);
+  if (d.act === 'shareRound') return shareRoundLink(b);
+  if (d.act === 'joinByCode') return joinByCode(live.code);
+  if (d.act === 'joinAfterSignup') { store.set('strokes-join', live.code); cloud.mode = 'signup'; cloud.msg = ''; location.hash = '#account'; return; }
+  if (d.act === 'liveSummary') { summary.kind = 'live'; summary.id = live.data.id; summary.err = ''; summary.data = { date: (live.data.updated_at || '').slice(0, 10), state: live.data.state }; location.hash = '#summary'; return; }
   if (d.act === 'shareSummary') {
     const sm = summary.kind === 'live' ? summarize(summary.data.state) : summarize(S.lastSummary.state);
     const text = summaryText(sm, summary.kind === 'live' ? summary.data.date : S.lastSummary.date);
@@ -1442,7 +1453,7 @@ function initCloud() {
     cloud.user = u;
     if (event === 'PASSWORD_RECOVERY') { cloud.recovery = true; location.hash = '#account'; }
     // Supabase asks us not to call it again inside this callback, so the sync waits a tick
-    if (u && changed) setTimeout(syncDown, 0);   // syncDown also loads friends
+    if (u && changed) setTimeout(() => { syncDown(); handlePendingLinks(); }, 0);   // syncDown also loads friends
     if (!u) { pill(localLabel()); Object.assign(social, { ready: false, profile: null, friends: [], incoming: [], outgoing: [], results: [], msg: '' }); }
     render();
   });
@@ -1635,9 +1646,13 @@ function socialCards() {
       ${pf2.username ? '' : '<div class="hint" style="margin:2px 0 0">Add a username so friends can find you.</div>'}</div>
     <a class="btn end" href="#account">Edit profile</a>
   </section>`;
+  const inviteCard = `<div class="invite row"><div style="flex:1 1 200px"><b>Invite friends to Strokes</b>
+      <div class="hint" style="margin:2px 0 0">${pf2.username ? 'Anyone who signs up from your link is added as your friend.' : 'Add a username in Account to get your invite link.'}</div></div>
+      ${pf2.username ? '<button class="venmo end" data-act="shareInvite">Share invite link</button>' : '<a class="btn end" href="#account">Add username</a>'}</div>`;
   const friendsCard = `
   <section class="card" id="friends-card">
     <h2>Friends</h2>
+    ${inviteCard}
     <form id="findForm" class="row">
       <input id="frQ" type="search" value="${esc(social.q)}" placeholder="Username, email or phone" style="flex:1 1 220px;width:auto" autocapitalize="none" aria-label="Find a friend">
       <button class="pri" type="submit">Find</button>
@@ -1710,9 +1725,9 @@ async function ensureLive() {
   if (R().liveId) return R().liveId;
   if (liveCreating) return liveCreating;
   liveCreating = (async () => {
-    const { data, error } = await cloud.sb.from('live_rounds').insert({ host: cloud.user.id, course: R().courseName, state: liveState() }).select('id').single();
+    const { data, error } = await cloud.sb.from('live_rounds').insert({ host: cloud.user.id, course: R().courseName, state: liveState() }).select('*').single();
     if (error) throw error;
-    R().liveId = data.id; S.updatedAt = Date.now(); saveLocal(); save();
+    R().liveId = data.id; R().shareCode = data.share_code || null; S.updatedAt = Date.now(); saveLocal(); save();
     return data.id;
   })();
   try { return await liveCreating; } finally { liveCreating = null; }
@@ -1740,7 +1755,7 @@ function publishLive() {
 async function closeLive(status) {
   const id = R().liveId; if (!cloud.user || !id) return;
   const state = liveState();
-  R().liveId = null; social.members = [];
+  R().liveId = null; R().shareCode = null; social.members = [];
   await cloud.sb.from('live_rounds').update({ state, status, updated_at: new Date().toISOString() }).eq('id', id);
 }
 // Post a finished round to friends
@@ -1776,15 +1791,83 @@ async function feedAction(kind, a, b) {
   } catch (e) { console.error(e); social.msg = e.message || 'Something went wrong.'; render(); }
 }
 
-// Watching a friend's live round
-const live = { id: null, data: null, at: 0, mode: 'card', err: '' };
-function openLive(id) { live.id = id; live.data = null; live.mode = 'card'; live.err = ''; location.hash = '#live'; fetchLive(); }
+// Watching a live round: a friend's (you're a member) or anyone's through its share link
+const live = { id: null, code: null, data: null, at: 0, mode: 'card', err: '', joining: false };
+function openLive(id) { live.id = id; live.code = null; live.data = null; live.mode = 'card'; live.err = ''; location.hash = '#live'; fetchLive(); }
 async function fetchLive() {
-  if (!live.id || !cloud.user) return;
-  const { data, error } = await cloud.sb.from('live_rounds').select('*').eq('id', live.id).maybeSingle();
-  if (error || !data) { live.err = error?.message || 'This round is no longer available.'; }
+  if (!cloud.sb) return;
+  let data, error;
+  if (live.code) {   // share link: works without an account
+    ({ data, error } = await cloud.sb.rpc('round_by_code', { code: live.code }));
+    data = Array.isArray(data) ? data[0] : data;
+    if (data) live.id = data.id;
+  } else {
+    if (!live.id || !cloud.user) return;
+    ({ data, error } = await cloud.sb.from('live_rounds').select('*').eq('id', live.id).maybeSingle());
+  }
+  if (error || !data) { live.err = error ? 'Couldn\'t load this round. ' + (error.message || '') : 'This round link isn\'t valid anymore.'; }
   else { live.data = data; live.at = Date.now(); live.err = ''; }
   if (route() === 'live') render();
+}
+
+// Share links
+//   ?watch=CODE   follow a round's scorecard and games live (no account needed)
+//   ?ref=username sign up from a friend's invite and become friends automatically
+const links = { ref: null, refName: '' };
+const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
+function readLinks() {
+  const q = new URLSearchParams(location.search), watch = (q.get('watch') || '').trim(), ref = (q.get('ref') || '').trim().replace(/^@/, '').toLowerCase();
+  if (ref && /^[a-z0-9_]{3,20}$/.test(ref)) { links.ref = ref; store.set('strokes-ref', ref); cloud.mode = 'signup'; }
+  else links.ref = store.get('strokes-ref');
+  if (watch) { live.code = watch; live.mode = 'card'; }
+  if (watch || ref) history.replaceState(null, '', location.pathname + (watch ? '#live' : ref ? '#account' : location.hash));
+}
+const appUrl = () => location.origin + location.pathname.replace(/index\.html$/, '');
+async function shareOrCopy(btn, title, text, done) {
+  if (navigator.share) { try { await navigator.share({ title, text }); } catch {} return; }
+  try { await navigator.clipboard.writeText(text); if (btn) btn.textContent = done || 'Copied ✓'; }
+  catch { if (btn) btn.textContent = "Couldn't copy here"; }
+}
+async function shareInvite(btn) {
+  const u = prof().username;
+  if (!u) { location.hash = '#account'; return; }
+  const url = `${appUrl()}?ref=${encodeURIComponent(u)}`;
+  await shareOrCopy(btn, 'Join me on Strokes', `Join me on Strokes, the golf games and side-bets app. Sign up here and we'll be friends automatically: ${url}`, 'Link copied. Paste it in a text');
+}
+async function shareRoundLink(btn) {
+  if (!cloud.user) { cloud.msg = 'Sign in to share a live link to your round.'; location.hash = '#account'; return; }
+  try {
+    const id = await ensureLive();
+    if (!R().shareCode) {
+      const { data, error } = await cloud.sb.from('live_rounds').select('share_code').eq('id', id).single();
+      if (error) throw error;
+      if (!data.share_code) throw new Error('Round links need a one-time database update (run supabase/social.sql).');
+      R().shareCode = data.share_code; saveLocal(); save();
+    }
+    publishLive();
+    const url = `${appUrl()}?watch=${R().shareCode}`;
+    await shareOrCopy(btn, 'Follow our round', `Follow our round at ${R().courseName} live on Strokes: scorecard, games and who owes what. ${url}`, 'Link copied. Paste it in a text');
+  } catch (e) { console.error(e); if (btn) btn.textContent = 'Couldn\'t make a link'; roundLinkErr = e.message || ''; render(); }
+}
+let roundLinkErr = '';
+async function joinByCode(code) {
+  live.joining = true; render();
+  const { data, error } = await cloud.sb.rpc('join_round_by_code', { code });
+  live.joining = false;
+  if (error) { live.err = error.message || 'Couldn\'t join this round.'; render(); return; }
+  store.set('strokes-join', null);
+  await loadSocial(); openLive(data);
+}
+// Run once you're signed in: finish an invite-link signup, or join the round you were looking at
+async function handlePendingLinks() {
+  const ref = store.get('strokes-ref'), join = store.get('strokes-join');
+  if (ref) {
+    store.set('strokes-ref', null); links.ref = null;
+    const { data, error } = await cloud.sb.rpc('accept_referral', { uname: ref });
+    if (!error && data) { social.msg = `You and ${data} are now friends.`; cloud.msg = `Welcome! You and ${data} are now friends on Strokes.`; await loadSocial(); render(); }
+  }
+  if (join) await joinByCode(join);
 }
 function withRound(state, fn) {   // draw someone else's round with the same scorecard code
   const saved = S;
@@ -1792,11 +1875,21 @@ function withRound(state, fn) {   // draw someone else's round with the same sco
   try { return fn(); } finally { S = saved; }
 }
 function viewLive() {
-  if (!live.id) return `<section class="card"><h2>No round selected</h2><p><a href="#social">Back to Social</a></p></section>`;
-  if (live.err) return `<section class="card"><h2>Round unavailable</h2><p class="hint">${esc(live.err)}</p><a class="btn" href="#social">Back to Social</a></section>`;
+  const back = cloud.user ? '#social' : '#home';
+  if (!live.id && !live.code) return `<section class="card"><h2>No round selected</h2><p><a href="#social">Back to Social</a></p></section>`;
+  if (live.err) return `<section class="card"><h2>Round unavailable</h2><p class="hint">${esc(live.err)}</p><a class="btn" href="${back}">Back</a></section>`;
   if (!live.data) return `<section class="card"><h2>Loading round…</h2></section>`;
   const st = live.data.state || {};
-  if (!st.round || !st.players) return `<section class="card"><h2>${esc(live.data.course)}</h2><p class="hint">The host hasn't started scoring yet.</p></section>`;
+  const mine = cloud.user && R().liveId && R().liveId === live.data.id;
+  const member = cloud.user && social.live.some(l => l.id === live.data.id && l.my === 'joined');
+  const fin = live.data.status === 'finished' && st.round ? `<button class="venmo" data-act="liveSummary">See who owes what</button>` : '';
+  const joinCard = !live.code || mine ? (fin ? `<section class="card row"><div style="flex:1 1 200px"><h3>Round's over</h3></div>${fin}</section>` : '')
+    : `<section class="card row"><div style="flex:1 1 220px">${member
+        ? `<h3>You're in this round</h3><p class="hint" style="margin:2px 0 0">You'll get the final summary and Venmo links when it's done.</p>`
+        : cloud.user ? `<h3>Playing in this round?</h3><p class="hint" style="margin:2px 0 0">Join it and the final summary with Venmo links lands in your notifications.</p>`
+        : `<h3>Get Strokes, free</h3><p class="hint" style="margin:2px 0 0">Make an account to join this round, get the final summary with Venmo links, and run your own games.</p>`}</div>
+      <div class="row end">${fin}${member ? '' : cloud.user ? `<button class="pri" data-act="joinByCode" ${live.joining ? 'disabled' : ''}>${live.joining ? 'Joining…' : 'Join round'}</button>` : `<button class="pri" data-act="joinAfterSignup">Sign up &amp; join</button>`}</div></section>`;
+  if (!st.round || !st.players) return `<section class="card"><h2>${esc(live.data.course)}</h2><p class="hint">The host hasn't started scoring yet. This page updates on its own.</p></section>${joinCard}`;
   const seg = [['card', 'Card'], ['games', 'Games'], ['strokes', 'Strokes']];
   return withRound(st, () => {
     const c = makeCtx(), done = HOLES.filter(c.done).length;
@@ -1804,10 +1897,10 @@ function viewLive() {
     return `<section class="card">
       <div class="rhead"><div><h2 style="margin:0">${esc(live.data.course)}</h2>
         <p class="hint" style="margin:2px 0 0">${live.data.status === 'live' ? '<span class="livedot"></span>Live' : live.data.status === 'finished' ? 'Final' : 'Cancelled'} · ${esc(st.host || 'Host')} keeping score · ${done === 18 ? 'all 18 in' : done ? 'thru ' + done : 'not started'}</p></div>
-        <a class="btn ghost" href="#social">Back</a></div>
+        <a class="btn ghost" href="${back}">Back</a></div>
       <div class="seg seg3" role="tablist">${seg.map(([k, l]) => `<button role="tab" aria-selected="${live.mode === k}" class="${live.mode === k ? 'on' : ''}" data-act="liveMode" data-m="${k}">${l}</button>`).join('')}</div>
       <p class="hint" style="margin:8px 0 0">Updates every few seconds while you watch.</p>
-    </section>${body}`;
+    </section>${joinCard}${body}`;
   });
 }
 
@@ -1838,6 +1931,7 @@ function noteLine(n) {
   switch (n.kind) {
     case 'friend_request': return { text: `<b>${who}</b> sent you a friend request`, act: `<a class="btn" href="#friends-card">Review</a>` };
     case 'friend_accept': return { text: `<b>${who}</b> accepted your friend request` };
+    case 'referral': return { text: `<b>${who}</b> joined Strokes from your invite. You're now friends.` };
     case 'comment': return { text: `<b>${who}</b> commented: “${esc(n.body)}”` };
     case 'reaction': return { text: `<b>${who}</b> reacted ${(REACTS.find(r => r[0] === n.body) || [, ''])[1]} to your round` };
     case 'joined': return { text: `<b>${who}</b> joined your round at ${esc(n.body)}` };
@@ -1870,7 +1964,9 @@ function viewSocialTab() {
 
 // When you come back to the app (say, on your phone after setting up a game on the computer), grab the latest
 setInterval(() => {   // keep notifications fresh, and refresh a live round you're watching
-  if (document.visibilityState !== 'visible' || !cloud.user) return;
+  if (document.visibilityState !== 'visible') return;
+  if (route() === 'live' && live.code) return fetchLive();
+  if (!cloud.user) return;
   if (route() === 'live') fetchLive(); else if (Date.now() - cloud.lastPull > 25000) loadSocial();
 }, 8000);
 document.addEventListener('visibilitychange', () => {
@@ -2076,7 +2172,10 @@ function viewAccount() {
     ${cloud.user ? `<label class="chk" style="margin-top:6px"><input type="checkbox" id="shareChk" data-share="1" ${S.shareRounds !== false ? 'checked' : ''}> Share my finished rounds with friends</label>` : ''}
     ${pmsg}
   </section>`;
-  const acctCard = `<section class="card"><h2>Account</h2>${acct}</section>`;
+  const welcome = cloud.sb && !cloud.user && (links.ref || store.get('strokes-join'))
+    ? `<div class="invite"><b>${links.ref ? `${esc(links.refName || '@' + links.ref)} invited you to Strokes` : 'Almost in'}</b>
+        <div class="hint" style="margin:2px 0 0">${[links.ref ? 'Create your account and you\'ll be friends automatically.' : '', store.get('strokes-join') ? 'You\'ll join the round as soon as you\'re signed in.' : ''].filter(Boolean).join(' ')}</div></div>` : '';
+  const acctCard = `<section class="card"><h2>Account</h2>${welcome}${acct}</section>`;
   return `${cloud.user ? profileCard + installCard + acctCard : acctCard + profileCard + installCard}${cloud.user && !cloud.recovery ? '<section class="card row"><div><h3>Friends, feed and invites</h3><p class="hint" style="margin:2px 0 0">Your profile, friends and their rounds live on the Social tab.</p></div><a class="btn pri end" href="#social">Open Social</a></section>' : ''}`;
 }
 
@@ -2091,7 +2190,10 @@ async function loadCourses() {
 loadCourses().then(() => {
   S = loadLocal() || freshState();
   applyProfileToMe();
+  readLinks();          // ?watch=CODE (follow a round) and ?ref=username (invite link)
   initCloud();          // signs you back in automatically if you were signed in before
+  if (live.code) fetchLive();
+  if (links.ref && cloud.sb) cloud.sb.rpc('referrer_name', { uname: links.ref }).then(({ data }) => { if (data) { links.refName = data; render(); } });
   render();
   pill(localLabel());
   hideSplash();

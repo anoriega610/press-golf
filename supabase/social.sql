@@ -265,7 +265,8 @@ revoke execute on function public.notify(uuid, uuid, text, uuid, uuid, text) fro
 create or replace function public.on_friendship() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  if tg_op = 'INSERT' then perform public.notify(new.addressee, new.requester, 'friend_request', null, null, '');
+  if tg_op = 'INSERT' and new.status = 'accepted' then perform public.notify(new.requester, new.addressee, 'referral', null, null, '');   -- signed up from an invite link
+  elsif tg_op = 'INSERT' then perform public.notify(new.addressee, new.requester, 'friend_request', null, null, '');
   elsif tg_op = 'UPDATE' and new.status = 'accepted' and old.status = 'pending' then perform public.notify(new.requester, new.addressee, 'friend_accept', null, null, '');
   end if;
   return new;
@@ -296,7 +297,8 @@ language plpgsql security definer set search_path = public as $$
 declare r public.live_rounds;
 begin
   select * into r from public.live_rounds where id = new.round_id;
-  if tg_op = 'INSERT' then perform public.notify(new.user_id, r.host, 'invite', null, new.round_id, r.course);
+  if tg_op = 'INSERT' and new.status = 'joined' then perform public.notify(r.host, new.user_id, 'joined', null, new.round_id, r.course);   -- joined from a round link
+  elsif tg_op = 'INSERT' then perform public.notify(new.user_id, r.host, 'invite', null, new.round_id, r.course);
   elsif tg_op = 'UPDATE' and new.status = 'joined' and old.status <> 'joined' then perform public.notify(r.host, new.user_id, 'joined', null, new.round_id, r.course);
   end if;
   return new;
@@ -319,3 +321,63 @@ begin
 end $$;
 drop trigger if exists round_finished_notify on public.live_rounds;
 create trigger round_finished_notify after update on public.live_rounds for each row execute function public.on_round_finished();
+
+
+-- 12) Share links
+-- Round links: anyone with a round's link can watch it, and people with accounts can join it
+alter table public.live_rounds add column if not exists share_code text;
+update public.live_rounds set share_code = substr(md5(gen_random_uuid()::text), 1, 12) where share_code is null;
+alter table public.live_rounds alter column share_code set default substr(md5(gen_random_uuid()::text), 1, 12);
+create unique index if not exists live_rounds_share_code on public.live_rounds (share_code);
+
+create or replace function public.round_by_code(code text)
+returns table (id uuid, course text, state jsonb, status text, updated_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select r.id, r.course, r.state, r.status, r.updated_at from public.live_rounds r
+  where length(coalesce(code, '')) >= 10 and r.share_code = code
+$$;
+revoke execute on function public.round_by_code(text) from public;
+grant execute on function public.round_by_code(text) to anon, authenticated;
+
+create or replace function public.join_round_by_code(code text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare r public.live_rounds;
+begin
+  if auth.uid() is null then raise exception 'Sign in first'; end if;
+  select * into r from public.live_rounds where share_code = code and length(coalesce(code, '')) >= 10;
+  if r.id is null then raise exception 'That round link is no longer valid'; end if;
+  if r.host <> auth.uid() then
+    insert into public.round_members (round_id, user_id, status) values (r.id, auth.uid(), 'joined')
+    on conflict (round_id, user_id) do update set status = 'joined';
+  end if;
+  return r.id;
+end $$;
+revoke execute on function public.join_round_by_code(text) from public, anon;
+grant execute on function public.join_round_by_code(text) to authenticated;
+
+-- Invite links: whoever signs up from your link becomes your friend
+create or replace function public.referrer_name(uname text) returns text
+language sql stable security definer set search_path = public as $$
+  select display_name from public.profiles where username = lower(trim(leading '@' from trim(coalesce(uname, ''))))
+$$;
+revoke execute on function public.referrer_name(text) from public;
+grant execute on function public.referrer_name(text) to anon, authenticated;
+
+create or replace function public.accept_referral(uname text) returns text
+language plpgsql security definer set search_path = public as $$
+declare ref uuid; nm text; me uuid := auth.uid();
+begin
+  if me is null then return null; end if;
+  select id, display_name into ref, nm from public.profiles where username = lower(trim(leading '@' from trim(coalesce(uname, ''))));
+  if ref is null or ref = me then return null; end if;
+  if exists (select 1 from public.friendships where least(requester, addressee) = least(ref, me) and greatest(requester, addressee) = greatest(ref, me)) then
+    update public.friendships set status = 'accepted'
+      where least(requester, addressee) = least(ref, me) and greatest(requester, addressee) = greatest(ref, me) and status = 'pending';
+  else
+    insert into public.friendships (requester, addressee, status) values (ref, me, 'accepted');
+  end if;
+  return nm;
+end $$;
+revoke execute on function public.accept_referral(text) from public, anon;
+grant execute on function public.accept_referral(text) to authenticated;
+
