@@ -2,7 +2,7 @@
   "name": "Strokes – Golf Games",
   "short_name": "Strokes",
   "description": "Golf games, scoring, settle-up and handicap tracking for your group.",
-  "start_url": "/#play",
+  "start_url": "/#home",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",

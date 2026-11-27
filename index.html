@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Strokes – Golf Games</title>
 <meta name="description" content="Golf games, scoring, settle-up and handicap tracking for your group.">
 <meta name="theme-color" content="#000000">
@@ -25,13 +25,14 @@
   --green:#22c55e;--on-green:#04140a;--tint:#0f2a1a;--flag:#22c55e;--red:#ff8f80;--pos:#4ade80}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-.top{background:#000;color:#fff;border-bottom:3px solid var(--green);padding:16px max(4vw,16px) 0}
+.top{background:#000;color:#fff;border-bottom:3px solid var(--green);padding:calc(16px + env(safe-area-inset-top)) max(4vw,16px) 0;padding-left:max(4vw,16px,env(safe-area-inset-left));padding-right:max(4vw,16px,env(safe-area-inset-right))}
 .bar{display:flex;align-items:center;gap:12px;max-width:1100px;margin:auto;flex-wrap:wrap}
 .bar h1{font:700 36px/1 'Barlow Condensed',sans-serif;margin:0;letter-spacing:.5px}
 .bar p{margin:2px 0 0;opacity:.85;font-size:14px}
 .pill{margin-left:auto;font-size:13px;background:rgba(34,197,94,.15);color:var(--pos);padding:5px 11px;border-radius:99px;white-space:nowrap}
 .tabs{display:flex;gap:4px;max-width:1100px;margin:14px auto 0;overflow-x:auto}
-.tabs a{flex:none;color:#fff;text-decoration:none;padding:11px 16px;border-radius:10px 10px 0 0;font-weight:600;font-size:15px;opacity:.85}
+.tabs a{flex:none;color:#fff;text-decoration:none;padding:11px 16px;border-radius:10px 10px 0 0;font-weight:600;font-size:15px;opacity:.85;display:inline-flex;align-items:center;gap:8px}
+.tabs svg{width:18px;height:18px;flex:none}
 .tabs a.on{background:var(--bg);color:var(--green);opacity:1}
 main{max-width:1100px;margin:auto;padding:18px max(4vw,16px) 64px;display:grid;gap:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2.5vw,24px)}
@@ -55,7 +56,8 @@ th{font-size:13px;color:var(--mute);font-weight:600}
 .holes th,.holes td,.sc th,.sc td{text-align:center;padding:4px 3px}
 .holes input{width:42px;padding:4px 2px;text-align:center}
 .sc td{font:600 17px 'Barlow Condensed',sans-serif}.sc .nm{text-align:left;font:600 15px Inter,sans-serif;white-space:nowrap}
-.sc .sub{background:var(--tint)}
+.sc{min-width:720px}.sc td{position:relative}.sc .sub{background:var(--tint)}
+.sc sup{position:absolute;top:2px;right:3px;line-height:1}
 .hint{color:var(--mute);font-size:14px;margin:10px 0 0}
 .warn{background:#3a2f0a;border-radius:8px;padding:8px 12px;font-size:14px;margin:10px 0 0}
 .game{border-top:1px solid var(--line);padding:14px 0}.game:first-of-type{border-top:0;padding-top:0}
@@ -93,6 +95,64 @@ details ul{font-size:14px;padding-left:18px}
 .big{font:700 clamp(64px,10vw,96px)/1 'Barlow Condensed',sans-serif;color:var(--green)}
 .fig{position:relative;min-height:240px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .ok{color:var(--pos);font-weight:700}
+/* Account button in the header */
+.avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#1c1c1c;border:1px solid var(--line);color:var(--ink);font:700 17px 'Barlow Condensed',sans-serif;text-decoration:none;flex:none}
+.avatar.in{background:var(--green);color:var(--on-green);border-color:transparent}
+.avatar svg{width:20px;height:20px}
+/* Loading screen */
+#splash{position:fixed;inset:0;z-index:100;background:#000;display:grid;place-items:center;transition:opacity .35s ease;animation:splashSafety .4s 5s forwards}
+#splash.out{opacity:0;pointer-events:none}
+#splash .in{display:grid;justify-items:center;gap:6px;text-align:center}
+#splash svg{width:112px;height:112px;margin-bottom:6px}
+#splash .flag{transform-origin:23px 6px;animation:wave 1.4s ease-in-out infinite}
+#splash .pin{transform-origin:22px 38px;animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+#splash .wm{font:700 56px/1 'Barlow Condensed',sans-serif;color:#fff;letter-spacing:1px;animation:fadeUp .6s .15s both}
+#splash .tag{color:var(--mute);font-size:15px;animation:fadeUp .6s .3s both}
+#splash .load{width:140px;height:3px;background:#1f1f1f;border-radius:2px;overflow:hidden;margin-top:22px}
+#splash .load i{display:block;height:100%;width:40%;background:var(--green);border-radius:2px;animation:slide 1.1s ease-in-out infinite}
+@keyframes wave{0%,100%{transform:skewY(0) scaleX(1)}50%{transform:skewY(-6deg) scaleX(.9)}}
+@keyframes rise{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+@keyframes splashSafety{to{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){#splash *{animation:none!important}}
+/* Home */
+.home{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.home .wide{grid-column:1/-1}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;align-items:end;background:linear-gradient(160deg,#0f2a1a 0%,#151515 70%)}
+.hero .hello{color:var(--mute);margin:0 0 4px}
+.hero .idx{font:700 clamp(72px,12vw,112px)/.9 'Barlow Condensed',sans-serif;color:var(--green)}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;padding:3px 9px;border-radius:99px;background:#1f1f1f;color:var(--mute);white-space:nowrap}
+.chip.good{background:rgba(34,197,94,.15);color:var(--pos)}.chip.bad{background:rgba(255,143,128,.12);color:var(--red)}
+.spark{width:100%;height:110px;display:block}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.tile b{display:block;font:700 34px/1 'Barlow Condensed',sans-serif}
+.tile span{color:var(--mute);font-size:13px}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.list li:last-child{border-bottom:0}
+.list .sub{color:var(--mute);font-size:13px}
+.list .val{font:700 26px/1 'Barlow Condensed',sans-serif;text-align:right}
+.live-round .hole{font:700 48px/1 'Barlow Condensed',sans-serif}
+.quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.quick .btn{flex-direction:column;height:auto;padding:12px 6px;gap:6px;font-size:13px}
+.quick svg{width:22px;height:22px;color:var(--green)}
+/* Phones: app layout with a bottom tab bar */
+@media(max-width:700px){
+  .top{padding-bottom:12px}
+  .bar h1{font-size:28px}.bar p{display:none}.bar>svg{width:34px;height:34px}
+  .pill{font-size:12px;padding:4px 9px}
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;margin:0;background:rgba(0,0,0,.94);backdrop-filter:blur(10px);border-top:1px solid var(--line);
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom));max-width:none;overflow:visible}
+  .tabs a{flex-direction:column;gap:3px;padding:6px 2px;border-radius:10px;font-size:11px;font-weight:600;opacity:.7;justify-content:center;min-height:48px}
+  .tabs a.on{background:transparent;opacity:1}
+  .tabs svg{width:24px;height:24px}
+  main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  .home{grid-template-columns:minmax(0,1fr)}
+  .hero{grid-template-columns:minmax(0,1fr);gap:8px}
+  .spark{height:80px}
+}
 @media(max-width:600px){table{font-size:13px}.hn{font-size:44px}.prow{grid-template-columns:1fr 48px 56px 48px}
   .mbar{grid-template-columns:80px 1fr 70px}
   .stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
@@ -100,6 +160,12 @@ details ul{font-size:14px;padding-left:18px}
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><div class="in">
+  <svg viewBox="0 0 44 44"><ellipse cx="22" cy="38" rx="16" ry="4" fill="#14532d"/><ellipse cx="22" cy="38" rx="4" ry="1.4" fill="#000"/>
+    <g class="pin"><rect x="21" y="6" width="2" height="32" rx="1" fill="#fff"/><path class="flag" d="M23 6 L38 11 L23 16 Z" fill="#22c55e"/></g></svg>
+  <div class="wm">Strokes</div><div class="tag">Golf games, scoring &amp; settle-up</div>
+  <div class="load"><i></i></div>
+</div></div>
 <header class="top">
   <div class="bar">
     <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true">
@@ -108,9 +174,10 @@ details ul{font-size:14px;padding-left:18px}
     </svg>
     <div><h1>Strokes</h1><p>Golf games, scoring &amp; settle-up</p></div>
     <span id="saveState" class="pill">Loading…</span>
+    <a href="#account" id="acctBtn" class="avatar" aria-label="Account"></a>
   </div>
   <nav class="tabs" id="tabs">
-    <a href="#setup">Setup</a><a href="#play">Scorecard</a><a href="#results">Results &amp; pay</a><a href="#handicap">My handicap</a><a href="#account">Account</a>
+    <a href="#home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a><a href="#setup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Setup</span></a><a href="#play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Score</span></a><a href="#results"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 2.6 4.5 3 4.5 1.3 4.5 3-2 3-4.5 3-4.5-1.3-4.5-3"/></svg><span>Pay</span></a><a href="#handicap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19l5-6 4 3 7-9"/><path d="M15 7h5v5"/></svg><span>Handicap</span></a>
   </nav>
 </header>
 <main id="view"></main>
@@ -153,7 +220,7 @@ function freshState() {
     scores, wolf: { 0:'p3', 1:'lone', 2:'p2', 3:'p1', 4:'p2', 5:'p4', 6:'lone' }, hole: 7 };
   applyCourse(round, findCourse('153d9fce') || BLANK_COURSE);   // Encinitas Ranch if the list loaded
   return {
-    v: 2, meId: 'p1', sample: true, myCourses: [],
+    v: 2, meId: 'p1', sample: true, myCourses: [], rounds: [],
     players: [
       { id:'p1', name:'Alex',   index:12.4, venmo:'' },
       { id:'p2', name:'Nick',   index:8.1,  venmo:'' },
@@ -640,7 +707,119 @@ function viewResults() {
 
   ${canPost ? `<section class="card row"><div><h3>Post ${esc(me.name)}'s round to your handicap</h3>
     <p class="hint" style="margin:2px 0 0">Applies net double bogey caps, then adds the score to My handicap.</p></div>
-    <button class="pri end" data-act="postRound">Post round</button></section>` : ''}`;
+    <button class="pri end" data-act="postRound">Post round</button></section>` : ''}
+
+  ${holesDone === 18 && !S.sample ? `<section class="card row"><div><h3>Finish round</h3>
+    <p class="hint" style="margin:2px 0 0">Saves the results to your round history and season money, then clears the card for next time.</p></div>
+    <button class="end" data-act="finishRound">Finish &amp; save round</button></section>` : ''}`;
+}
+
+/* ---------- Round history: a short summary of each finished round ---------- */
+function archiveRound() {
+  const c = makeCtx(), played = HOLES.filter(c.done).length;
+  if (!played || S.sample) return;
+  const { totals } = runAll(c);
+  const entry = { id: uid(), date: today(), course: R().courseName, holes: played,
+    games: R().games.filter(g => fits(g, c)).map(g => GAMES[g.type].name),
+    players: c.ids.map(i => ({ id: i, name: c.name(i),
+      gross: sum(HOLES.map(h => gross(i, h))), money: Math.round((totals[i] || 0) * 100) / 100 })) };
+  S.rounds = [entry, ...(S.rounds || [])].slice(0, 200);
+}
+
+/* ---------- Home ---------- */
+const sortedHistory = () => [...S.history].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+function sparkline(vals) {
+  if (vals.length < 2) return '';
+  const lo = Math.min(...vals) - 0.5, hi = Math.max(...vals) + 0.5;
+  const x = i => 2 + (i / (vals.length - 1)) * 96, y = v => 4 + (hi - v) / (hi - lo) * 32;   // a little inset so the end dot isn't clipped
+  const pts = vals.map((v, i) => `${x(i).toFixed(2)},${y(v).toFixed(2)}`).join(' ');
+  const last = vals.length - 1;
+  return `<svg class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Handicap index trend">
+    <polygon points="0,40 ${pts} 100,40" fill="rgba(34,197,94,.12)"/>
+    <polyline points="${pts}" fill="none" stroke="#22c55e" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+    <circle cx="${x(last)}" cy="${y(vals[last])}" r="2.2" fill="#fff" stroke="#22c55e" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function viewHome() {
+  const me = P(S.meId), name = me?.name || 'golfer', r = R();
+  const hr = new Date().getHours(), greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+  const hist = sortedHistory(), calc = calcIndex(hist);
+  const series = hist.map((x, i) => calcIndex(hist.slice(0, i + 1)).index).filter(v => v != null);
+  const back = Math.min(5, series.length - 1), change = series.length > 1 ? Math.round((series.at(-1) - series.at(-1 - back)) * 10) / 10 : null;
+  const chip = change == null ? '' : change < 0 ? `<span class="chip good">▼ ${Math.abs(change).toFixed(1)} last ${back} rounds</span>`
+    : change > 0 ? `<span class="chip bad">▲ ${change.toFixed(1)} last ${back} rounds</span>` : `<span class="chip">No change, last ${back} rounds</span>`;
+
+  // round in progress
+  const c = makeCtx(), done = HOLES.filter(c.done).length, started = c.ids.some(i => HOLES.some(h => gross(i, h) != null));
+  const { totals } = runAll(c), nextHole = HOLES.find(h => !c.done(h)) ?? 17;
+  const myMoney = me && c.ids.includes(me.id) ? totals[me.id] : null;
+  const myTee = me ? teeOf(me.id) : null;
+  const myStrokes = me && myTee ? courseHcp(me.index, myTee, r.pars) : null;
+  const roundCard = started ? `<section class="card live-round">
+      <div class="row"><h2 style="margin:0">Round in progress</h2>${S.sample ? '<span class="chip end">Sample</span>' : ''}</div>
+      <p class="hint" style="margin:2px 0 12px">${esc(r.courseName)} · ${c.ids.length} players · ${r.games.length} game${r.games.length === 1 ? '' : 's'}</p>
+      <div class="row" style="align-items:flex-end;gap:22px">
+        <div><div class="hole">${done === 18 ? 'Done' : 'Hole ' + (nextHole + 1)}</div><span class="hint" style="margin:0">${done === 18 ? 'All 18 in' : 'Thru ' + done}</span></div>
+        ${myMoney != null ? `<div><div class="hole ${cls(myMoney)}">${fmt(myMoney)}</div><span class="hint" style="margin:0">${esc(name)} so far</span></div>` : ''}
+      </div>
+      <div class="row" style="margin-top:14px">${done === 18 ? '<a class="btn pri" href="#results">Settle up</a>' : '<a class="btn pri" href="#play">Continue scoring</a>'}<a class="btn" href="#results">Standings</a></div>
+    </section>`
+    : `<section class="card live-round"><h2>Ready for a round?</h2>
+      <p class="hint" style="margin:0 0 12px">${esc(r.courseName)}${myTee ? ' · ' + esc(myTee.name) : ''}${myStrokes != null ? ` · you get <b style="color:var(--ink)">${myStrokes}</b> strokes` : ''}</p>
+      <div class="row"><a class="btn pri" href="#play">Start scoring</a><a class="btn" href="#setup">Change course or games</a></div></section>`;
+
+  // stats from posted scores
+  const yr = String(new Date().getFullYear()), scores = hist.map(x => x.score);
+  const last10 = scores.slice(-10), avg = last10.length ? (sum(last10) / last10.length).toFixed(1) : '–';
+  const best = scores.length ? Math.min(...scores) : '–';
+  const lowDiff = hist.length ? Math.min(...hist.map(differential)).toFixed(1) : '–';
+  const thisYear = hist.filter(x => String(x.date).startsWith(yr)).length;
+
+  // season money from finished rounds
+  const mine = (S.rounds || []).filter(x => String(x.date).startsWith(yr)).map(x => ({ x, p: x.players.find(p => p.id === S.meId) })).filter(o => o.p);
+  const season = sum(mine.map(o => o.p.money)), up = mine.filter(o => o.p.money > 0).length;
+  const used = new Set(calc.used);
+  return `<div class="home">
+    <section class="card hero wide">
+      <div>
+        <p class="hello">${greet}, ${esc(name)}</p>
+        <div class="idx">${showIdx(calc.index)}</div>
+        <div class="row" style="gap:8px;margin-top:8px"><span class="hint" style="margin:0">Handicap index</span>${chip}</div>
+        ${calc.index == null ? `<p class="hint">Post ${3 - calc.n} more round${3 - calc.n === 1 ? '' : 's'} to get your index.</p>` : ''}
+      </div>
+      <div>${series.length > 1 ? sparkline(series) : `<div class="row" style="justify-content:flex-end"><a class="btn" href="#handicap">Post a score</a>${hist.length ? '' : '<button class="ghost" data-act="sampleHist">Try sample rounds</button>'}</div>`}</div>
+    </section>
+
+    ${roundCard}
+
+    <section class="card">
+      <h2>Your stats</h2>
+      <div class="tiles">
+        <div class="tile"><b>${avg}</b><span>Scoring average${last10.length ? ', last ' + last10.length : ''}</span></div>
+        <div class="tile"><b>${best}</b><span>Best round</span></div>
+        <div class="tile"><b>${lowDiff}</b><span>Lowest differential</span></div>
+        <div class="tile"><b>${thisYear}</b><span>Rounds in ${yr}</span></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row"><h2 style="margin:0">Recent scores</h2><a class="btn ghost end" href="#handicap">All</a></div>
+      ${hist.length ? `<ul class="list">${[...hist].reverse().slice(0, 5).map(x => `<li>
+          <div><b>${esc(x.course)}</b><div class="sub">${esc(x.date)} · diff ${differential(x).toFixed(1)}${used.has(x.id) ? ' · <span class="ok">counts</span>' : ''}</div></div>
+          <div class="val">${x.score}</div></li>`).join('')}</ul>`
+        : '<p class="hint">No scores yet. Post one from My handicap, or finish a round and tap Post round.</p>'}
+    </section>
+
+    <section class="card">
+      <h2>Season money</h2>
+      ${mine.length ? `<div class="row" style="align-items:flex-end;gap:18px"><div class="idx ${cls(season)}" style="font:700 56px/1 'Barlow Condensed',sans-serif">${fmt(season)}</div>
+          <span class="hint" style="margin:0 0 6px">${mine.length} round${mine.length === 1 ? '' : 's'} in ${yr} · up in ${up}</span></div>
+        <ul class="list" style="margin-top:8px">${mine.slice(0, 3).map(o => `<li><div><b>${esc(o.x.course)}</b><div class="sub">${esc(o.x.date)} · shot ${o.p.gross}${o.x.games.length ? ' · ' + esc(o.x.games.join(', ')) : ''}</div></div>
+          <div class="val ${cls(o.p.money)}">${fmt(o.p.money)}</div></li>`).join('')}</ul>`
+        : '<p class="hint">Finish a round (Pay tab → Finish &amp; save round) and your winnings and losses add up here.</p>'}
+    </section>
+
+    ${cloud.sb && !cloud.user ? `<section class="card row wide"><div><h3>Keep everything on every device</h3><p class="hint" style="margin:2px 0 0">Sign in and your rounds, players and handicap follow you from computer to phone.</p></div><a class="btn pri end" href="#account">Sign in</a></section>` : ''}
+  </div>`;
 }
 
 function viewHandicap() {
@@ -705,12 +884,17 @@ function hookChart() {
 /* =========================================================
    8. RENDER + ROUTING – tabs live in the URL hash (#play etc.)
    ========================================================= */
-const VIEWS = { setup: viewSetup, play: viewPlay, results: viewResults, handicap: viewHandicap, account: viewAccount };
-const route = () => { const t = location.hash.slice(1); return VIEWS[t] ? t : 'play'; };
+const VIEWS = { home: viewHome, setup: viewSetup, play: viewPlay, results: viewResults, handicap: viewHandicap, account: viewAccount };
+const route = () => { const t = location.hash.slice(1); return VIEWS[t] ? t : 'home'; };
 function render() {
   if (!S) return;                     // nothing to draw until data has loaded
   const t = route();
-  document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + t));
+  document.querySelectorAll('#tabs a').forEach(a => { const on = a.getAttribute('href') === '#' + t; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+  const ab = $('#acctBtn');
+  if (ab) { const u = cloud.user; ab.classList.toggle('in', !!u);
+    ab.innerHTML = u ? esc((u.email || '?')[0].toUpperCase())
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>';
+    ab.setAttribute('aria-label', u ? 'Account: ' + u.email : 'Account: sign in'); }
   $('#view').innerHTML = VIEWS[t]();
   if (t === 'handicap') hookChart();
 }
@@ -770,7 +954,8 @@ document.addEventListener('click', e => {
     case 'forgetCourse': S.myCourses = (S.myCourses || []).filter(c => c.id !== r.courseId); r.courseId = null; break;
     case 'newRound':
       if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Tap again to clear'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Clear scores'; } }, 3000); return; }
-      r.scores = {}; r.wolf = {}; r.hole = 0; location.hash = '#play'; break;
+      archiveRound(); r.scores = {}; r.wolf = {}; r.hole = 0; location.hash = '#play'; break;
+    case 'finishRound': archiveRound(); r.scores = {}; r.wolf = {}; r.hole = 0; location.hash = '#home'; break;
     case 'go': r.hole = Math.max(0, Math.min(17, +d.h)); break;
     case 'sc': { const a = r.scores[d.p] ||= HOLES.map(() => null), cur = a[r.hole];
       let n = cur == null ? r.pars[r.hole] + (+d.d < 0 ? -1 : 0) : cur + +d.d;
@@ -804,7 +989,8 @@ document.addEventListener('submit', e => {
   S.history.push({ id: uid(), date: f.get('date'), course: String(f.get('course')).trim(), rating: +f.get('rating'), slope: +f.get('slope'), score: +f.get('score') });
   commit();
 });
-window.addEventListener('hashchange', render);
+let lastRoute = '';
+window.addEventListener('hashchange', () => { const t = route(); if (t !== lastRoute) window.scrollTo(0, 0); lastRoute = t; render(); });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'cq') { e.preventDefault(); runSearch(e.target.value); } });
 
 /* =========================================================
@@ -821,6 +1007,7 @@ function migrate(s) {
     delete r.tee; delete r.rating; delete r.slope;
     s.myCourses = []; s.v = 2;
   }
+  if (s && !Array.isArray(s.rounds)) s.rounds = [];        // round history (added with the Home page)
   return s;
 }
 function valid(s) { s = migrate(s); return s && s.v === 2 && Array.isArray(s.players) && s.round && Array.isArray(s.round.tees) && Array.isArray(s.history) ? s : null; }
@@ -976,7 +1163,13 @@ loadCourses().then(() => {
   initCloud();          // signs you back in automatically if you were signed in before
   render();
   pill(localLabel());
+  hideSplash();
 });
+// Loading screen: show it for at least ~0.9s so it doesn't flash, then fade it out
+function hideSplash() {
+  const el = $('#splash'); if (!el) return;
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, Math.max(0, 900 - performance.now()));
+}
 }
 </script>
 </body>
