@@ -303,3 +303,19 @@ begin
 end $$;
 drop trigger if exists round_member_notify on public.round_members;
 create trigger round_member_notify after insert or update on public.round_members for each row execute function public.on_round_member();
+
+
+-- 11) When the host finishes a round, everyone invited gets its summary
+create or replace function public.on_round_finished() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.status = 'finished' and old.status is distinct from 'finished' then
+    insert into public.notifications (user_id, actor, actor_name, kind, round_id, body)
+    select m.user_id, new.host, coalesce((select display_name from public.profiles where id = new.host), ''), 'round_final', new.id, new.course
+    from public.round_members m
+    where m.round_id = new.id and m.status <> 'declined' and m.user_id <> new.host;
+  end if;
+  return new;
+end $$;
+drop trigger if exists round_finished_notify on public.live_rounds;
+create trigger round_finished_notify after update on public.live_rounds for each row execute function public.on_round_finished();

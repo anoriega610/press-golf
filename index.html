@@ -89,6 +89,8 @@ sup{color:var(--green);font-size:10px}
 .tx{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .tx .amt{font:700 26px 'Barlow Condensed',sans-serif}
 .venmo{background:#008cff;color:#fff;border-color:transparent}
+.paybar{border-color:#008cff;position:sticky;top:8px;z-index:6;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.tx.mine{background:linear-gradient(90deg,rgba(34,197,94,.10),transparent);border-radius:8px;padding-inline:8px}
 details summary{cursor:pointer;color:var(--mute);font-size:14px;margin-top:8px}
 details ul{font-size:14px;padding-left:18px}
 /* Handicap */
@@ -542,8 +544,28 @@ function settle(totals) {
   return tx;
 }
 // Venmo payment links: venmo.com/<user>?txn=pay|charge&amount=&note=
+// On phones, try the Venmo app first (filled in), and fall back to the website if it doesn't open
+const isPhone = () => /iphone|ipad|ipod|android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function openVenmo(user, txn, amt, note) {
+  const web = venmoLink(user, txn, amt, note);
+  if (!isPhone()) { window.open(web, '_blank', 'noopener'); return; }
+  const app = `venmo://paycharge?txn=${txn}&recipients=${encodeURIComponent(user)}&amount=${(+amt).toFixed(2)}&note=${encodeURIComponent(note)}`;
+  let left = false; const mark = () => { left = true; };
+  document.addEventListener('visibilitychange', mark, { once: true });
+  location.href = app;
+  setTimeout(() => { document.removeEventListener('visibilitychange', mark); if (!left && document.visibilityState === 'visible') location.href = web; }, 1400);
+}
+// "Pay everyone": one payment per tap, in order
+let payQ = null;   // { items: [{ user, name, amt, note }], i }
+function payQueueCard() {
+  if (!payQ) return '';
+  if (payQ.i >= payQ.items.length) return `<section class="card row paybar"><div><b>That's everyone.</b><div class="hint" style="margin:0">Check Venmo to make sure each payment went through.</div></div><button class="end" data-act="payStop">Done</button></section>`;
+  const it = payQ.items[payQ.i];
+  return `<section class="card row paybar"><div style="flex:1 1 200px"><span class="hint" style="margin:0">Payment ${payQ.i + 1} of ${payQ.items.length}</span><div><b>Pay ${esc(it.name)} ${usd(it.amt)}</b></div></div>
+    <div class="row end"><button class="ghost" data-act="paySkip">Skip</button><button class="venmo" data-act="payNext">Open Venmo</button></div></section>`;
+}
 const venmoLink = (user, txn, amt, note) =>
-  `https://venmo.com/${encodeURIComponent(user)}?txn=${txn}&amount=${amt.toFixed(2)}&note=${encodeURIComponent(note)}`;
+  `https://venmo.com/${encodeURIComponent(user)}?txn=${txn}&amount=${(+amt).toFixed(2)}&note=${encodeURIComponent(note)}`;
 
 /* =========================================================
    7. VIEWS – turn the data into HTML for each tab
@@ -915,12 +937,13 @@ function strokesView(c) {
 function viewResults() {
   const c = makeCtx(), r = R();
   if (!c.ids.length) return `<section class="card"><h2>No round yet</h2><p>Add players on the <a href="#round">Round</a> tab.</p></section>`;
+  if (!anyScores() && S.lastSummary) return `<section class="card row"><div><h2 style="margin:0">No round in progress</h2><p class="hint" style="margin:4px 0 0">Your last round's totals and Venmo links are in its summary.</p></div><a class="btn pri end" href="#summary" data-act="showLastSummary">See last round</a></section>`;
   const { results, totals } = runAll(c), tx = settle(totals);
   const maxAbs = Math.max(1, ...Object.values(totals).map(Math.abs));
   const holesDone = HOLES.filter(c.done).length, me = P(S.meId);
   const note = `Strokes · ${r.courseName} · ${today()}`;
   const canPost = me && c.ids.includes(me.id) && HOLES.every(h => gross(me.id, h) != null);
-  return `
+  return `${payQueueCard()}
   <section class="card">
     <h2>Settle up</h2>
     <p class="hint" style="margin:0 0 6px">${holesDone === 18 ? 'Final, all 18 holes in.' : `Through ${holesDone} hole${holesDone === 1 ? '' : 's'}. Amounts are what's settled so far.`}</p>
@@ -930,11 +953,11 @@ function viewResults() {
     <div style="margin-top:12px">${tx.length ? tx.map(t => { const to = P(t.to), from = P(t.from); return `<div class="tx">
       <span><b>${esc(from.name)}</b> pays <b>${esc(to.name)}</b></span><span class="amt">${usd(t.amt)}</span>
       <span class="row end">
-        ${to.venmo ? `<a class="btn venmo" href="${venmoLink(to.venmo, 'pay', t.amt, note)}" target="_blank" rel="noopener">Pay ${esc(to.name)} in Venmo</a>` : ''}
+        ${to.venmo ? `<button class="venmo" data-act="venmo" data-u="${esc(to.venmo)}" data-t="pay" data-a="${t.amt}" data-n="${esc(note)}">Pay ${esc(to.name)} in Venmo</button>` : ''}
         ${from.venmo ? `<a class="btn" href="${venmoLink(from.venmo, 'charge', t.amt, note)}" target="_blank" rel="noopener">Request from ${esc(from.name)}</a>` : ''}
         ${!to.venmo && !from.venmo ? '<span class="hint" style="margin:0">Add Venmo usernames in Setup for one-tap pay</span>' : ''}
       </span></div>`; }).join('') : '<p>Nobody owes anything yet.</p>'}</div>
-    <div class="row" style="margin-top:12px"><button data-act="copy" id="copyBtn">Copy summary for the group chat</button></div>
+    <div class="row" style="margin-top:12px">${tx.filter(t => t.from === S.meId && P(t.to).venmo).length > 1 ? '<button class="venmo" data-act="payAll" data-src="results">Pay everyone I owe</button>' : ''}<button data-act="copy" id="copyBtn">Copy summary for the group chat</button></div>
   </section>
 
   ${results.map(x => { const G = GAMES[x.g.type]; return `<section class="card">
@@ -954,6 +977,66 @@ function viewResults() {
   ${holesDone === 18 && !S.sample ? `<section class="card row"><div><h3>Finish round</h3>
     <p class="hint" style="margin:2px 0 0">Saves the results to your round history and season money, then clears the card for next time.</p></div>
     <button class="end" data-act="finishRound">Finish &amp; save round</button></section>` : ''}`;
+}
+
+/* ---------- Round summary: who owes whom, with Venmo buttons ---------- */
+const summary = { kind: null, id: null, data: null, err: '' };   // kind 'local' = your last round, 'live' = a friend's
+function summarize(state) {
+  return withRound(state, () => {
+    const c = makeCtx(), { results, totals } = runAll(c), tx = settle(totals);
+    const players = c.ids.map(i => ({ id: i, name: c.name(i), venmo: P(i)?.venmo || '', friendId: P(i)?.friendId || null,
+      gross: sum(HOLES.map(h => gross(i, h))), net: Math.round((totals[i] || 0) * 100) / 100 }));
+    const byId = Object.fromEntries(players.map(p => [p.id, p]));
+    return { course: R().courseName, games: results.filter(x => !x.bad).map(x => GAMES[x.g.type].name), players,
+      tx: tx.map(t => ({ from: byId[t.from], to: byId[t.to], amt: t.amt })), meId: S.meId };
+  });
+}
+async function openSummary(id) {
+  summary.kind = 'live'; summary.id = id; summary.data = null; summary.err = ''; location.hash = '#summary';
+  const { data, error } = await cloud.sb.from('live_rounds').select('*').eq('id', id).maybeSingle();
+  if (error || !data?.state?.round) summary.err = error?.message || 'That round is no longer available.';
+  else summary.data = { date: (data.updated_at || '').slice(0, 10), state: data.state };
+  render();
+}
+function summaryText(sm, date) {
+  const d = new Date((date || today()) + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const note = `Strokes · ${sm.course} · ${date || today()}`;
+  const lines = [`⛳ Strokes · ${sm.course} · ${d}`, '', ...[...sm.players].sort((a, b) => b.net - a.net).map(p => `${p.name}: ${p.net > 0.004 ? 'is owed ' + usd(p.net) : p.net < -0.004 ? 'owes ' + usd(-p.net) : 'even'} (shot ${p.gross})`)];
+  if (sm.tx.length) { lines.push('', 'Settle up:'); sm.tx.forEach(t => lines.push(`${t.from.name} pays ${t.to.name} ${usd(t.amt)}${t.to.venmo ? ': ' + venmoLink(t.to.venmo, 'pay', t.amt, note) : ''}`)); }
+  return lines.join('\n');
+}
+function viewSummary() {
+  let sm, date, mine;
+  if (summary.kind === 'live') {
+    if (summary.err) return `<section class="card"><h2>Round unavailable</h2><p class="hint">${esc(summary.err)}</p><a class="btn" href="#social">Back</a></section>`;
+    if (!summary.data) return `<section class="card"><h2>Loading summary…</h2></section>`;
+    sm = summarize(summary.data.state); date = summary.data.date; mine = sm.players.find(p => p.friendId === cloud.user?.id)?.id;
+  } else {
+    if (!S.lastSummary) return `<section class="card"><h2>No finished round yet</h2><p class="hint">Finish a round and its summary shows up here.</p><a class="btn" href="#round">Go to Round</a></section>`;
+    sm = summarize(S.lastSummary.state); date = S.lastSummary.date; mine = S.lastSummary.state.round && S.meId;
+  }
+  const note = `Strokes · ${sm.course} · ${date}`, d = new Date(date + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  const iOwe = sm.tx.filter(t => t.from.id === mine && t.to.venmo);
+  const friendsSent = summary.kind !== 'live' && cloud.user && (S.lastSummary?.state.players || []).some(p => p.friendId);
+  return `${payQueueCard()}
+  <section class="card">
+    <h2>Round summary</h2>
+    <p class="hint" style="margin:0 0 10px">${esc(sm.course)} · ${esc(d)}${sm.games.length ? ' · ' + esc(sm.games.join(', ')) : ''}</p>
+    <ul class="list">${[...sm.players].sort((a, b) => b.net - a.net).map(p => `<li>
+      <div><b>${esc(p.name)}</b>${p.id === mine ? ' <span class="chip good">You</span>' : ''}<div class="sub">Shot ${esc(p.gross)}</div></div>
+      <div style="text-align:right"><div class="val ${cls(p.net)}">${fmt(p.net)}</div><div class="sub">${p.net > 0.004 ? 'is owed' : p.net < -0.004 ? 'owes' : 'even'}</div></div></li>`).join('')}</ul>
+  </section>
+  <section class="card">
+    <div class="rhead"><h2 style="margin:0">Settle up</h2>${iOwe.length > 1 ? `<button class="venmo" data-act="payAll" data-src="summary">Pay everyone I owe (${iOwe.length})</button>` : ''}</div>
+    ${sm.tx.length ? sm.tx.map(t => `<div class="tx ${t.from.id === mine || t.to.id === mine ? 'mine' : ''}">
+      <span><b>${esc(t.from.name)}</b> pays <b>${esc(t.to.name)}</b></span><span class="amt">${usd(t.amt)}</span>
+      <span class="row end">${t.to.venmo ? `<button class="venmo" data-act="venmo" data-u="${esc(t.to.venmo)}" data-t="pay" data-a="${t.amt}" data-n="${esc(note)}">Pay ${esc(t.to.name)} in Venmo</button>` : '<span class="hint" style="margin:0">No Venmo username for ' + esc(t.to.name) + '</span>'}</span></div>`).join('') : '<p>Everyone came out even.</p>'}
+  </section>
+  <section class="card row">
+    <div style="flex:1 1 220px"><h3>Send to the group</h3><p class="hint" style="margin:2px 0 0">${friendsSent ? 'Friends in this round with Strokes already got this summary. ' : ''}Text everyone the totals and a Venmo link for each payment.</p></div>
+    <button class="pri end" data-act="shareSummary" id="shareBtn">Text to group</button>
+  </section>
+  ${summary.kind === 'live' ? '<a class="btn ghost" href="#social">Back to Social</a>' : '<a class="btn ghost" href="#home">Done</a>'}`;
 }
 
 /* ---------- Round history: a short summary of each finished round ---------- */
@@ -1129,7 +1212,7 @@ function hookChart() {
 /* =========================================================
    8. RENDER + ROUTING – tabs live in the URL hash (#play etc.)
    ========================================================= */
-const VIEWS = { home: viewHome, round: viewRound, social: viewSocialTab, results: viewResults, handicap: viewHandicap, account: viewAccount, live: viewLive };
+const VIEWS = { home: viewHome, round: viewRound, social: viewSocialTab, results: viewResults, handicap: viewHandicap, account: viewAccount, live: viewLive, summary: viewSummary };
 const ALIASES = { setup: 'round', play: 'round' };   // old links still work
 const route = () => { const h = location.hash.slice(1), t = ALIASES[h] || h; return VIEWS[t] ? t : 'home'; };
 function render() {
@@ -1198,6 +1281,30 @@ document.addEventListener('click', e => {
   if (d.act === 'declineRound') return feedAction('decline', d.id);
   if (d.act === 'watchLive') return openLive(d.id);
   if (d.act === 'liveMode') { live.mode = d.m; return render(); }
+  if (d.act === 'venmo') return openVenmo(d.u, d.t, d.a, d.n);
+  if (d.act === 'openSummary') return openSummary(d.id);
+  if (d.act === 'showLastSummary') { summary.kind = 'local'; return; }
+  if (d.act === 'payAll') {
+    let items = [];
+    if (d.src === 'summary' && route() === 'summary') {
+      const sm = summary.kind === 'live' ? summarize(summary.data.state) : summarize(S.lastSummary.state);
+      const mine = summary.kind === 'live' ? sm.players.find(p => p.friendId === cloud.user?.id)?.id : S.meId, date = summary.kind === 'live' ? summary.data.date : S.lastSummary.date;
+      items = sm.tx.filter(t => t.from.id === mine && t.to.venmo).map(t => ({ user: t.to.venmo, name: t.to.name, amt: t.amt, note: `Strokes · ${sm.course} · ${date}` }));
+    } else {
+      const c = makeCtx(), tx = settle(runAll(c).totals);
+      items = tx.filter(t => t.from === S.meId && P(t.to).venmo).map(t => ({ user: P(t.to).venmo, name: P(t.to).name, amt: t.amt, note: `Strokes · ${R().courseName} · ${today()}` }));
+    }
+    payQ = { items, i: 0 }; window.scrollTo(0, 0); return render();
+  }
+  if (d.act === 'payNext' && payQ) { const it = payQ.items[payQ.i]; payQ.i++; render(); return openVenmo(it.user, 'pay', it.amt, it.note); }
+  if (d.act === 'paySkip' && payQ) { payQ.i++; return render(); }
+  if (d.act === 'payStop') { payQ = null; return render(); }
+  if (d.act === 'shareSummary') {
+    const sm = summary.kind === 'live' ? summarize(summary.data.state) : summarize(S.lastSummary.state);
+    const text = summaryText(sm, summary.kind === 'live' ? summary.data.date : S.lastSummary.date);
+    if (navigator.share) { navigator.share({ title: 'Strokes round summary', text }).catch(() => {}); return; }
+    navigator.clipboard?.writeText(text).then(() => b.textContent = 'Copied. Paste it in your group chat', () => b.textContent = "Couldn't copy here");
+    return; }
   if (d.act === 'frToRound') { addFriendToGame(d.id); inviteFriends([d.id]); if (isStarted()) editing = true; commit(); location.hash = '#round'; return; }
   if (d.act === 'frAccept') return socialAction('accept', d.fid);
   if (d.act === 'frRemove') return socialAction('remove', d.fid);
@@ -1233,7 +1340,8 @@ document.addEventListener('click', e => {
     case 'newRound':
       if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Tap again to clear'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Clear scores'; } }, 3000); return; }
       archiveRound(); r.scores = {}; r.wolf = {}; r.hole = 0; r.started = false; location.hash = '#round'; break;
-    case 'finishRound': closeLive('finished'); archiveRound(); r.scores = {}; r.wolf = {}; r.hole = 0; r.started = false; editing = false; location.hash = '#home'; break;
+    case 'finishRound': S.lastSummary = { date: today(), state: JSON.parse(JSON.stringify({ players: S.players.filter(p => r.playing.includes(p.id)), round: r })) }; summary.kind = 'local'; payQ = null;
+      closeLive('finished'); archiveRound(); r.scores = {}; r.wolf = {}; r.hole = 0; r.started = false; editing = false; location.hash = '#summary'; break;
     case 'startRound': r.started = true; editing = false; roundMode = 'enter'; if (!anyScores()) r.hole = 0; window.scrollTo(0, 0); inviteFriends(friendIdsInRound()); break;
     case 'editSetup': editing = true; window.scrollTo(0, 0); render(); return;
     case 'backToScoring': editing = false; window.scrollTo(0, 0); render(); return;
@@ -1733,6 +1841,7 @@ function noteLine(n) {
     case 'comment': return { text: `<b>${who}</b> commented: “${esc(n.body)}”` };
     case 'reaction': return { text: `<b>${who}</b> reacted ${(REACTS.find(r => r[0] === n.body) || [, ''])[1]} to your round` };
     case 'joined': return { text: `<b>${who}</b> joined your round at ${esc(n.body)}` };
+    case 'round_final': return { text: `<b>${who}</b> finished the round at ${esc(n.body)}. See who owes what.`, act: `<button class="pri" data-act="openSummary" data-id="${esc(n.round_id)}">See summary</button>` };
     case 'invite': return { text: `<b>${who}</b> invited you to play at ${esc(n.body)}`,
       act: !lr || lr.status !== 'live' ? '<span class="hint" style="margin:0">Round over</span>' : '' };   // live invites have their buttons under Live rounds
     default: return { text: esc(n.body) };
