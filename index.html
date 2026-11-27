@@ -1773,7 +1773,9 @@ function toE164(raw) {
 const prettyPhone = p => { const d = String(p || '').replace(/\D/g, ''); return d.length === 11 && d[0] === '1' ? `(${d.slice(1, 4)}) ${d.slice(4, 7)}-${d.slice(7)}` : p ? '+' + d : ''; };
 async function phoneAction(kind) {
   const ask = msg => { cloud.msg = msg; cloud.busy = false; render(); };
-  const friendly = e => /provider|sms|unsupported|disabled/i.test(e?.message || '') ? "Phone sign-in isn't switched on for Strokes yet. Use email for now." : (e?.message || 'Something went wrong. Try again.');
+  const friendly = e => { const m = e?.message || '';
+    if (/^unsupported phone provider$|phone (provider|signups?) (is |are )?disabled/i.test(m)) return "Phone sign-in isn't switched on for Strokes yet. Use email for now.";
+    return 'Couldn\'t send the code. ' + (m || 'Something went wrong. Try again.'); };
   if (kind === 'send') {
     const ph = toE164($('#acPhone')?.value || cloud.phone);
     cloud.phone = $('#acPhone')?.value || cloud.phone;
