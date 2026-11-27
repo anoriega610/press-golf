@@ -118,7 +118,7 @@ details ul{font-size:14px;padding-left:18px}
 @keyframes splashSafety{to{opacity:0;visibility:hidden}}
 @media(prefers-reduced-motion:reduce){#splash *{animation:none!important}}
 /* Round tab */
-.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px;margin-top:14px}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px;margin-top:14px}
 .seg button{border:0;background:transparent;min-height:42px;border-radius:9px;font-size:14px;color:var(--mute)}
 .seg button.on{background:var(--green);color:var(--on-green)}
 .startbar{position:sticky;bottom:16px;z-index:5;display:flex;flex-wrap:wrap;gap:12px;align-items:center;border-color:var(--green);box-shadow:0 10px 30px rgba(0,0,0,.6)}
@@ -129,6 +129,11 @@ details ul{font-size:14px;padding-left:18px}
 .teams{display:grid;gap:8px}.trow{display:flex;align-items:center;justify-content:space-between;gap:12px}.trow b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .seg2{grid-template-columns:repeat(2,minmax(0,1fr));margin:0;min-width:190px}
 .rhead{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}.rhead>div{min-width:0}.rhead button{flex:none;min-height:40px;padding:0 12px}
+.hs{display:block;font:500 11px Inter,sans-serif;color:var(--mute);white-space:nowrap}
+.stand{margin-bottom:6px}.stand td{font-size:15px}.stand td.num{font:700 20px 'Barlow Condensed',sans-serif}.stand tr.lead td:first-child{font-weight:700}.stand tr.lead td:first-child::before{content:'● ';color:var(--green)}
+.hbh{margin-top:6px}.hbh>summary{margin:8px 0 4px}
+.hchip{display:inline-grid;place-items:center;min-width:32px;height:30px;padding:0 6px;margin:2px 4px 2px 0;border-radius:8px;background:var(--tint);color:var(--pos);font:700 16px 'Barlow Condensed',sans-serif}
+.hchip.two{background:var(--green);color:var(--on-green)}.hchip.give{background:#3a1f1c;color:var(--red)}
 .win{display:inline-block;background:var(--tint);color:var(--pos);border-radius:6px;padding:1px 7px;font-weight:700}
 /* Home */
 .home{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -164,6 +169,8 @@ details ul{font-size:14px;padding-left:18px}
   .tabs svg{width:24px;height:24px}
   main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
   .startbar{bottom:calc(84px + env(safe-area-inset-bottom))}
+  .seg button{font-size:13px}
+  .strokes.stack td{padding-inline-start:7em}.strokes.stack td::before{width:6.5em;margin-inline-start:-7em}
   .gtab th,.gtab td{padding:6px 4px}.gtab td{font-size:15px}.gtab th{font-size:12px}
   .rhead h2{font-size:24px}
   .startbar .pri{width:100%}
@@ -577,9 +584,9 @@ function viewSetup() {
     <div class="scroll" style="margin-top:14px"><table class="holes">
       <tr><th>Hole</th>${HOLES.map(h => `<th>${h+1}</th>`).join('')}<th>Tot</th></tr>
       ${dt.holes ? `<tr><th>${esc(dt.name)}</th>${dt.holes.map(y => `<td class="hint" style="margin:0">${y}</td>`).join('')}<td class="num">${sum(dt.holes)}</td></tr>` : ''}
-      ${holeRow('Par', 'pars', 3, 6)}${holeRow('Stroke index', 'si', 1, 18)}
+      ${holeRow('Par', 'pars', 3, 6)}${holeRow('SI', 'si', 1, 18)}
     </table></div>
-    ${siOk ? '' : '<p class="warn">Stroke index should use each number from 1 to 18 exactly once. 1 is the hardest hole.</p>'}
+    ${siOk ? '' : '<p class="warn">SI (stroke index) should use each number from 1 to 18 exactly once. 1 is the hardest hole.</p>'}
     <div class="row" style="margin-top:12px">
       <button data-act="saveCourse">${isMine ? 'Update in My courses' : 'Save to My courses'}</button>
       ${isMine ? '<button class="ghost" data-act="forgetCourse">Remove from My courses</button>' : ''}
@@ -677,7 +684,7 @@ function playParts() {
     ${S.sample ? '<p class="hint" style="margin:0 0 10px">Sample round in progress. Scroll down and tap Discard round to start your own.</p>' : ''}
     <div class="holehead">
       <button class="step" data-act="go" data-h="${h - 1}" ${h === 0 ? 'disabled' : ''} aria-label="Previous hole">‹</button>
-      <div><span class="hn">Hole ${h + 1}</span><span class="hm">Par ${par}${r.tees[r.teeIdx]?.holes ? ` · ${r.tees[r.teeIdx].holes[h]} yds` : ''} · Stroke index ${si} · ${esc(r.courseName)}</span></div>
+      <div><span class="hn">Hole ${h + 1}</span><span class="hm">Par ${par}${r.tees[r.teeIdx]?.holes ? ` · ${r.tees[r.teeIdx].holes[h]} yds` : ''} · SI ${si}</span></div>
       <button class="step" data-act="go" data-h="${h + 1}" ${h === 17 ? 'disabled' : ''} aria-label="Next hole">›</button>
     </div>
     <div class="dots">${HOLES.map(x => `<button data-act="go" data-h="${x}" class="${x === h ? 'cur' : c.done(x) ? 'done' : ''}" aria-label="Hole ${x + 1}">${x + 1}</button>`).join('')}</div>
@@ -724,8 +731,8 @@ function viewRound() {
   if (!isStarted() || editing) return (editing ? `<section class="card row"><div><h3>Editing the round in progress</h3><p class="hint" style="margin:2px 0 0">Changes apply to the live round. Scores are kept.</p></div></section>` : '') + viewSetup();
   if (!c.ids.length) { editing = true; return viewSetup(); }
   const parts = playParts(), done = HOLES.filter(c.done).length, dt = r.tees[r.teeIdx] || r.tees[0];
-  const seg = [['enter', 'Enter scores'], ['card', 'Scorecard'], ['games', 'Games']];
-  const body = roundMode === 'card' ? parts.card : roundMode === 'games' ? gameSheets(c) : parts.entry + parts.live;
+  const seg = [['enter', 'Scores'], ['card', 'Card'], ['games', 'Games'], ['strokes', 'Strokes']];
+  const body = roundMode === 'card' ? parts.card : roundMode === 'games' ? gameSheets(c) : roundMode === 'strokes' ? strokesView(c) : parts.entry + parts.live;
   return `
   <section class="card">
     <div class="rhead"><div><h2 style="margin:0">${esc(r.courseName)}</h2>
@@ -752,56 +759,62 @@ function sheetTable(cols, rows, foot) {
     ${foot ? `<tfoot><tr>${foot.map(x => `<td>${x}</td>`).join('')}</tr></tfoot>` : ''}</table></div>`;
 }
 const toParTxt = d => d === 0 ? 'E' : d > 0 ? '+' + d : String(d);
+// Each hole label shows par and SI underneath
+const holeCell = (c, h) => `<b>${h + 1}</b><span class="hs">P${c.r.pars[h]} · SI ${c.r.si[h]}</span>`;
+// Outright best on a hole, or null for a tie
+const soleBest = (ids, vals, high) => { const b = high ? Math.max(...vals) : Math.min(...vals), w = ids.filter((i, k) => vals[k] === b); return w.length === 1 ? w[0] : null; };
 const SHEETS = {
   skins(c, g) {
     let carry = 0; const won = zero(c.ids), rows = [];
     for (const h of HOLES) {
       if (!c.done(h)) continue;
-      const sc = c.ids.map(i => g.opts.net ? c.net(i, h) : c.gross(i, h)), lo = Math.min(...sc), w = c.ids.filter((i, k) => sc[k] === lo), val = 1 + carry;
+      const sc = c.ids.map(i => g.opts.net ? c.net(i, h) : c.gross(i, h)), w = soleBest(c.ids, sc), val = 1 + carry;
       let res;
-      if (w.length === 1) { won[w[0]] += val; carry = 0; res = `<b class="pos">${short(c.name(w[0]))} +${val}</b>`; }
-      else if (g.opts.carry) { carry = val; res = `Carry ${val}`; } else res = 'Tie';
-      rows.push([h + 1, c.r.pars[h], ...c.ids.map((i, k) => `<span class="${w.length === 1 && w[0] === i ? 'win' : ''}">${sc[k]}</span>`), res]);
+      if (w) { won[w] += val; carry = 0; res = `<b class="pos">${short(c.name(w))}</b> +${val}`; }
+      else if (g.opts.carry) { carry = val; res = `<span class="hint" style="margin:0">Carry ${val}</span>`; } else res = 'Tie';
+      rows.push([holeCell(c, h), ...c.ids.map((i, k) => `<span class="${w === i ? 'win' : ''}">${sc[k]}</span>`), res]);
     }
-    return { note: g.opts.net ? 'Net scores. The lowest score on a hole wins it outright.' : 'Gross scores. The lowest score on a hole wins it outright.',
-      html: sheetTable(['Hole', 'Par', ...c.ids.map(i => short(c.name(i))), 'Result'], rows, ['Skins', '', ...c.ids.map(i => `<b>${won[i]}</b>`), carry ? `${carry} riding` : '']) };
+    return { note: `${g.opts.net ? 'Net' : 'Gross'} scores. Lowest score on a hole wins the skin outright; ties ${g.opts.carry ? 'carry to the next hole' : 'win nothing'}.`,
+      html: sheetTable(['Hole', ...c.ids.map(i => short(c.name(i))), 'Won by'], rows, ['Skins', ...c.ids.map(i => `<b>${won[i]}</b>`), carry ? `${carry} riding` : '']) };
   },
   stableford(c, g) {
     const pts = zero(c.ids), rows = [];
     for (const h of HOLES) {
       if (!c.done(h)) continue;
-      rows.push([h + 1, c.r.pars[h], ...c.ids.map(i => { const s = g.opts.net ? c.net(i, h) : c.gross(i, h), p = Math.max(0, 2 + c.r.pars[h] - s); pts[i] += p;
-        return `<b class="${p >= 3 ? 'win' : ''}">${p}</b><span class="hint" style="margin:0"> (${s})</span>`; })]);
+      const sc = c.ids.map(i => g.opts.net ? c.net(i, h) : c.gross(i, h)), pp = sc.map(s => Math.max(0, 2 + c.r.pars[h] - s)), w = soleBest(c.ids, pp, true);
+      c.ids.forEach((i, k) => pts[i] += pp[k]);
+      rows.push([holeCell(c, h), ...c.ids.map((i, k) => `<b class="${w === i ? 'win' : ''}">${pp[k]}</b><span class="hint" style="margin:0"> (${sc[k]})</span>`), w ? `<b class="pos">${short(c.name(w))}</b>` : 'Tie']);
     }
     return { note: `Points per hole (${g.opts.net ? 'net' : 'gross'} score in brackets): bogey 1, par 2, birdie 3, eagle 4.`,
-      html: sheetTable(['Hole', 'Par', ...c.ids.map(i => short(c.name(i)))], rows, ['Total', '', ...c.ids.map(i => `<b>${pts[i]}</b>`)]) };
+      html: sheetTable(['Hole', ...c.ids.map(i => short(c.name(i))), 'Won by'], rows, ['Total', ...c.ids.map(i => `<b>${pts[i]}</b>`), '']) };
   },
   medal(c, g) {
     const tot = zero(c.ids), par = zero(c.ids), rows = [];
     for (const h of HOLES) {
       if (!c.done(h)) continue;
-      rows.push([h + 1, c.r.pars[h], ...c.ids.map(i => { const s = g.opts.net ? c.net(i, h) : c.gross(i, h); tot[i] += s; par[i] += c.r.pars[h];
-        return `${s}<span class="hint" style="margin:0"> ${toParTxt(tot[i] - par[i])}</span>`; })]);
+      const sc = c.ids.map(i => g.opts.net ? c.net(i, h) : c.gross(i, h)), w = soleBest(c.ids, sc);
+      c.ids.forEach((i, k) => { tot[i] += sc[k]; par[i] += c.r.pars[h]; });
+      rows.push([holeCell(c, h), ...c.ids.map((i, k) => `<span class="${w === i ? 'win' : ''}">${sc[k]}</span><span class="hint" style="margin:0"> ${toParTxt(tot[i] - par[i])}</span>`), w ? `<b class="pos">${short(c.name(w))}</b>` : 'Tie']);
     }
-    return { note: `${g.opts.net ? 'Net' : 'Gross'} score on each hole, with the running total to par.`,
-      html: sheetTable(['Hole', 'Par', ...c.ids.map(i => short(c.name(i)))], rows, ['Total', '', ...c.ids.map(i => rows.length ? `<b>${tot[i]}</b> ${toParTxt(tot[i] - par[i])}` : '')]) };
+    return { note: `${g.opts.net ? 'Net' : 'Gross'} score on each hole with the running total to par. The pot goes to the lowest 18-hole total.`,
+      html: sheetTable(['Hole', ...c.ids.map(i => short(c.name(i))), 'Low'], rows, ['Total', ...c.ids.map(i => rows.length ? `<b>${tot[i]}</b> ${toParTxt(tot[i] - par[i])}` : ''), '']) };
   },
   nassau(c, g) {
     const out = [];
     for (let a = 0; a < c.ids.length; a++) for (let b = a + 1; b < c.ids.length; b++) {
       const A = c.ids[a], B = c.ids[b], d = g.opts.net ? c.ph[A] - c.ph[B] : 0, rows = [];
       let seg = 0, all = 0;
-      const st = (n) => n === 0 ? 'AS' : `${short(c.name(n > 0 ? A : B))} ${Math.abs(n)} up`;
+      const st = n => n === 0 ? 'AS' : `${short(c.name(n > 0 ? A : B))} ${Math.abs(n)} up`;
       for (const h of HOLES) {
         if (h === 9) seg = 0;
         if (!c.done(h)) continue;
         let x = c.gross(A, h), y = c.gross(B, h);
         if (d > 0) x -= strokesOn(d, c.r.si[h]); if (d < 0) y -= strokesOn(-d, c.r.si[h]);
         const r = x < y ? 1 : x > y ? -1 : 0; seg += r; all += r;
-        rows.push([h + 1, `<span class="${r > 0 ? 'win' : ''}">${x}</span>`, `<span class="${r < 0 ? 'win' : ''}">${y}</span>`, r ? short(c.name(r > 0 ? A : B)) : 'Halved', st(seg), st(all)]);
+        rows.push([holeCell(c, h), `<span class="${r > 0 ? 'win' : ''}">${x}</span>`, `<span class="${r < 0 ? 'win' : ''}">${y}</span>`, r ? `<b class="pos">${short(c.name(r > 0 ? A : B))}</b>` : 'Halved', st(seg), st(all)]);
       }
       out.push(`<details ${out.length ? '' : 'open'}><summary><b style="color:var(--ink)">${short(c.name(A))} v ${short(c.name(B))}</b>${d ? ` · ${short(c.name(d > 0 ? A : B))} gets ${Math.abs(d)}` : ''}</summary>
-        ${sheetTable(['Hole', short(c.name(A)), short(c.name(B)), 'Hole to', 'Front / back', 'Overall'], rows)}</details>`);
+        ${sheetTable(['Hole', short(c.name(A)), short(c.name(B)), 'Won by', 'Front / back', 'Overall'], rows)}</details>`);
     }
     return { note: `${g.opts.net ? 'Net' : 'Gross'} scores for each match. The front 9 count resets at hole 10; overall runs all 18.`, html: out.join('') };
   },
@@ -811,33 +824,33 @@ const SHEETS = {
     for (const h of HOLES) {
       if (!c.done(h)) continue;
       const a = Math.min(...A.map(i => c.net(i, h))), b = Math.min(...B.map(i => c.net(i, h))), r = a < b ? 1 : a > b ? -1 : 0;
-      if (closed) { rows.push([h + 1, a, b, '–', `<span class="hint" style="margin:0">Match over</span>`]); continue; }
+      if (closed) { rows.push([holeCell(c, h), a, b, '–', `<span class="hint" style="margin:0">Match over</span>`]); continue; }
       up += r; played++;
       if (Math.abs(up) > 18 - played) closed = `Team ${up > 0 ? 1 : 2} wins ${Math.abs(up)} & ${18 - played}`;
-      rows.push([h + 1, `<span class="${r > 0 ? 'win' : ''}">${a}</span>`, `<span class="${r < 0 ? 'win' : ''}">${b}</span>`, r ? (r > 0 ? 'Team 1' : 'Team 2') : 'Halved', closed ? `<b class="pos">${closed}</b>` : up ? `Team ${up > 0 ? 1 : 2} ${Math.abs(up)} up` : 'AS']);
+      rows.push([holeCell(c, h), `<span class="${r > 0 ? 'win' : ''}">${a}</span>`, `<span class="${r < 0 ? 'win' : ''}">${b}</span>`, r ? `<b class="pos">Team ${r > 0 ? 1 : 2}</b>` : 'Halved', closed ? `<b class="pos">${closed}</b>` : up ? `Team ${up > 0 ? 1 : 2} ${Math.abs(up)} up` : 'AS']);
     }
     return { note: `Team 1: ${tn(A)}. Team 2: ${tn(B)}. Better net score on each team counts.`,
-      html: sheetTable(['Hole', 'Team 1', 'Team 2', 'Hole to', 'Match'], rows) };
+      html: sheetTable(['Hole', 'Team 1', 'Team 2', 'Won by', 'Match'], rows) };
   },
   wolf(c, g) {
     const tot = zero(c.ids), rows = [];
     for (const h of HOLES) {
       if (!c.done(h)) continue;
       const wolf = c.ids[h % 4], pick = c.r.wolf[h], each = zero(c.ids);
-      let res = 'Not picked';
+      let res = '<span class="hint" style="margin:0">Not picked</span>';
       if (pick) {
         const lone = pick === 'lone', W = lone ? [wolf] : [wolf, pick], O = c.ids.filter(i => !W.includes(i));
         const bw = Math.min(...W.map(i => c.net(i, h))), bo = Math.min(...O.map(i => c.net(i, h)));
         if (bw === bo) res = 'Push';
         else { const win = bw < bo ? W : O, lose = bw < bo ? O : W, per = lone ? 2 * g.stake : g.stake;
           win.forEach(i => each[i] += per * lose.length); lose.forEach(i => each[i] -= per * win.length);
-          res = `${win.map(i => short(c.name(i))).join(' & ')} win`; }
+          res = `<b class="pos">${win.map(i => short(c.name(i))).join(' & ')}</b>`; }
       }
       c.ids.forEach(i => tot[i] += each[i]);
-      rows.push([h + 1, short(c.name(wolf)), !pick ? '–' : pick === 'lone' ? '<b>Lone</b>' : short(c.name(pick)), res, ...c.ids.map(i => each[i] ? `<span class="${cls(each[i])}">${fmt(each[i])}</span>` : '')]);
+      rows.push([holeCell(c, h), short(c.name(wolf)), !pick ? '–' : pick === 'lone' ? '<b>Lone</b>' : short(c.name(pick)), res, ...c.ids.map(i => each[i] ? `<span class="${cls(each[i])}">${fmt(each[i])}</span>` : '')]);
     }
     return { note: 'Who was the Wolf, who they picked, who won, and what each hole was worth.',
-      html: sheetTable(['Hole', 'Wolf', 'Picked', 'Result', ...c.ids.map(i => short(c.name(i)))], rows, ['', '', '', 'Total', ...c.ids.map(i => `<b class="${cls(tot[i])}">${fmt(tot[i])}</b>`)]) };
+      html: sheetTable(['Hole', 'Wolf', 'Picked', 'Won by', ...c.ids.map(i => short(c.name(i)))], rows, ['', '', '', 'Total', ...c.ids.map(i => `<b class="${cls(tot[i])}">${fmt(tot[i])}</b>`)]) };
   },
 };
 function gameSheets(c) {
@@ -846,13 +859,45 @@ function gameSheets(c) {
   return games.map(g => {
     const G = GAMES[g.type];
     if (!fits(g, c)) return `<section class="card"><h2>${G.name}</h2><p class="warn">Needs ${G.min === G.max ? G.min : G.min + ' to ' + G.max} players.</p></section>`;
-    const res = G.run(c, g), sh = SHEETS[g.type](c, g);
+    const res = G.run(c, g), sh = SHEETS[g.type](c, g), team = g.type === 'bestball';
+    // 1) the game score first
+    const stand = `<table class="stand"><thead><tr><th>${team ? 'Team' : 'Player'}</th><th class="num">${G.col}</th>${team ? '' : '<th class="num">Money</th>'}</tr></thead><tbody>
+      ${res.rows.map((rw, k) => `<tr class="${k === 0 && (team ? rw.disp : true) ? 'lead' : ''}"><td>${esc(rw.label || c.name(rw.id))}</td><td class="num">${esc(rw.disp) || '–'}</td>${team ? '' : `<td class="num ${cls(res.money[rw.id])}">${fmt(res.money[rw.id])}</td>`}</tr>`).join('')}
+    </tbody></table>`;
+    // 2) then hole by hole
     return `<section class="card">
       <div class="row"><h2 style="margin:0">${G.name}</h2><span class="hint end" style="margin:0">${usd(g.stake)} · ${G.unit}</span></div>
-      <p style="margin:6px 0 2px"><b>${esc(res.line)}</b></p><p class="hint" style="margin:0 0 10px">${sh.note}</p>
-      ${sh.html}
+      <p style="margin:6px 0 10px"><b>${esc(res.line)}</b></p>
+      ${stand}
+      <details class="hbh" open><summary><b style="color:var(--ink)">Hole by hole</b></summary>
+        <p class="hint" style="margin:4px 0 8px">${sh.note}</p>${sh.html}</details>
     </section>`;
   }).join('');
+}
+
+/* ---------- Strokes: who gets strokes on which holes ---------- */
+function strokesView(c) {
+  const r = R(), low = c.ids.length ? c.ids.reduce((a, b) => c.ph[a] <= c.ph[b] ? a : b) : null;
+  const chips = gets => { const hs = HOLES.map(h => ({ h, n: strokesOn(gets, r.si[h]) })).filter(x => x.n !== 0);
+    return hs.length ? hs.map(x => `<span class="hchip ${x.n > 1 ? 'two' : ''} ${x.n < 0 ? 'give' : ''}" title="SI ${r.si[x.h]}">${x.h + 1}${x.n > 1 ? '×2' : ''}</span>`).join('') : '<span class="hint" style="margin:0">None</span>'; };
+  const nassau = r.games.find(g => g.type === 'nassau' && g.opts.net && fits(g, c));
+  const pairs = [];
+  if (nassau) for (let a = 0; a < c.ids.length; a++) for (let b = a + 1; b < c.ids.length; b++) {
+    const A = c.ids[a], B = c.ids[b], d = c.ph[A] - c.ph[B];
+    if (!d) { pairs.push(`<li><div><b>${esc(c.name(A))} v ${esc(c.name(B))}</b><div class="sub">Even, no strokes</div></div></li>`); continue; }
+    const hi = d > 0 ? A : B, lo = d > 0 ? B : A;
+    pairs.push(`<li><div><b>${esc(c.name(hi))} gets ${Math.abs(d)} from ${esc(c.name(lo))}</b><div style="margin-top:4px">${chips(Math.abs(d))}</div></div></li>`);
+  }
+  return `<section class="card">
+    <h2>Strokes</h2>
+    <p class="hint" style="margin:0 0 10px">${r.offLow && low ? `Playing off the low man: ${esc(c.name(low))} plays at scratch and everyone else gets the difference.` : 'Everyone plays their full course handicap.'}${r.allowance < 100 ? ` ${r.allowance}% allowance.` : ''} Numbers are hole numbers; ×2 means two strokes on that hole.</p>
+    <ul class="list">${c.ids.map(i => `<li>
+      <div><b>${esc(c.name(i))}</b> <span class="sub">${esc(teeOf(i).name)} · course hcp ${courseHcp(P(i).index, teeOf(i), r.pars)}</span>
+        <div style="margin-top:6px">${chips(c.hcp[i])}</div></div>
+      <div style="text-align:right"><div class="val">${c.hcp[i] < 0 ? '+' + Math.abs(c.hcp[i]) : c.hcp[i]}</div><div class="sub">${c.hcp[i] < 0 ? 'gives' : 'strokes'}</div></div></li>`).join('')}</ul>
+    <p class="hint">Total strokes given this round: <b style="color:var(--ink)">${sum(c.ids.map(i => Math.max(0, c.hcp[i])))}</b></p>
+  </section>
+  ${pairs.length ? `<section class="card"><h2>Nassau matches</h2><p class="hint" style="margin:0 0 6px">Each match uses the difference between the two players' handicaps.</p><ul class="list">${pairs.join('')}</ul></section>` : ''}`;
 }
 
 function viewResults() {
