@@ -486,7 +486,7 @@ function viewSetup() {
   <section class="card">
     <h2>Players</h2>
     <table class="stack">
-      <thead><tr><th>Playing</th><th>Name</th><th>Handicap index</th><th>Tees</th><th>Venmo username</th><th class="num">Course hcp</th><th class="num">Strokes</th><th></th></tr></thead>
+      <thead><tr><th>Playing</th><th>Name</th><th>Handicap index</th><th>Tees</th><th>Venmo username</th><th class="num">Course hcp</th><th class="num">Gets strokes</th><th></th></tr></thead>
       <tbody>${S.players.map(p => { const on = r.playing.includes(p.id); return `<tr>
         <td><input type="checkbox" id="pl-${p.id}" data-play="${p.id}" ${on ? 'checked' : ''} aria-label="${esc(p.name)} is playing"></td>
         <td><input id="pn-${p.id}" data-p="${p.id}" data-k="name" value="${esc(p.name)}" aria-label="Name"></td>
@@ -772,7 +772,7 @@ document.addEventListener('click', e => {
       S.history.push({ id: uid(), date: dt.toISOString().slice(0, 10), course: 'Sample round', rating: 71.2, slope: 128, score: s }); }); break;
     case 'copy': {
       const c = makeCtx(), { results, totals } = runAll(c);
-      const txt = [`⛳ ${r.courseName}, ${today()}`, ...results.filter(x => !x.bad).map(x => `${GAMES[x.g.type].name}: ${x.line}`), '',
+      const txt = [`⛳ Strokes · ${r.courseName}, ${today()}`, ...results.filter(x => !x.bad).map(x => `${GAMES[x.g.type].name}: ${x.line}`), '',
         ...settle(totals).map(t => `${P(t.from).name} → ${P(t.to).name}: ${usd(t.amt)}`)].join('\n');
       navigator.clipboard?.writeText(txt).then(() => b.textContent = 'Copied ✓', () => b.textContent = "Couldn't copy here");
       return; }
