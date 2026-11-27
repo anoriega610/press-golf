@@ -3,6 +3,6 @@
 // are what keep each person's data private, not these keys.
 // Leave them empty and Strokes still works, saving on each device only.
 window.STROKES_CONFIG = {
-  supabaseUrl: '',
-  supabaseAnonKey: '',
+  supabaseUrl: 'https://cgwsoifadfktyenjmyhy.supabase.co',
+  supabaseAnonKey: 'sb_publishable_7j8TCGLJGXCdV2CMzB8zqg_iS48NLyj',
 };
