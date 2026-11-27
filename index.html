@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Press – Golf Games</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a caddie's clipboard: practical, confident, easy to read in sunlight
+   IDEA: the course scorecard, with a ruled grid, condensed numerals, birdie circles and bogey squares
+   PICTURE: the live scorecard and hole-by-hole entry; a pin flag marks the header
+   COLOUR and TYPE: fairway-green band, white cards, flag-yellow accent; Barlow Condensed numerals + Inter
+   LAYOUT: green header with tabs, one column of cards up to 1100px, hole entry first on phones */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f3f6f1,#0b150f);--card:light-dark(#fff,#12211a);--ink:light-dark(#13201a,#e5efe8);
+  --mute:light-dark(#56675d,#93a79a);--line:light-dark(#d9e2db,#24382c);--green:light-dark(#14532d,#1b6a3b);
+  --tint:light-dark(#e4f1e8,#173424);--flag:#f2c230;--red:light-dark(#b42318,#ff8f80);--pos:light-dark(#137a37,#62d38d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.top{background:var(--green);color:#fff;padding:16px max(4vw,16px) 0}
+.bar{display:flex;align-items:center;gap:12px;max-width:1100px;margin:auto;flex-wrap:wrap}
+.bar h1{font:700 36px/1 'Barlow Condensed',sans-serif;margin:0}
+.bar p{margin:2px 0 0;opacity:.85;font-size:14px}
+.pill{margin-left:auto;font-size:13px;background:rgba(255,255,255,.15);padding:5px 11px;border-radius:99px;white-space:nowrap}
+.tabs{display:flex;gap:4px;max-width:1100px;margin:14px auto 0;overflow-x:auto}
+.tabs a{flex:none;color:#fff;text-decoration:none;padding:11px 16px;border-radius:10px 10px 0 0;font-weight:600;font-size:15px;opacity:.85}
+.tabs a.on{background:var(--bg);color:var(--ink);opacity:1}
+main{max-width:1100px;margin:auto;padding:18px max(4vw,16px) 64px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2.5vw,24px)}
+h2{font:700 28px/1.1 'Barlow Condensed',sans-serif;margin:0 0 12px;text-wrap:balance}
+h3{font:600 21px/1.2 'Barlow Condensed',sans-serif;margin:0}
+label.f{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:500}
+label.chk{display:flex;gap:8px;align-items:center;font-size:15px;min-height:44px}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px;width:100%}
+input[type=checkbox]{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--green)}
+:focus-visible{outline:3px solid var(--flag);outline-offset:2px}
+button,.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;white-space:nowrap}
+.pri{background:var(--green);color:#fff;border-color:transparent}
+.ghost{background:transparent}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row .end{margin-left:auto}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:13px;color:var(--mute);font-weight:600}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.holes th,.holes td,.sc th,.sc td{text-align:center;padding:4px 3px}
+.holes input{width:42px;padding:4px 2px;text-align:center}
+.sc td{font:600 17px 'Barlow Condensed',sans-serif}.sc .nm{text-align:left;font:600 15px Inter,sans-serif;white-space:nowrap}
+.sc .sub{background:var(--tint)}
+.hint{color:var(--mute);font-size:14px;margin:10px 0 0}
+.warn{background:light-dark(#fff3d1,#3a2f0a);border-radius:8px;padding:8px 12px;font-size:14px;margin:10px 0 0}
+.game{border-top:1px solid var(--line);padding:14px 0}.game:first-of-type{border-top:0;padding-top:0}
+/* Scorecard */
+.holehead{display:grid;grid-template-columns:56px 1fr 56px;align-items:center;text-align:center}
+.hn{display:block;font:700 52px/1 'Barlow Condensed',sans-serif}
+.hm{color:var(--mute);font-size:15px}
+.step{font-size:28px;padding:0}
+.dots{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:3px;margin:14px 0 4px}
+.dots button{min-height:32px;padding:0;font-size:12px;border-radius:6px}
+.dots .done{background:var(--tint)}.dots .cur{background:var(--green);color:#fff;border-color:transparent}
+.prow{display:grid;grid-template-columns:1fr 52px 70px 52px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.prow b{display:block}.prow small{color:var(--mute);font-size:13px}
+.prow output{font:700 40px/1 'Barlow Condensed',sans-serif;text-align:center}
+.strk{color:var(--green);font-weight:700}
+.wolf{background:var(--tint);border-radius:10px;padding:12px;margin-top:12px}
+.wolf .row button.on{background:var(--green);color:#fff}
+.mk{display:inline-grid;place-items:center;width:27px;height:27px}
+.birdie,.eagle{border:1.5px solid currentColor;border-radius:50%}
+.bogey,.dbl{border:1.5px solid currentColor}
+.eagle,.dbl{box-shadow:0 0 0 2px var(--card),0 0 0 3.5px currentColor}
+sup{color:var(--green);font-size:10px}
+.live li{margin:4px 0}
+/* Money */
+.pos{color:var(--pos)}.neg{color:var(--red)}
+.mbar{display:grid;grid-template-columns:110px 1fr 84px;gap:10px;align-items:center;padding:6px 0}
+.track{height:14px;position:relative;background:var(--tint);border-radius:7px}
+.track i{position:absolute;top:0;bottom:0;border-radius:7px}
+.tx{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.tx .amt{font:700 26px 'Barlow Condensed',sans-serif}
+.venmo{background:#008cff;color:#fff;border-color:transparent}
+details summary{cursor:pointer;color:var(--mute);font-size:14px;margin-top:8px}
+details ul{font-size:14px;padding-left:18px}
+/* Handicap */
+.big{font:700 clamp(64px,10vw,96px)/1 'Barlow Condensed',sans-serif;color:var(--green)}
+:root[data-theme=dark] .big{color:var(--pos)}
+.fig{position:relative;min-height:240px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.ok{color:var(--pos);font-weight:700}
+@media(max-width:600px){table{font-size:13px}.hn{font-size:44px}.prow{grid-template-columns:1fr 48px 56px 48px}
+  .mbar{grid-template-columns:80px 1fr 70px}
+  .stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <div class="bar">
+    <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true">
+      <ellipse cx="22" cy="38" rx="16" ry="4" fill="#0e3d20"/><ellipse cx="22" cy="38" rx="4" ry="1.4" fill="#06210f"/>
+      <rect x="21" y="6" width="2" height="32" rx="1" fill="#fff"/><path d="M23 6 L38 11 L23 16 Z" fill="#f2c230"/>
+    </svg>
+    <div><h1>Press</h1><p>Golf games, scoring &amp; settle-up</p></div>
+    <span id="saveState" class="pill">Loading…</span>
+  </div>
+  <nav class="tabs" id="tabs">
+    <a href="#setup">Setup</a><a href="#play">Scorecard</a><a href="#results">Results &amp; pay</a><a href="#handicap">My handicap</a>
+  </nav>
+</header>
+<main id="view"></main>
+
+<script>
+{
+/* =========================================================
+   1. HELPERS – small tools used everywhere
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2, 9);
+const sum = a => a.reduce((x, y) => x + (+y || 0), 0);
+const HOLES = [...Array(18).keys()];                       // [0..17]
+const usd = n => '$' + (Number.isInteger(+n) ? +n : (+n).toFixed(2));
+const fmt = n => { const a = Math.round(Math.abs(n) * 100) / 100; const s = Number.isInteger(a) ? a : a.toFixed(2);
+  return (n > 0.004 ? '+$' : n < -0.004 ? '−$' : '$') + s; };
+const cls = n => n > 0.004 ? 'pos' : n < -0.004 ? 'neg' : '';
+const showIdx = i => i == null ? '–' : i < 0 ? '+' + Math.abs(i).toFixed(1) : (+i).toFixed(1);
+const today = () => new Date().toISOString().slice(0, 10);
+
+/* =========================================================
+   2. DATA – what the app knows (one object, saved as JSON)
+   ========================================================= */
+// A blank course for when nothing is picked (or the course list didn't load)
+const BLANK_COURSE = { id: null, name: 'Sample Course', city: '',
+  par: [4,3,5,4,4,3,4,4,5, 4,5,3,4,4,4,4,3,5],
+  si:  [15,7,11,5,9,17,3,1,13, 4,10,18,2,8,16,12,6,14],
+  tees: [{ name: 'White (M)', rating: 69.5, slope: 122, yards: 6100, holes: null }] };
+
+function freshState() {
+  const ids = ['p1','p2','p3','p4'];
+  const sample = [[5,3,6,5,4,4,5],[4,3,5,4,5,3,4],[6,4,6,5,5,4,5],[5,4,5,5,4,3,5]];
+  const scores = {}; ids.forEach((id, n) => scores[id] = HOLES.map(h => sample[n][h] ?? null));
+  const round = {
+    playing: ids, allowance: 100, offLow: true,
+    games: [newGame('skins'), newGame('nassau'), newGame('wolf')],
+    scores, wolf: { 0:'p3', 1:'lone', 2:'p2', 3:'p1', 4:'p2', 5:'p4', 6:'lone' }, hole: 7 };
+  applyCourse(round, findCourse('153d9fce') || BLANK_COURSE);   // Encinitas Ranch if the list loaded
+  return {
+    v: 2, meId: 'p1', sample: true, myCourses: [],
+    players: [
+      { id:'p1', name:'Alex',   index:12.4, venmo:'' },
+      { id:'p2', name:'Nick',   index:8.1,  venmo:'' },
+      { id:'p3', name:'Jordan', index:18.6, venmo:'' },
+      { id:'p4', name:'Chris',  index:15.0, venmo:'' }],
+    round, history: []
+  };
+}
+
+/* ---------- Courses: the bundled list (courses.json) plus your saved ones ---------- */
+let COURSES = [], COURSE_SOURCE = '';
+// Live search state (not saved: it's just what's on screen right now)
+const search = { q: '', results: [], msg: '' };
+
+// Ask our own server (/api/search) for courses. On the Claude-hosted copy this address doesn't exist.
+async function runSearch(q) {
+  search.q = q.trim(); search.results = [];
+  if (search.q.length < 2) { search.msg = 'Type at least 2 letters.'; return render(); }
+  search.msg = 'Searching…'; render();
+  try {
+    const res = await fetch('api/search?q=' + encodeURIComponent(search.q));
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    search.results = data.courses || [];
+    search.msg = search.results.length ? `${search.results.length} found. Tap one to load it.` : 'No courses found. Try fewer words.';
+  } catch (e) {
+    search.msg = e.message || 'Live search only works on the Press website (not this preview). Pick from the list or type the course in.';
+  }
+  renderSoon();
+}
+// Load one course from our server, check it, save it to My courses and use it for the round
+async function pickRemote(id) {
+  search.msg = 'Loading course…'; render();
+  try {
+    const res = await fetch('api/course?id=' + encodeURIComponent(id));
+    const c = await res.json();
+    if (!res.ok) throw new Error(c.error);
+    if (c.holeCount !== 18 || c.par.some(p => !p)) throw new Error(`${c.name} has ${c.holeCount} holes of data. Press scores 18-hole rounds, so pick Custom and type it in.`);
+    if (!c.tees.length) throw new Error(`${c.name} has no tee ratings yet. Pick Custom and type rating and slope from the scorecard.`);
+    const siOk = [...c.si].sort((a, b) => a - b).every((v, i) => v === i + 1);
+    if (!siOk) c.si = c.si.map((v, i) => v || i + 1);       // keep going; Setup shows a warning to fix it
+    delete c.holeCount;
+    S.myCourses = [c, ...(S.myCourses || []).filter(x => x.id !== c.id)];
+    applyCourse(R(), c);
+    search.results = []; search.msg = `Loaded ${c.name} and saved it to My courses.${siOk ? '' : ' Check the stroke index row.'}`;
+    commit();
+  } catch (e) { search.msg = e.message || 'Could not load that course.'; render(); }
+}
+const allCourses = () => [...(S?.myCourses || []), ...COURSES];
+const findCourse = id => id && allCourses().find(c => c.id === id);
+// Copy a course into the round. JSON round-trip = a deep copy, so edits never touch the original list
+function applyCourse(r, c) {
+  const copy = JSON.parse(JSON.stringify(c));
+  r.courseId = copy.id; r.courseName = copy.name; r.pars = copy.par; r.si = copy.si; r.tees = copy.tees;
+  // default tee: the men's tee closest to 6,300 yards (a typical middle tee)
+  const men = r.tees.map((t, i) => ({ t, i })).filter(x => !/\(W\)/.test(x.t.name));
+  const pick = (men.length ? men : r.tees.map((t, i) => ({ t, i }))).sort((a, b) => Math.abs(a.t.yards - 6300) - Math.abs(b.t.yards - 6300))[0];
+  r.teeIdx = pick ? pick.i : 0; r.ptee = {};
+}
+const teeLabel = t => `${t.name}${t.yards ? ' · ' + t.yards.toLocaleString() + ' yds' : ''} · ${t.rating} / ${t.slope}`;
+function newGame(type) {
+  const G = GAMES[type], opts = {};
+  G.opts.forEach(o => opts[o.k] = o.def);
+  return { id: uid(), type, stake: G.stake, opts };
+}
+
+/* =========================================================
+   3. HANDICAP MATH – World Handicap System formulas
+   ========================================================= */
+// Course handicap = Index × Slope/113 + (Course rating − Par), using the tee that player is playing
+const courseHcp = (index, tee, pars) => Math.round(index * tee.slope / 113 + (tee.rating - sum(pars)));
+const teeOf = pid => R().tees[R().ptee[pid] ?? R().teeIdx] || R().tees[0];
+const playingHcp = pid => Math.round(courseHcp(P(pid).index, teeOf(pid), R().pars) * R().allowance / 100);
+// How many strokes a player gets on a hole, given their handicap and the hole's stroke index (1 = hardest)
+function strokesOn(hcp, si) {
+  if (hcp >= 0) return Math.floor(hcp / 18) + (si <= hcp % 18 ? 1 : 0);
+  const plus = -hcp;                                       // plus handicaps give strokes back on the easiest holes
+  return -(Math.floor(plus / 18) + (si > 18 - plus % 18 ? 1 : 0));
+}
+// Score differential = (113 / Slope) × (Adjusted gross − Course rating)
+const differential = r => Math.round((113 / r.slope) * (r.score - r.rating) * 10) / 10;
+// How many of your lowest differentials count, and any adjustment, by number of rounds (WHS table)
+const WHS = {3:[1,-2],4:[1,-1],5:[1,0],6:[2,-1],7:[2,0],8:[2,0],9:[3,0],10:[3,0],11:[3,0],12:[4,0],13:[4,0],14:[4,0],15:[5,0],16:[5,0],17:[6,0],18:[6,0],19:[7,0],20:[8,0]};
+function calcIndex(rounds) {
+  const recent = rounds.slice(-20), n = recent.length;
+  if (n < 3) return { index: null, used: [], n };
+  const [k, adj] = WHS[n];
+  const best = recent.map(r => ({ id: r.id, d: differential(r) })).sort((a, b) => a.d - b.d).slice(0, k);
+  const index = Math.min(54, Math.round((sum(best.map(b => b.d)) / k + adj) * 10) / 10);
+  return { index, used: best.map(b => b.id), n, k };
+}
+
+/* =========================================================
+   4. ROUND CONTEXT – everything a game needs to score itself
+   ========================================================= */
+let S;                                                      // the app state
+const R = () => S.round;
+const P = id => S.players.find(p => p.id === id);
+const gross = (pid, h) => { const a = R().scores[pid]; return a && a[h] != null ? a[h] : null; };
+function makeCtx() {
+  const r = R(), ids = r.playing.filter(P);
+  const ph = {}; ids.forEach(i => ph[i] = playingHcp(i));
+  const low = ids.length ? Math.min(...ids.map(i => ph[i])) : 0;
+  const hcp = {}; ids.forEach(i => hcp[i] = r.offLow ? ph[i] - low : ph[i]);
+  return {
+    r, ids, ph, hcp, gross,
+    name: id => P(id)?.name || '?',
+    done: h => ids.length > 0 && ids.every(i => gross(i, h) != null),
+    net: (i, h) => gross(i, h) - strokesOn(hcp[i], r.si[h]),
+  };
+}
+const zero = ids => Object.fromEntries(ids.map(i => [i, 0]));
+const lowest = vals => Math.min(...vals);
+
+/* =========================================================
+   5. GAME ENGINE – every game is a plug-in with the same shape:
+      run(ctx, game) → { rows:[{id, disp}], money:{id:$}, log:[text], line:text }
+      money always sums to zero (what one player wins, others lose)
+   ========================================================= */
+const GAMES = {
+  skins: {
+    name: 'Skins', stake: 2, unit: '$ per skin, from each player', min: 2, max: 8, col: 'Skins',
+    blurb: 'Outright low score on a hole wins a skin from every other player. Ties carry the skin to the next hole.',
+    opts: [{ k:'net', label:'Use net scores', def:true }, { k:'carry', label:'Carry over ties', def:true }],
+    run(c, g) {
+      const won = zero(c.ids), log = []; let carry = 0;
+      for (const h of HOLES) {
+        if (!c.done(h)) continue;
+        const sc = c.ids.map(i => [i, g.opts.net ? c.net(i, h) : c.gross(i, h)]);
+        const lo = lowest(sc.map(x => x[1])), w = sc.filter(x => x[1] === lo), val = 1 + carry;
+        if (w.length === 1) { won[w[0][0]] += val; carry = 0; log.push(`Hole ${h+1}: ${c.name(w[0][0])} wins ${val} skin${val > 1 ? 's' : ''}`); }
+        else if (g.opts.carry) { carry = val; log.push(`Hole ${h+1}: tie, ${val} skin${val > 1 ? 's' : ''} carry over`); }
+        else log.push(`Hole ${h+1}: tie, no skin`);
+      }
+      if (carry) log.push(`${carry} skin${carry > 1 ? 's' : ''} still riding`);
+      const total = sum(Object.values(won)), N = c.ids.length, money = {};
+      c.ids.forEach(i => money[i] = g.stake * (won[i] * N - total));
+      const top = [...c.ids].sort((a, b) => won[b] - won[a]);
+      return { money, log, rows: top.map(i => ({ id: i, disp: won[i] })),
+        line: total ? `${c.name(top[0])} leads with ${won[top[0]]} skin${won[top[0]] > 1 ? 's' : ''}` : 'No skins won yet' };
+    }
+  },
+  nassau: {
+    name: 'Nassau', stake: 5, unit: '$ per bet (front, back, overall)', min: 2, max: 6, col: 'Bets',
+    blurb: 'Match play against every other player, with three bets: front 9, back 9 and the full 18. The higher handicap gets the difference in strokes.',
+    opts: [{ k:'net', label:'Use handicap strokes', def:true }],
+    run(c, g) {
+      const money = zero(c.ids), log = [];
+      for (let a = 0; a < c.ids.length; a++) for (let b = a + 1; b < c.ids.length; b++) {
+        const A = c.ids[a], B = c.ids[b], d = g.opts.net ? c.ph[A] - c.ph[B] : 0;
+        const hole = h => { let x = c.gross(A, h), y = c.gross(B, h);
+          if (d > 0) x -= strokesOn(d, c.r.si[h]); if (d < 0) y -= strokesOn(-d, c.r.si[h]);
+          return x < y ? 1 : x > y ? -1 : 0; };
+        const seg = (from, to, label) => {
+          let up = 0, played = 0;
+          for (let h = from; h < to; h++) if (c.done(h)) { up += hole(h); played++; }
+          if (!played) return `${label}: not started`;
+          if (played === to - from && up) { const w = up > 0 ? A : B; money[w] += g.stake; money[w === A ? B : A] -= g.stake; }
+          return `${label}: ${up ? c.name(up > 0 ? A : B) + ' ' + Math.abs(up) + ' up' : 'all square'}${played < to - from ? ' thru ' + played : ''}`;
+        };
+        log.push(`${c.name(A)} v ${c.name(B)}${d ? ` (${c.name(d > 0 ? A : B)} gets ${Math.abs(d)})` : ''}: ${seg(0,9,'Front')} · ${seg(9,18,'Back')} · ${seg(0,18,'Overall')}`);
+      }
+      const top = [...c.ids].sort((x, y) => money[y] - money[x]);
+      return { money, log, rows: top.map(i => ({ id: i, disp: fmt(money[i]) })),
+        line: money[top[0]] > 0 ? `${c.name(top[0])} up ${usd(money[top[0]])} in settled bets` : 'No bets settled yet: each settles when its 9 (or 18) is done' };
+    }
+  },
+  stableford: {
+    name: 'Stableford', stake: 1, unit: '$ per point difference', min: 2, max: 8, col: 'Points',
+    blurb: 'Points instead of strokes: bogey 1, par 2, birdie 3, eagle 4. Each pair settles on the difference in points.',
+    opts: [{ k:'net', label:'Use net scores', def:true }],
+    run(c, g) {
+      const pts = zero(c.ids);
+      for (const h of HOLES) if (c.done(h)) c.ids.forEach(i => {
+        const s = g.opts.net ? c.net(i, h) : c.gross(i, h);
+        pts[i] += Math.max(0, 2 + c.r.pars[h] - s);
+      });
+      const total = sum(Object.values(pts)), N = c.ids.length, money = {};
+      c.ids.forEach(i => money[i] = g.stake * (pts[i] * N - total));
+      const top = [...c.ids].sort((a, b) => pts[b] - pts[a]);
+      return { money, log: [], rows: top.map(i => ({ id: i, disp: pts[i] })),
+        line: total ? `${c.name(top[0])} leads with ${pts[top[0]]} points` : 'No points yet' };
+    }
+  },
+  medal: {
+    name: 'Stroke play pot', stake: 10, unit: '$ buy-in each', min: 2, max: 16, col: 'Score',
+    blurb: 'Everyone puts in the buy-in. Lowest 18-hole total takes the pot; ties split it.',
+    opts: [{ k:'net', label:'Use net scores', def:true }],
+    run(c, g) {
+      const tot = zero(c.ids), par = zero(c.ids); let thru = 0;
+      for (const h of HOLES) if (c.done(h)) { thru++; c.ids.forEach(i => { tot[i] += g.opts.net ? c.net(i, h) : c.gross(i, h); par[i] += c.r.pars[h]; }); }
+      const toPar = i => { const d = tot[i] - par[i]; return d === 0 ? 'E' : d > 0 ? '+' + d : String(d); };
+      const top = [...c.ids].sort((a, b) => tot[a] - tot[b]), money = zero(c.ids), N = c.ids.length;
+      let line = thru ? `${c.name(top[0])} leads at ${toPar(top[0])} thru ${thru}` : 'Not started';
+      if (thru === 18) {
+        const lo = tot[top[0]], w = c.ids.filter(i => tot[i] === lo), pot = g.stake * N;
+        c.ids.forEach(i => money[i] = w.includes(i) ? pot / w.length - g.stake : -g.stake);
+        line = `${w.map(c.name).join(' & ')} take${w.length > 1 ? '' : 's'} the ${usd(pot)} pot`;
+      }
+      return { money, log: [], line, rows: top.map(i => ({ id: i, disp: thru ? `${tot[i]} (${toPar(i)})` : '–' })) };
+    }
+  },
+  bestball: {
+    name: 'Best ball, 2 v 2', stake: 10, unit: '$ per player', min: 4, max: 4, col: 'Team',
+    blurb: 'Two-player teams. The better net score on each team counts; win more holes than the other team to win the match.',
+    opts: [{ k:'partner', label:'Partner', type:'player', def:'' }],
+    run(c, g) {
+      const [p0, ...rest] = c.ids, mate = rest.includes(g.opts.partner) ? g.opts.partner : rest[0];
+      const A = [p0, mate], B = c.ids.filter(i => !A.includes(i)), tn = t => t.map(c.name).join(' & ');
+      let up = 0, played = 0, closed = '';
+      for (const h of HOLES) {
+        if (!c.done(h) || closed) continue;
+        const a = lowest(A.map(i => c.net(i, h))), b = lowest(B.map(i => c.net(i, h)));
+        up += a < b ? 1 : a > b ? -1 : 0; played++;
+        if (Math.abs(up) > 18 - played) closed = `${Math.abs(up)} & ${18 - played}`;
+      }
+      const money = zero(c.ids), over = closed || played === 18;
+      const lead = up > 0 ? A : B;
+      if (over && up) c.ids.forEach(i => money[i] = lead.includes(i) ? g.stake : -g.stake);
+      const status = !played ? 'Not started' : !up ? `All square${over ? ', match halved' : ' thru ' + played}`
+        : `${tn(lead)} ${over ? 'win ' + (closed || Math.abs(up) + ' up') : Math.abs(up) + ' up thru ' + played}`;
+      return { money, log: [], line: status,
+        rows: [A, B].map(t => ({ id: t[0], label: tn(t), disp: t === lead && up ? Math.abs(up) + ' up' : up ? '' : 'AS' })) };
+    }
+  },
+  wolf: {
+    name: 'Wolf', stake: 1, unit: '$ per opponent, doubled for a lone wolf', min: 4, max: 4, col: 'Net $',
+    blurb: 'The Wolf rotates every hole and picks a partner after seeing tee shots, or goes alone for double. Best net ball on each side wins the hole.',
+    opts: [],
+    run(c, g) {
+      const money = zero(c.ids), log = [];
+      for (const h of HOLES) {
+        if (!c.done(h)) continue;
+        const wolf = c.ids[h % 4], pick = c.r.wolf[h];
+        if (!pick) { log.push(`Hole ${h+1}: ${c.name(wolf)} hasn't picked, so the hole isn't scored`); continue; }
+        const lone = pick === 'lone', W = lone ? [wolf] : [wolf, pick], O = c.ids.filter(i => !W.includes(i));
+        const bw = lowest(W.map(i => c.net(i, h))), bo = lowest(O.map(i => c.net(i, h)));
+        const who = lone ? `${c.name(wolf)} (lone wolf)` : W.map(c.name).join(' & ');
+        if (bw === bo) { log.push(`Hole ${h+1}: ${who} tie, push`); continue; }
+        const win = bw < bo ? W : O, lose = bw < bo ? O : W, per = lone ? 2 * g.stake : g.stake;
+        win.forEach(i => money[i] += per * lose.length); lose.forEach(i => money[i] -= per * win.length);
+        log.push(`Hole ${h+1}: ${win.map(c.name).join(' & ')} win${win.length > 1 ? '' : 's'}${lone ? (win === W ? ', lone wolf pays off' : ', lone wolf goes down') : ''}`);
+      }
+      const top = [...c.ids].sort((a, b) => money[b] - money[a]);
+      return { money, log, rows: top.map(i => ({ id: i, disp: fmt(money[i]) })),
+        line: money[top[0]] > 0 ? `${c.name(top[0])} up ${usd(money[top[0]])}` : 'Even so far' };
+    }
+  }
+};
+const fits = (g, c) => c.ids.length >= GAMES[g.type].min && c.ids.length <= GAMES[g.type].max;
+function runAll(c) {
+  const totals = zero(c.ids), results = R().games.map(g => {
+    if (!fits(g, c)) return { g, bad: true };
+    const res = GAMES[g.type].run(c, g);
+    c.ids.forEach(i => totals[i] += res.money[i] || 0);
+    return { g, ...res };
+  });
+  return { results, totals };
+}
+
+/* =========================================================
+   6. SETTLE UP – fewest payments that zero everyone out
+   ========================================================= */
+function settle(totals) {
+  const cred = [], debt = [], tx = [];
+  for (const [id, v] of Object.entries(totals)) { const c = Math.round(v * 100); if (c > 0) cred.push([id, c]); else if (c < 0) debt.push([id, -c]); }
+  cred.sort((a, b) => b[1] - a[1]); debt.sort((a, b) => b[1] - a[1]);
+  while (cred.length && debt.length) {
+    const amt = Math.min(cred[0][1], debt[0][1]);
+    tx.push({ from: debt[0][0], to: cred[0][0], amt: amt / 100 });
+    cred[0][1] -= amt; debt[0][1] -= amt;
+    if (!cred[0][1]) cred.shift(); if (!debt[0][1]) debt.shift();
+  }
+  return tx;
+}
+// Venmo payment links: venmo.com/<user>?txn=pay|charge&amount=&note=
+const venmoLink = (user, txn, amt, note) =>
+  `https://venmo.com/${encodeURIComponent(user)}?txn=${txn}&amount=${amt.toFixed(2)}&note=${encodeURIComponent(note)}`;
+
+/* =========================================================
+   7. VIEWS – turn the data into HTML for each tab
+   ========================================================= */
+function viewSetup() {
+  const r = R(), c = makeCtx();
+  const siOk = [...r.si].sort((a, b) => a - b).every((v, i) => v === i + 1);
+  const holeRow = (label, arr, min, max) => `<tr><th>${label}</th>${HOLES.map(h =>
+    `<td><input id="${arr}-${h}" type="number" inputmode="numeric" min="${min}" max="${max}" data-arr="${arr}" data-i="${h}" value="${r[arr][h]}" aria-label="${label} hole ${h+1}"></td>`).join('')}
+    <td class="num">${arr === 'pars' ? sum(r.pars) : ''}</td></tr>`;
+  const byCity = {}; COURSES.forEach(c => (byCity[c.city] ||= []).push(c));
+  const opt = c => `<option value="${esc(c.id)}" ${c.id === r.courseId ? 'selected' : ''}>${esc(c.name)}</option>`;
+  const dt = r.tees[r.teeIdx] || r.tees[0];
+  const isMine = (S.myCourses || []).some(c => c.id === r.courseId);
+  return `
+  <section class="card">
+    <h2>Course</h2>
+    <div class="grid4">
+      <label class="f" style="grid-column:span 2">Pick a course
+        <select id="coursePick" data-course="1">
+          <option value="" ${r.courseId ? '' : 'selected'}>Custom: type it in below</option>
+          ${S.myCourses?.length ? `<optgroup label="My courses">${S.myCourses.map(opt).join('')}</optgroup>` : ''}
+          ${Object.keys(byCity).sort().map(city => `<optgroup label="${esc(city)}">${byCity[city].map(opt).join('')}</optgroup>`).join('')}
+        </select></label>
+      <label class="f" style="grid-column:span 2">Default tees for the round
+        <select id="teePick" data-teeidx="1">${r.tees.map((t, i) => `<option value="${i}" ${i === r.teeIdx ? 'selected' : ''}>${esc(teeLabel(t))}</option>`).join('')}</select></label>
+      <label class="f" style="grid-column:span 2">Course name<input id="f-course" data-f="courseName" value="${esc(r.courseName)}"></label>
+    </div>
+
+    <div class="row" style="margin-top:12px">
+      <input id="cq" type="search" placeholder="Search any US course, e.g. Pebble Beach" value="${esc(search.q)}" style="flex:1 1 240px;width:auto" aria-label="Search courses">
+      <button data-act="searchCourse">Search</button>
+    </div>
+    ${search.msg ? `<p class="hint">${esc(search.msg)}</p>` : ''}
+    ${search.results.length ? `<div class="row" style="margin-top:8px">${search.results.map(c =>
+      `<button class="ghost" data-act="pickRemote" data-id="${esc(c.id)}">${esc(c.name)}<span class="hint" style="margin:0">${esc([c.city, c.state].filter(Boolean).join(', '))}</span></button>`).join('')}</div>` : ''}
+
+    <details style="margin-top:12px" ${r.courseId ? '' : 'open'}><summary>Tees, ratings and slopes (${r.tees.length})</summary>
+      <table class="stack" style="margin-top:8px"><thead><tr><th>Tee</th><th>Course rating</th><th>Slope</th><th>Yards</th><th></th></tr></thead><tbody>
+      ${r.tees.map((t, i) => `<tr>
+        <td><input id="tn-${i}" data-tee="${i}" data-k="name" value="${esc(t.name)}" aria-label="Tee name"></td>
+        <td><input id="tr-${i}" data-tee="${i}" data-k="rating" type="number" step="0.1" value="${t.rating}" aria-label="Course rating"></td>
+        <td><input id="ts-${i}" data-tee="${i}" data-k="slope" type="number" min="55" max="155" value="${t.slope}" aria-label="Slope"></td>
+        <td><input id="ty-${i}" data-tee="${i}" data-k="yards" type="number" value="${t.yards ?? ''}" aria-label="Yards"></td>
+        <td>${r.tees.length > 1 ? `<button class="ghost" data-act="delTee" data-i="${i}" aria-label="Remove tee">Remove</button>` : ''}</td></tr>`).join('')}
+      </tbody></table>
+      <div class="row" style="margin-top:8px"><button data-act="addTee">+ Add tee</button></div>
+    </details>
+
+    <div class="scroll" style="margin-top:14px"><table class="holes">
+      <tr><th>Hole</th>${HOLES.map(h => `<th>${h+1}</th>`).join('')}<th>Tot</th></tr>
+      ${dt.holes ? `<tr><th>${esc(dt.name)}</th>${dt.holes.map(y => `<td class="hint" style="margin:0">${y}</td>`).join('')}<td class="num">${sum(dt.holes)}</td></tr>` : ''}
+      ${holeRow('Par', 'pars', 3, 6)}${holeRow('Stroke index', 'si', 1, 18)}
+    </table></div>
+    ${siOk ? '' : '<p class="warn">Stroke index should use each number from 1 to 18 exactly once. 1 is the hardest hole.</p>'}
+    <div class="row" style="margin-top:12px">
+      <button data-act="saveCourse">${isMine ? 'Update in My courses' : 'Save to My courses'}</button>
+      ${isMine ? '<button class="ghost" data-act="forgetCourse">Remove from My courses</button>' : ''}
+    </div>
+    <p class="hint">${COURSES.length ? `${COURSES.length} San Diego-area courses built in. ` : ''}Course list from <a href="https://opengolfapi.org" target="_blank" rel="noopener">OpenGolfAPI</a>, course data © OpenStreetMap contributors (ODbL). It's community data, so check it against the scorecard. Not in the list? Search above, or pick Custom, type it in and save it to My courses.</p>
+  </section>
+
+  <section class="card">
+    <h2>Players</h2>
+    <table class="stack">
+      <thead><tr><th>Playing</th><th>Name</th><th>Handicap index</th><th>Tees</th><th>Venmo username</th><th class="num">Course hcp</th><th class="num">Strokes</th><th></th></tr></thead>
+      <tbody>${S.players.map(p => { const on = r.playing.includes(p.id); return `<tr>
+        <td><input type="checkbox" id="pl-${p.id}" data-play="${p.id}" ${on ? 'checked' : ''} aria-label="${esc(p.name)} is playing"></td>
+        <td><input id="pn-${p.id}" data-p="${p.id}" data-k="name" value="${esc(p.name)}" aria-label="Name"></td>
+        <td><input id="pi-${p.id}" data-p="${p.id}" data-k="index" inputmode="decimal" value="${showIdx(p.index)}" aria-label="Handicap index"></td>
+        <td><select id="pt-${p.id}" data-ptee="${p.id}" aria-label="Tees for ${esc(p.name)}">
+          <option value="">Default (${esc(dt.name)})</option>
+          ${r.tees.map((t, i) => `<option value="${i}" ${r.ptee[p.id] === i ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></td>
+        <td><input id="pv-${p.id}" data-p="${p.id}" data-k="venmo" placeholder="@username" value="${esc(p.venmo)}" aria-label="Venmo username"></td>
+        <td class="num">${courseHcp(p.index, teeOf(p.id), r.pars)}</td>
+        <td class="num">${on ? c.hcp[p.id] : '–'}</td>
+        <td><button class="ghost" data-act="delPlayer" data-id="${p.id}" aria-label="Remove ${esc(p.name)}">Remove</button></td></tr>`; }).join('')}
+      </tbody>
+    </table>
+    <div class="row" style="margin-top:12px">
+      <button data-act="addPlayer">+ Add player</button>
+      <label class="f" style="width:170px">Handicap allowance<select id="f-allow" data-f="allowance">${[100,95,90,85,80,75].map(a => `<option ${a === r.allowance ? 'selected' : ''} value="${a}">${a}%</option>`).join('')}</select></label>
+      <label class="chk"><input type="checkbox" id="f-offlow" data-f="offLow" ${r.offLow ? 'checked' : ''}> Play off the low man</label>
+    </div>
+    <p class="hint">Enter each player's handicap index from the GHIN app, <a href="https://www.ghin.com/" target="_blank" rel="noopener">ghin.com</a> or 18Birdies. Use + for plus handicaps. "Off the low man" means the best player plays at scratch and everyone else gets the difference.</p>
+  </section>
+
+  <section class="card">
+    <h2>Games &amp; stakes</h2>
+    ${r.games.length ? r.games.map(g => gameSetup(g, c)).join('') : '<p class="hint">No games yet. Add one below.</p>'}
+    <div class="row" style="margin-top:12px">
+      <select id="addType" style="width:auto">${Object.entries(GAMES).map(([k, G]) => `<option value="${k}">${G.name}</option>`).join('')}</select>
+      <button class="pri" data-act="addGame">+ Add game</button>
+    </div>
+  </section>
+
+  <section class="card row">
+    <div><h3>Start a new round</h3><p class="hint" style="margin:2px 0 0">Clears scores and Wolf picks. Keeps the course, players and games.</p></div>
+    <button class="end" id="newRound" data-act="newRound">Clear scores</button>
+  </section>`;
+}
+function gameSetup(g, c) {
+  const G = GAMES[g.type], n = c.ids.length;
+  const opt = o => o.type === 'player'
+    ? `<label class="f">Partner for ${esc(c.name(c.ids[0]))}<select id="o-${g.id}-${o.k}" data-g="${g.id}" data-k="opt:${o.k}">${c.ids.slice(1).map(i =>
+        `<option value="${i}" ${g.opts[o.k] === i ? 'selected' : ''}>${esc(c.name(i))}</option>`).join('')}</select></label>`
+    : `<label class="chk"><input type="checkbox" id="o-${g.id}-${o.k}" data-g="${g.id}" data-k="opt:${o.k}" ${g.opts[o.k] ? 'checked' : ''}> ${o.label}</label>`;
+  return `<div class="game">
+    <div class="row"><h3>${G.name}</h3><button class="ghost end" data-act="delGame" data-id="${g.id}" aria-label="Remove ${G.name}">Remove</button></div>
+    <p class="hint" style="margin:4px 0 10px">${G.blurb}</p>
+    <div class="grid4">
+      <label class="f">${G.unit}<input id="st-${g.id}" type="number" min="0" step="0.5" inputmode="decimal" data-g="${g.id}" data-k="stake" value="${g.stake}"></label>
+      ${G.opts.map(opt).join('')}
+    </div>
+    ${fits(g, c) ? '' : `<p class="warn">${G.name} needs ${G.min === G.max ? G.min : G.min + ' to ' + G.max} players. ${n} ${n === 1 ? 'is' : 'are'} playing.</p>`}
+  </div>`;
+}
+
+function scoreMark(g, par) {
+  if (g == null) return '';
+  const d = g - par, k = d <= -2 ? 'eagle' : d === -1 ? 'birdie' : d === 1 ? 'bogey' : d >= 2 ? 'dbl' : '';
+  return `<span class="mk ${k}">${g}</span>`;
+}
+function viewPlay() {
+  const c = makeCtx(), r = R(), h = r.hole;
+  if (!c.ids.length) return `<section class="card"><h2>No one is playing yet</h2><p>Tick players in <a href="#setup">Setup</a> to start a card.</p></section>`;
+  const par = r.pars[h], si = r.si[h], { results } = runAll(c);
+  const wolfGame = r.games.some(g => g.type === 'wolf') && c.ids.length === 4;
+  const wolf = c.ids[h % 4], pick = r.wolf[h];
+  const side = (from, to, i) => sum(HOLES.slice(from, to).map(x => gross(i, x)));
+  return `
+  <section class="card">
+    ${S.sample ? '<p class="hint" style="margin:0 0 10px">Sample round in progress. Go to Setup and tap Clear scores to start your own.</p>' : ''}
+    <div class="holehead">
+      <button class="step" data-act="go" data-h="${h - 1}" ${h === 0 ? 'disabled' : ''} aria-label="Previous hole">‹</button>
+      <div><span class="hn">Hole ${h + 1}</span><span class="hm">Par ${par}${r.tees[r.teeIdx]?.holes ? ` · ${r.tees[r.teeIdx].holes[h]} yds` : ''} · Stroke index ${si} · ${esc(r.courseName)}</span></div>
+      <button class="step" data-act="go" data-h="${h + 1}" ${h === 17 ? 'disabled' : ''} aria-label="Next hole">›</button>
+    </div>
+    <div class="dots">${HOLES.map(x => `<button data-act="go" data-h="${x}" class="${x === h ? 'cur' : c.done(x) ? 'done' : ''}" aria-label="Hole ${x + 1}">${x + 1}</button>`).join('')}</div>
+    ${c.ids.map(i => { const st = strokesOn(c.hcp[i], si), g = gross(i, h), t = teeOf(i); return `<div class="prow">
+      <div><b>${esc(c.name(i))}</b><small>${t.holes ? `${esc(t.name.replace(/ \((M|W)\)$/, ''))} ${t.holes[h]} yds · ` : ''}${st > 0 ? `<span class="strk">${'●'.repeat(st)}</span> gets ${st}` : st < 0 ? 'gives 1' : 'no stroke'}${g != null && st ? ` · net ${g - st}` : ''}</small></div>
+      <button class="step" data-act="sc" data-p="${i}" data-d="-1" aria-label="${esc(c.name(i))} minus one">−</button>
+      <output aria-live="polite">${g ?? '–'}</output>
+      <button class="step" data-act="sc" data-p="${i}" data-d="1" aria-label="${esc(c.name(i))} plus one">+</button></div>`; }).join('')}
+    ${wolfGame ? `<div class="wolf"><b>${esc(c.name(wolf))} is the Wolf.</b> Pick a partner or go alone:
+      <div class="row" style="margin-top:8px">${c.ids.filter(i => i !== wolf).map(i =>
+        `<button data-act="wolf" data-pick="${i}" class="${pick === i ? 'on' : ''}">${esc(c.name(i))}</button>`).join('')}
+        <button data-act="wolf" data-pick="lone" class="${pick === 'lone' ? 'on' : ''}">Lone wolf (×2)</button></div></div>` : ''}
+    <div class="row" style="margin-top:14px">
+      ${h < 17 ? `<button class="pri end" data-act="go" data-h="${h + 1}">Next hole →</button>` : `<a class="btn pri end" href="#results">See results &amp; pay →</a>`}
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Live</h2>
+    <ul class="live">${results.map(x => `<li><b>${GAMES[x.g.type].name}:</b> ${x.bad ? 'wrong number of players' : esc(x.line)}</li>`).join('') || '<li>No games set up.</li>'}</ul>
+  </section>
+
+  <section class="card">
+    <h2>Scorecard</h2>
+    <div class="scroll"><table class="sc">
+      <tr><th class="nm">Hole</th>${HOLES.slice(0, 9).map(x => `<th>${x + 1}</th>`).join('')}<th class="sub">Out</th>${HOLES.slice(9).map(x => `<th>${x + 1}</th>`).join('')}<th class="sub">In</th><th class="sub">Tot</th><th class="sub">Net</th></tr>
+      <tr><th class="nm">Par</th>${r.pars.slice(0, 9).map(p => `<th>${p}</th>`).join('')}<th class="sub">${sum(r.pars.slice(0, 9))}</th>${r.pars.slice(9).map(p => `<th>${p}</th>`).join('')}<th class="sub">${sum(r.pars.slice(9))}</th><th class="sub">${sum(r.pars)}</th><th class="sub"></th></tr>
+      ${c.ids.map(i => { const cell = x => { const st = strokesOn(c.hcp[i], r.si[x]); return `<td>${scoreMark(gross(i, x), r.pars[x])}${st > 0 ? `<sup>${'•'.repeat(st)}</sup>` : ''}</td>`; };
+        const tot = side(0, 18, i), netTot = sum(HOLES.filter(x => gross(i, x) != null).map(x => c.net(i, x)));
+        return `<tr><td class="nm">${esc(c.name(i))}</td>${HOLES.slice(0, 9).map(cell).join('')}<td class="sub">${side(0, 9, i) || ''}</td>${HOLES.slice(9).map(cell).join('')}<td class="sub">${side(9, 18, i) || ''}</td><td class="sub">${tot || ''}</td><td class="sub">${tot ? netTot : ''}</td></tr>`; }).join('')}
+    </table></div>
+    <p class="hint">Circle = birdie, double circle = eagle, square = bogey, double square = double bogey or worse. Dots mark handicap strokes.</p>
+  </section>`;
+}
+
+function viewResults() {
+  const c = makeCtx(), r = R();
+  if (!c.ids.length) return `<section class="card"><h2>No round yet</h2><p>Add players in <a href="#setup">Setup</a>.</p></section>`;
+  const { results, totals } = runAll(c), tx = settle(totals);
+  const maxAbs = Math.max(1, ...Object.values(totals).map(Math.abs));
+  const holesDone = HOLES.filter(c.done).length, me = P(S.meId);
+  const note = `Press · ${r.courseName} · ${today()}`;
+  const canPost = me && c.ids.includes(me.id) && HOLES.every(h => gross(me.id, h) != null);
+  return `
+  <section class="card">
+    <h2>Settle up</h2>
+    <p class="hint" style="margin:0 0 6px">${holesDone === 18 ? 'Final, all 18 holes in.' : `Through ${holesDone} hole${holesDone === 1 ? '' : 's'}. Amounts are what's settled so far.`}</p>
+    ${c.ids.map(i => { const v = totals[i], w = Math.abs(v) / maxAbs * 50; return `<div class="mbar"><b>${esc(c.name(i))}</b>
+      <div class="track"><i style="${v >= 0 ? `left:50%;width:${w}%;background:var(--pos)` : `right:50%;width:${w}%;background:var(--red)`}"></i></div>
+      <span class="num ${cls(v)}" style="font-weight:700">${fmt(v)}</span></div>`; }).join('')}
+    <div style="margin-top:12px">${tx.length ? tx.map(t => { const to = P(t.to), from = P(t.from); return `<div class="tx">
+      <span><b>${esc(from.name)}</b> pays <b>${esc(to.name)}</b></span><span class="amt">${usd(t.amt)}</span>
+      <span class="row end">
+        ${to.venmo ? `<a class="btn venmo" href="${venmoLink(to.venmo, 'pay', t.amt, note)}" target="_blank" rel="noopener">Pay ${esc(to.name)} in Venmo</a>` : ''}
+        ${from.venmo ? `<a class="btn" href="${venmoLink(from.venmo, 'charge', t.amt, note)}" target="_blank" rel="noopener">Request from ${esc(from.name)}</a>` : ''}
+        ${!to.venmo && !from.venmo ? '<span class="hint" style="margin:0">Add Venmo usernames in Setup for one-tap pay</span>' : ''}
+      </span></div>`; }).join('') : '<p>Nobody owes anything yet.</p>'}</div>
+    <div class="row" style="margin-top:12px"><button data-act="copy" id="copyBtn">Copy summary for the group chat</button></div>
+  </section>
+
+  ${results.map(x => { const G = GAMES[x.g.type]; return `<section class="card">
+    <div class="row"><h2 style="margin:0">${G.name}</h2><span class="hint end" style="margin:0">${usd(x.g.stake)} · ${G.unit}</span></div>
+    ${x.bad ? `<p class="warn">Needs ${G.min === G.max ? G.min : G.min + ' to ' + G.max} players. Change who's playing in Setup.</p>` : `
+    <p>${esc(x.line)}</p>
+    <table><thead><tr><th>${x.g.type === 'bestball' ? 'Team' : 'Player'}</th><th class="num">${G.col}</th>${x.g.type === 'bestball' ? '' : '<th class="num">Money</th>'}</tr></thead><tbody>
+      ${x.rows.map(rw => `<tr><td>${esc(rw.label || c.name(rw.id))}</td><td class="num">${esc(rw.disp)}</td>${x.g.type === 'bestball' ? '' : `<td class="num ${cls(x.money[rw.id])}">${fmt(x.money[rw.id])}</td>`}</tr>`).join('')}
+    </tbody></table>
+    ${x.log.length ? `<details><summary>Hole by hole</summary><ul>${x.log.map(l => `<li>${esc(l)}</li>`).join('')}</ul></details>` : ''}`}
+  </section>`; }).join('')}
+
+  ${canPost ? `<section class="card row"><div><h3>Post ${esc(me.name)}'s round to your handicap</h3>
+    <p class="hint" style="margin:2px 0 0">Applies net double bogey caps, then adds the score to My handicap.</p></div>
+    <button class="pri end" data-act="postRound">Post round</button></section>` : ''}`;
+}
+
+function viewHandicap() {
+  const me = P(S.meId), hist = [...S.history].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+  const calc = calcIndex(hist), used = new Set(calc.used), recent = new Set(hist.slice(-20).map(x => x.id));
+  return `
+  <section class="card">
+    <div class="row">
+      <div><h2 style="margin:0">My handicap</h2><p class="hint" style="margin:2px 0 0">Calculated with the World Handicap System formula. Unofficial; GHIN remains the official record.</p></div>
+      <label class="f end" style="width:180px">This is me<select id="meSel" data-me="1">${S.players.map(p => `<option value="${p.id}" ${p.id === S.meId ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
+    </div>
+    <div class="row" style="margin-top:14px;align-items:flex-end;gap:24px">
+      <div><div class="big">${showIdx(calc.index)}</div><div class="hint" style="margin:0">${calc.index == null ? `Post ${3 - calc.n} more round${3 - calc.n === 1 ? '' : 's'} to get an index` : `Best ${calc.k} of your last ${calc.n} differentials`}</div></div>
+      ${calc.index != null && me ? `<button data-act="applyIdx">Use ${showIdx(calc.index)} for ${esc(me.name)} in Setup</button>` : ''}
+    </div>
+    <div class="fig" style="margin-top:16px"><svg id="hchart" role="img" aria-label="Handicap index over time"></svg></div>
+  </section>
+
+  <section class="card">
+    <h2>Post a score</h2>
+    <form id="histForm" class="grid4">
+      <label class="f">Date<input id="h-date" name="date" type="date" value="${today()}" required></label>
+      <label class="f">Course<input id="h-course" name="course" required placeholder="Course and tees" value="${esc(R().courseName + ' · ' + teeOf(S.meId).name)}"></label>
+      <label class="f">Course rating<input id="h-rating" name="rating" type="number" step="0.1" required value="${teeOf(S.meId).rating}"></label>
+      <label class="f">Slope<input id="h-slope" name="slope" type="number" min="55" max="155" required value="${teeOf(S.meId).slope}"></label>
+      <label class="f">Adjusted gross score<input id="h-score" name="score" type="number" min="40" max="200" required></label>
+      <label class="f">&nbsp;<button class="pri" type="submit">Add round</button></label>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="row"><h2 style="margin:0">Score history</h2>${hist.length ? '' : '<button class="end" data-act="sampleHist">Load sample rounds</button>'}</div>
+    ${hist.length ? `<div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>Date</th><th>Course</th><th class="num">Score</th><th class="num">Rating / slope</th><th class="num">Differential</th><th>Counts</th><th></th></tr></thead><tbody>
+      ${[...hist].reverse().map(x => `<tr style="${recent.has(x.id) ? '' : 'opacity:.5'}"><td>${esc(x.date)}</td><td>${esc(x.course)}</td><td class="num">${x.score}</td><td class="num">${x.rating} / ${x.slope}</td>
+        <td class="num">${differential(x).toFixed(1)}</td><td>${used.has(x.id) ? '<span class="ok">✓ counts</span>' : ''}</td>
+        <td><button class="ghost" data-act="delHist" data-id="${x.id}" aria-label="Delete round">Delete</button></td></tr>`).join('')}
+    </tbody></table></div>` : '<p class="hint">No rounds yet. Post one above, or post straight from a finished scorecard on Results &amp; pay.</p>'}
+    <p class="hint">Differential = (113 ÷ slope) × (score − course rating). Your index is the average of your best differentials from the last 20 rounds (best 8 once you have 20).</p>
+  </section>`;
+}
+let ro;
+function hookChart() {
+  const s = $('#hchart'); if (!s) return;
+  const hist = [...S.history].sort((a, b) => a.date < b.date ? -1 : 1);
+  const pts = hist.map((x, i) => ({ date: x.date, v: calcIndex(hist.slice(0, i + 1)).index })).filter(p => p.v != null);
+  const draw = () => {
+    const W = s.clientWidth, H = s.clientHeight;
+    if (pts.length < 2) { s.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="currentColor" opacity=".55" font-size="14">Your trend line appears after 4 posted rounds</text>`; return; }
+    const pl = 40, pr = 14, pt = 14, pb = 28, lo = Math.floor(Math.min(...pts.map(p => p.v))) - 1, hi = Math.ceil(Math.max(...pts.map(p => p.v))) + 1;
+    const x = i => pl + i * (W - pl - pr) / (pts.length - 1), y = v => pt + (hi - v) * (H - pt - pb) / (hi - lo);
+    const ticks = [lo, (lo + hi) / 2, hi].map(v => `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" opacity=".12"/><text x="${pl - 8}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".6">${v.toFixed(1)}</text>`).join('');
+    const d = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i)},${y(p.v)}`).join('');
+    s.innerHTML = `${ticks}<path d="${d}" fill="none" stroke="#1f8a4c" stroke-width="3" stroke-linejoin="round"/>
+      ${pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.v)}" r="4" fill="#1f8a4c"/>`).join('')}
+      <text x="${pl}" y="${H - 6}" font-size="12" fill="currentColor" opacity=".6">${esc(pts[0].date)}</text>
+      <text x="${W - pr}" y="${H - 6}" font-size="12" text-anchor="end" fill="currentColor" opacity=".6">${esc(pts[pts.length - 1].date)}</text>
+      <circle cx="${x(pts.length - 1)}" cy="${y(pts[pts.length - 1].v)}" r="7" fill="#f2c230"/>`;
+  };
+  if (ro) ro.disconnect(); ro = new ResizeObserver(draw); ro.observe(s);
+}
+
+/* =========================================================
+   8. RENDER + ROUTING – tabs live in the URL hash (#play etc.)
+   ========================================================= */
+const VIEWS = { setup: viewSetup, play: viewPlay, results: viewResults, handicap: viewHandicap };
+const route = () => { const t = location.hash.slice(1); return VIEWS[t] ? t : 'play'; };
+function render() {
+  if (!S) return;                     // nothing to draw until data has loaded
+  const t = route();
+  document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + t));
+  $('#view').innerHTML = VIEWS[t]();
+  if (t === 'handicap') hookChart();
+}
+// Re-render after the browser has moved focus, then put focus back where it was
+function renderSoon() { setTimeout(() => { const id = document.activeElement?.id; render(); if (id) document.getElementById(id)?.focus(); }, 0); }
+function commit() { S.sample = false; save(); renderSoon(); }
+
+/* =========================================================
+   9. EVENTS – one listener per event type, routed by data-* attributes
+   ========================================================= */
+document.addEventListener('change', e => {
+  const el = e.target, d = el.dataset, r = R(), v = el.type === 'checkbox' ? el.checked : el.value;
+  if (d.f) r[d.f] = ['rating', 'slope', 'allowance'].includes(d.f) ? (+v || 0) : v;
+  else if (d.arr) r[d.arr][+d.i] = Math.max(+el.min, Math.min(+el.max, Math.round(+v) || +el.min));
+  else if (d.play) { r.playing = S.players.map(p => p.id).filter(id => id === d.play ? v : r.playing.includes(id)); }
+  else if (d.p) { const p = P(d.p);
+    if (d.k === 'index') { const n = parseFloat(String(v).replace('+', '')); p.index = isNaN(n) ? 0 : Math.min(54, String(v).trim().startsWith('+') ? -Math.abs(n) : n); }
+    else if (d.k === 'venmo') p.venmo = String(v).replace(/^@/, '').replace(/\s/g, '');
+    else p.name = String(v).trim() || 'Player'; }
+  else if (d.g) { const g = r.games.find(x => x.id === d.g);
+    if (d.k === 'stake') g.stake = Math.max(0, +v || 0); else g.opts[d.k.slice(4)] = v; }
+  else if (d.me) S.meId = v;
+  else if (d.course) { if (v) applyCourse(r, findCourse(v)); else r.courseId = null; }   // picking a course fills everything in
+  else if (d.teeidx) r.teeIdx = +v;
+  else if (d.ptee) { if (v === '') delete r.ptee[d.ptee]; else r.ptee[d.ptee] = +v; }
+  else if (d.tee) { const t = r.tees[+d.tee];
+    if (d.k === 'name') t.name = String(v).trim() || 'Tee';
+    else if (d.k === 'yards') t.yards = Math.round(+v) || null;
+    else t[d.k] = d.k === 'slope' ? Math.max(55, Math.min(155, Math.round(+v) || 113)) : (+v || 0); }
+  else return;
+  commit();
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const r = R(), d = b.dataset;
+  if (d.act === 'searchCourse') return runSearch($('#cq').value);   // async actions handle their own saving
+  if (d.act === 'pickRemote') return pickRemote(d.id);
+  switch (d.act) {
+    case 'addPlayer': { const id = uid(); S.players.push({ id, name: 'Player ' + (S.players.length + 1), index: 18, venmo: '' }); r.playing.push(id); r.scores[id] = HOLES.map(() => null); break; }
+    case 'delPlayer': S.players = S.players.filter(p => p.id !== d.id); r.playing = r.playing.filter(i => i !== d.id); delete r.scores[d.id]; break;
+    case 'addGame': r.games.push(newGame($('#addType').value)); break;
+    case 'delGame': r.games = r.games.filter(g => g.id !== d.id); break;
+    case 'addTee': r.tees.push({ name: 'New tee', rating: 70, slope: 120, yards: null, holes: null }); break;
+    case 'delTee': { const i = +d.i; r.tees.splice(i, 1);
+      if (r.teeIdx >= r.tees.length) r.teeIdx = 0;
+      for (const k in r.ptee) { if (r.ptee[k] === i) delete r.ptee[k]; else if (r.ptee[k] > i) r.ptee[k]--; } break; }
+    case 'saveCourse': {   // store a copy of the current course in My courses
+      const mine = S.myCourses ||= [];
+      const id = mine.some(c => c.id === r.courseId) ? r.courseId : 'my-' + uid();
+      const course = { id, name: r.courseName, city: 'My courses', par: [...r.pars], si: [...r.si], tees: JSON.parse(JSON.stringify(r.tees)) };
+      S.myCourses = [course, ...mine.filter(c => c.id !== id)]; r.courseId = id;
+      b.textContent = 'Saved ✓'; break; }
+    case 'forgetCourse': S.myCourses = (S.myCourses || []).filter(c => c.id !== r.courseId); r.courseId = null; break;
+    case 'newRound':
+      if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Tap again to clear'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Clear scores'; } }, 3000); return; }
+      r.scores = {}; r.wolf = {}; r.hole = 0; location.hash = '#play'; break;
+    case 'go': r.hole = Math.max(0, Math.min(17, +d.h)); break;
+    case 'sc': { const a = r.scores[d.p] ||= HOLES.map(() => null), cur = a[r.hole];
+      let n = cur == null ? r.pars[r.hole] + (+d.d < 0 ? -1 : 0) : cur + +d.d;
+      a[r.hole] = n < 1 ? null : Math.min(15, n); break; }
+    case 'wolf': r.wolf[r.hole] = r.wolf[r.hole] === d.pick ? undefined : d.pick; break;
+    case 'postRound': { const me = P(S.meId), tee = teeOf(me.id), ch = courseHcp(me.index, tee, r.pars);
+      const adj = sum(HOLES.map(h => Math.min(gross(me.id, h), r.pars[h] + 2 + Math.max(0, strokesOn(ch, r.si[h])))));
+      S.history.push({ id: uid(), date: today(), course: `${r.courseName} · ${tee.name}`, rating: tee.rating, slope: tee.slope, score: adj });
+      location.hash = '#handicap'; break; }
+    case 'applyIdx': { const c = calcIndex([...S.history].sort((a, b) => a.date < b.date ? -1 : 1)); P(S.meId).index = c.index; location.hash = '#setup'; break; }
+    case 'delHist': S.history = S.history.filter(x => x.id !== d.id); break;
+    case 'sampleHist': [88,84,91,86,82,89,85,83,87,80,84,81].forEach((s, i) => {
+      const dt = new Date(); dt.setDate(dt.getDate() - (12 - i) * 9);
+      S.history.push({ id: uid(), date: dt.toISOString().slice(0, 10), course: 'Sample round', rating: 71.2, slope: 128, score: s }); }); break;
+    case 'copy': {
+      const c = makeCtx(), { results, totals } = runAll(c);
+      const txt = [`⛳ ${r.courseName}, ${today()}`, ...results.filter(x => !x.bad).map(x => `${GAMES[x.g.type].name}: ${x.line}`), '',
+        ...settle(totals).map(t => `${P(t.from).name} → ${P(t.to).name}: ${usd(t.amt)}`)].join('\n');
+      navigator.clipboard?.writeText(txt).then(() => b.textContent = 'Copied ✓', () => b.textContent = "Couldn't copy here");
+      return; }
+    default: return;
+  }
+  commit();
+});
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'histForm') return;
+  e.preventDefault();
+  const f = new FormData(e.target);
+  S.history.push({ id: uid(), date: f.get('date'), course: String(f.get('course')).trim(), rating: +f.get('rating'), slope: +f.get('slope'), score: +f.get('score') });
+  commit();
+});
+window.addEventListener('hashchange', render);
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'cq') { e.preventDefault(); runSearch(e.target.value); } });
+
+/* =========================================================
+   10. SAVING – your account (if available), else this browser
+   ========================================================= */
+const KEY = 'press-golf-v1';   // same key as before, so old saves are found and upgraded
+const pill = t => { $('#saveState').textContent = t; };
+// Older saves (version 1) had one rating/slope per round; upgrade them to the tee list
+function migrate(s) {
+  if (s && s.v === 1 && s.round) {
+    const r = s.round;
+    r.tees = [{ name: r.tee || 'Tees', rating: r.rating ?? 70, slope: r.slope ?? 113, yards: null, holes: null }];
+    r.teeIdx = 0; r.ptee = {}; r.courseId = null;
+    delete r.tee; delete r.rating; delete r.slope;
+    s.myCourses = []; s.v = 2;
+  }
+  return s;
+}
+function valid(s) { s = migrate(s); return s && s.v === 2 && Array.isArray(s.players) && s.round && Array.isArray(s.round.tees) && Array.isArray(s.history) ? s : null; }
+let lsOk = true;
+function loadLocal() { try { const t = localStorage.getItem(KEY); return t ? valid(JSON.parse(t)) : null; } catch (e) { lsOk = false; return null; } }
+let docRef = null, saveTimer, chain = Promise.resolve();
+function save() { clearTimeout(saveTimer); pill('Saving…'); saveTimer = setTimeout(writeNow, 700); }
+function writeNow() {
+  const json = JSON.stringify(S);
+  try { localStorage.setItem(KEY, json); } catch (e) { lsOk = false; }
+  if (docRef) chain = chain.then(() => docRef.set({ json, at: Date.now() })).then(() => pill('Saved to your account'), () => pill(lsOk ? 'Saved on this device' : 'Not saved'));
+  else pill(lsOk ? 'Saved on this device' : 'Not saved: changes reset on reload');
+}
+async function connect() {
+  const timer = setTimeout(() => { if (!docRef) pill(lsOk ? 'Saved on this device' : 'Not saved'); }, 10000);
+  try {
+    if (!window.claude?.use) throw 0;
+    const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+    const id = db && user && await user.id();
+    if (!id) throw 0;
+    const ref = db.collection('data/users/' + id).doc('state');
+    const snap = await ref.get();
+    const data = snap && typeof snap.data === 'function' ? snap.data() : snap;
+    if (data && data.json) { const s = valid(JSON.parse(data.json)); if (s) { S = s; render(); } }
+    docRef = ref; pill('Saved to your account');
+  } catch (e) { pill(lsOk ? 'Saved on this device' : 'Not saved'); }
+  clearTimeout(timer);
+}
+
+// Start-up: load the course list (a file next to this page), then saved data, then draw
+async function loadCourses() {
+  try {
+    const res = await fetch('courses.json');
+    const data = await res.json();
+    COURSES = data.courses || []; COURSE_SOURCE = data.source || '';
+  } catch (e) { COURSES = []; }      // page still works; you can type courses in
+}
+loadCourses().then(() => {
+  S = loadLocal() || freshState();
+  render();
+  connect();
+});
+}
+</script>
+</body>
+</html>
