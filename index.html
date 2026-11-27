@@ -1781,11 +1781,11 @@ async function phoneAction(kind) {
     cloud.busy = true; cloud.msg = ''; render();
     const { error } = await cloud.sb.auth.signInWithOtp({ phone: ph });
     if (error) return ask(friendly(error));
-    cloud.codeSent = true; cloud.e164 = ph; return ask(`We texted a 6-digit code to ${prettyPhone(ph)}.`);
+    cloud.codeSent = true; cloud.e164 = ph; return ask(`We texted a code to ${prettyPhone(ph)}.`);
   }
   if (kind === 'verify') {
     const code = ($('#acCode')?.value || '').replace(/\D/g, '');
-    if (code.length < 6) return ask('Enter the 6-digit code from the text.');
+    if (code.length < 4) return ask('Enter the code from the text.');
     cloud.busy = true; cloud.msg = ''; render();
     const { error } = await cloud.sb.auth.verifyOtp({ phone: cloud.e164, token: code, type: 'sms' });
     if (error) return ask(/expired|invalid/i.test(error.message) ? 'That code is wrong or expired. Check it, or send a new one.' : friendly(error));
@@ -1861,7 +1861,7 @@ function viewAccount() {
     <div class="row" style="margin-top:12px"><button data-act="syncNow">Sync now</button><button class="ghost" data-act="signOut">Sign out</button></div>${msg}`;
   else if (cloud.method === 'phone') acct = `${methodSeg()}<p>Sign in or create an account with your phone number. We'll text you a code; there's no password to remember.</p>
     ${cloud.codeSent ? `<form id="codeForm" class="grid4" style="margin-top:8px">
-        <label class="f">6-digit code<input id="acCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></label>
+        <label class="f">Code from the text<input id="acCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required></label>
         <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Verify</button></label></form>
         <div class="row" style="margin-top:10px"><button class="ghost" data-act="phoneRestart">Use a different number</button><button class="ghost" data-act="phoneResend">Send a new code</button></div>`
       : `<form id="phoneForm" class="grid4" style="margin-top:8px">
