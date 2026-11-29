@@ -330,14 +330,7 @@ update public.live_rounds set share_code = substr(md5(gen_random_uuid()::text), 
 alter table public.live_rounds alter column share_code set default substr(md5(gen_random_uuid()::text), 1, 12);
 create unique index if not exists live_rounds_share_code on public.live_rounds (share_code);
 
-create or replace function public.round_by_code(code text)
-returns table (id uuid, course text, state jsonb, status text, updated_at timestamptz)
-language sql stable security definer set search_path = public as $$
-  select r.id, r.course, r.state, r.status, r.updated_at from public.live_rounds r
-  where length(coalesce(code, '')) >= 10 and r.share_code = code
-$$;
-revoke execute on function public.round_by_code(text) from public;
-grant execute on function public.round_by_code(text) to anon, authenticated;
+-- (round_by_code is defined in section 13)
 
 create or replace function public.join_round_by_code(code text) returns uuid
 language plpgsql security definer set search_path = public as $$
@@ -381,3 +374,119 @@ end $$;
 revoke execute on function public.accept_referral(text) from public, anon;
 grant execute on function public.accept_referral(text) to authenticated;
 
+
+-- 13) Instant updates and shared scoring
+-- Instant updates: the database pushes new notifications, friends and invites to the app right away
+do $$ begin
+  begin alter publication supabase_realtime add table public.notifications; exception when duplicate_object then null; end;
+  begin alter publication supabase_realtime add table public.friendships;   exception when duplicate_object then null; end;
+  begin alter publication supabase_realtime add table public.round_members; exception when duplicate_object then null; end;
+end $$;
+
+-- Every round gets three links: watch (share_code), keep score (score_code), edit (edit_code)
+alter table public.live_rounds add column if not exists score_code text;
+alter table public.live_rounds add column if not exists edit_code text;
+alter table public.live_rounds add column if not exists setup_rev integer not null default 0;
+update public.live_rounds set score_code = substr(md5(gen_random_uuid()::text), 1, 14) where score_code is null;
+update public.live_rounds set edit_code  = substr(md5(gen_random_uuid()::text), 1, 16) where edit_code is null;
+alter table public.live_rounds alter column score_code set default substr(md5(gen_random_uuid()::text), 1, 14);
+alter table public.live_rounds alter column edit_code  set default substr(md5(gen_random_uuid()::text), 1, 16);
+create unique index if not exists live_rounds_score_code on public.live_rounds (score_code);
+create unique index if not exists live_rounds_edit_code on public.live_rounds (edit_code);
+
+-- Opening any of the three links: returns the round and what that link is allowed to do
+drop function if exists public.round_by_code(text);
+create function public.round_by_code(code text)
+returns table (id uuid, course text, state jsonb, status text, updated_at timestamptz, role text, setup_rev integer)
+language sql stable security definer set search_path = public as $$
+  select r.id, r.course, r.state, r.status, r.updated_at,
+         case when r.edit_code = code then 'edit' when r.score_code = code then 'score' else 'view' end,
+         r.setup_rev
+  from public.live_rounds r
+  where length(coalesce(code, '')) >= 10 and code in (r.share_code, r.score_code, r.edit_code)
+$$;
+revoke execute on function public.round_by_code(text) from public;
+grant execute on function public.round_by_code(text) to anon, authenticated;
+
+-- One score, one cell: two people entering scores at once never overwrite each other
+create or replace function public.round_score(code text, pid text, hole integer, val integer) returns void
+language plpgsql security definer set search_path = public as $$
+declare r public.live_rounds;
+begin
+  select * into r from public.live_rounds
+    where length(coalesce(code, '')) >= 10 and code in (score_code, edit_code) and status = 'live';
+  if r.id is null then raise exception 'This link can''t enter scores (the round may be over)'; end if;
+  if hole < 0 or hole > 17 or (val is not null and (val < 1 or val > 15)) then raise exception 'Not a valid score'; end if;
+  if coalesce(jsonb_typeof(r.state -> 'round' -> 'scores' -> pid), '') <> 'array' then raise exception 'That player isn''t in this round'; end if;
+  update public.live_rounds
+    set state = jsonb_set(state, array['round', 'scores', pid, hole::text], coalesce(to_jsonb(val), 'null'::jsonb)), updated_at = now()
+    where id = r.id;
+end $$;
+
+-- Wolf picks (who the wolf chose on each hole) are part of keeping score too
+create or replace function public.round_wolf(code text, hole integer, pick text) returns void
+language plpgsql security definer set search_path = public as $$
+declare r public.live_rounds; s jsonb;
+begin
+  select * into r from public.live_rounds
+    where length(coalesce(code, '')) >= 10 and code in (score_code, edit_code) and status = 'live';
+  if r.id is null then raise exception 'This link can''t enter scores (the round may be over)'; end if;
+  if hole < 0 or hole > 17 then raise exception 'Not a valid hole'; end if;
+  s := jsonb_set(r.state, '{round,wolf}', coalesce(r.state -> 'round' -> 'wolf', '{}'::jsonb));
+  s := case when pick is null then s #- array['round', 'wolf', hole::text]
+            else jsonb_set(s, array['round', 'wolf', hole::text], to_jsonb(pick)) end;
+  update public.live_rounds set state = s, updated_at = now() where id = r.id;
+end $$;
+
+-- Setup (players, games, course): saved whole, but scores and wolf picks always come from the server copy.
+-- base_rev is the version the sender last saw: a stale copy can't wipe out someone else's newer changes.
+create or replace function public.round_merge(old_state jsonb, new_state jsonb) returns jsonb
+language sql immutable set search_path = public as $$
+  select jsonb_set(jsonb_set(new_state, '{round,scores}',
+           coalesce(new_state -> 'round' -> 'scores', '{}'::jsonb) || coalesce(old_state -> 'round' -> 'scores', '{}'::jsonb)),
+         '{round,wolf}', coalesce(old_state -> 'round' -> 'wolf', '{}'::jsonb))
+$$;
+create or replace function public.round_setup_part(s jsonb) returns jsonb
+language sql immutable set search_path = public as $$
+  select s #- '{round,scores}' #- '{round,wolf}' #- '{round,hole}' #- '{round,liveId}' #- '{round,shareCode}' #- '{round,codes}'
+$$;
+
+-- Editors (edit link)
+create or replace function public.round_setup(code text, new_state jsonb, base_rev integer) returns integer
+language plpgsql security definer set search_path = public as $$
+declare r public.live_rounds; m jsonb;
+begin
+  select * into r from public.live_rounds where length(coalesce(code, '')) >= 10 and edit_code = code and status = 'live';
+  if r.id is null then raise exception 'This link can''t change the setup (the round may be over)'; end if;
+  if base_rev <> r.setup_rev then return -1; end if;   -- someone changed it first: reload and try again
+  m := public.round_merge(r.state, new_state);
+  m := jsonb_set(m, '{host}', coalesce(r.state -> 'host', '""'::jsonb));
+  update public.live_rounds set state = m, setup_rev = setup_rev + 1, course = coalesce(m -> 'round' ->> 'courseName', course), updated_at = now()
+    where id = r.id;
+  return r.setup_rev + 1;
+end $$;
+
+-- The host's app saving its copy
+create or replace function public.round_publish(rid uuid, new_state jsonb, base_rev integer) returns integer
+language plpgsql security definer set search_path = public as $$
+declare r public.live_rounds; m jsonb;
+begin
+  select * into r from public.live_rounds where id = rid and host = auth.uid();
+  if r.id is null then raise exception 'Not your round'; end if;
+  if base_rev <> r.setup_rev then return -1; end if;   -- an editor changed it: the host's app reloads first
+  m := public.round_merge(r.state, new_state);
+  if public.round_setup_part(m) is distinct from public.round_setup_part(r.state) then
+    update public.live_rounds set state = m, setup_rev = setup_rev + 1, course = coalesce(m -> 'round' ->> 'courseName', course), updated_at = now() where id = r.id;
+    return r.setup_rev + 1;
+  end if;
+  return r.setup_rev;
+end $$;
+
+revoke execute on function public.round_score(text, text, integer, integer) from public;
+revoke execute on function public.round_wolf(text, integer, text) from public;
+revoke execute on function public.round_setup(text, jsonb, integer) from public;
+revoke execute on function public.round_publish(uuid, jsonb, integer) from public, anon;
+grant execute on function public.round_score(text, text, integer, integer) to anon, authenticated;
+grant execute on function public.round_wolf(text, integer, text) to anon, authenticated;
+grant execute on function public.round_setup(text, jsonb, integer) to anon, authenticated;
+grant execute on function public.round_publish(uuid, jsonb, integer) to authenticated;

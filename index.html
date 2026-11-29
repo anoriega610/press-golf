@@ -89,6 +89,11 @@ sup{color:var(--green);font-size:10px}
 .tx{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .tx .amt{font:700 26px 'Barlow Condensed',sans-serif}
 .venmo{background:#008cff;color:#fff;border-color:transparent}
+.links{display:grid;gap:8px}
+.links>div{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.links>div .hint{grid-column:1;margin:0}
+.links>div button{grid-column:2;grid-row:1/3}
+.tight{padding-top:10px;padding-bottom:10px}
 .invite{background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.35);border-radius:14px;padding:12px 14px;margin:0 0 14px;gap:10px}
 .paybar{border-color:#008cff;position:sticky;top:8px;z-index:6;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 .tx.mine{background:linear-gradient(90deg,rgba(34,197,94,.10),transparent);border-radius:8px;padding-inline:8px}
@@ -584,13 +589,13 @@ function viewSetup() {
   return `
   <section class="card">
     <h2>Course</h2>
-    <div class="row">
+    ${inShared ? '<p class="hint">Pick from the list below. Searching for new courses is for the host.</p>' : `<div class="row">
       <input id="cq" type="search" placeholder="Search any US course" value="${esc(search.q)}" style="flex:1 1 150px;width:auto" aria-label="Search courses">
       <button class="pri" data-act="searchCourse">Search</button>
     </div>
     ${search.msg ? `<p class="hint">${esc(search.msg)}</p>` : ''}
     ${search.results.length ? `<div class="row" style="margin-top:8px">${search.results.map(c =>
-      `<button class="ghost" data-act="pickRemote" data-id="${esc(c.id)}">${esc(c.name)}<span class="hint" style="margin:0">${esc([c.city, c.state].filter(Boolean).join(', '))}</span></button>`).join('')}</div>` : ''}
+      `<button class="ghost" data-act="pickRemote" data-id="${esc(c.id)}">${esc(c.name)}<span class="hint" style="margin:0">${esc([c.city, c.state].filter(Boolean).join(', '))}</span></button>`).join('')}</div>` : ''}`}
 
     <div class="grid4" style="margin-top:14px">
       <label class="f" style="grid-column:span 2">Or pick from your courses (works offline)
@@ -622,10 +627,10 @@ function viewSetup() {
       ${holeRow('Par', 'pars', 3, 6)}${holeRow('SI', 'si', 1, 18)}
     </table></div>
     ${siOk ? '' : '<p class="warn">SI (stroke index) should use each number from 1 to 18 exactly once. 1 is the hardest hole.</p>'}
-    <div class="row" style="margin-top:12px">
+    ${inShared ? '' : `<div class="row" style="margin-top:12px">
       <button data-act="saveCourse">${isMine ? 'Update in My courses' : 'Save to My courses'}</button>
       ${isMine ? '<button class="ghost" data-act="forgetCourse">Remove from My courses</button>' : ''}
-    </div>
+    </div>`}
     <p class="hint">${COURSES.length ? `${COURSES.length} San Diego-area courses built in. ` : ''}Course list from <a href="https://opengolfapi.org" target="_blank" rel="noopener">OpenGolfAPI</a>, course data © OpenStreetMap contributors (ODbL). It's community data, so check it against the scorecard. Not found? Choose "Not listed" and type it in, then save it to My courses.</p>
   </section>
 
@@ -667,7 +672,7 @@ function viewSetup() {
   ${startBar(c)}`;
 }
 function friendPicker() {
-  if (!cloud.user || !social.ready) return '';
+  if (inShared || !cloud.user || !social.ready) return '';
   const r = R(), avail = social.friends.filter(f => { const p = S.players.find(x => x.friendId === f.id); return !p || !r.playing.includes(p.id); });
   if (!social.friends.length) return '<a class="btn ghost" href="#social">+ Find friends</a>';
   if (!avail.length) return '';
@@ -763,6 +768,7 @@ const anyScores = () => Object.values(R().scores || {}).some(a => a && a.some(v 
 const isStarted = () => R().started ?? anyScores();
 function viewRound() {
   const r = R(), c = makeCtx();
+  if (inShared && !isStarted()) return `<section class="card"><h2>${esc(r.courseName)}</h2><p class="hint">The host hasn't started the round yet.</p></section>`;
   if (!isStarted() || editing) return (editing ? `<section class="card row"><div><h3>Editing the round in progress</h3><p class="hint" style="margin:2px 0 0">Changes apply to the live round. Scores are kept.</p></div></section>` : '') + viewSetup();
   if (!c.ids.length) { editing = true; return viewSetup(); }
   const parts = playParts(), done = HOLES.filter(c.done).length, dt = r.tees[r.teeIdx] || r.tees[0];
@@ -772,23 +778,29 @@ function viewRound() {
   <section class="card">
     <div class="rhead"><div><h2 style="margin:0">${esc(r.courseName)}</h2>
       <p class="hint" style="margin:2px 0 0">${esc(dt.name)} · ${c.ids.length} players · ${done === 18 ? 'all 18 in' : done ? 'thru ' + done : 'not started'}</p></div>
-      <button class="ghost" data-act="editSetup">Edit setup</button></div>
+      ${inShared === 'score' ? '' : '<button class="ghost" data-act="editSetup">Edit setup</button>'}</div>
     <div class="seg" role="tablist" aria-label="Round view">${seg.map(([k, l]) =>
       `<button role="tab" aria-selected="${roundMode === k}" class="${roundMode === k ? 'on' : ''}" data-act="rmode" data-m="${k}">${l}</button>`).join('')}</div>
   </section>
   ${body}
-  <section class="card row">
-    <div style="flex:1 1 220px"><h3>Share this round</h3><p class="hint" style="margin:2px 0 0">Text a link so anyone can follow the scorecard and games live, no app needed. People with Strokes can join and get the payout summary.</p>
-      ${roundLinkErr ? `<p class="warn" style="margin:4px 0 0">${esc(roundLinkErr)}</p>` : ''}</div>
-    <button class="pri end" data-act="shareRound">${cloud.user ? 'Share round link' : 'Sign in to share'}</button>
-  </section>
-  <section class="card row">
+  ${inShared ? '' : `<section class="card">
+    <h3>Share this round</h3>
+    <p class="hint" style="margin:2px 0 10px">Text a link. It opens in any browser, no app or account needed, and updates the moment a score goes in.</p>
+    ${roundLinkErr ? `<p class="warn" style="margin:0 0 8px">${esc(roundLinkErr)}</p>` : ''}
+    ${cloud.user ? `<div class="links">
+      <div><b>Viewer</b><span class="hint">Watch the scorecard and games</span><button data-act="shareLink" data-k="view">Share</button></div>
+      <div><b>Score keeper</b><span class="hint">Can enter scores</span><button data-act="shareLink" data-k="score">Share</button></div>
+      <div><b>Editor</b><span class="hint">Scores, plus players, games and course</span><button data-act="shareLink" data-k="edit">Share</button></div>
+    </div><p class="hint" style="margin:8px 0 0">Anyone with a link can do what it allows, so send each one only to your group.</p>`
+    : '<a class="btn pri" href="#account">Sign in to share links</a>'}
+  </section>`}
+  ${inShared ? '' : `<section class="card row">
     <div style="flex:1 1 220px"><h3>Done playing?</h3><p class="hint" style="margin:2px 0 0">Finish saves the round to your history and season money. Discard throws the scores away.</p></div>
     <div class="row end">
       <button data-act="discardRound">Discard round</button>
       ${done ? '<button class="pri" data-act="finishRound">Finish &amp; save round</button>' : ''}
     </div>
-  </section>`;
+  </section>`}`;
 }
 
 /* ---------- Game sheets: each game's results, hole by hole ---------- */
@@ -1234,15 +1246,18 @@ function render() {
     ab.setAttribute('aria-label', u ? 'Account: ' + (u.email || u.phone || '') + (social.incoming.length ? `, ${social.incoming.length} friend request${social.incoming.length === 1 ? '' : 's'}` : '') : 'Account: sign in'); }
   $('#view').innerHTML = VIEWS[t]();
   if (t === 'handicap') hookChart();
+  rtMe(); rtRounds();
 }
 // Re-render after the browser has moved focus, then put focus back where it was
 function renderSoon() { setTimeout(() => { const id = document.activeElement?.id; render(); if (id) document.getElementById(id)?.focus(); }, 0); }
-function commit() { S.sample = false; S.updatedAt = Date.now(); save(); renderSoon(); }
+function commit() { if (inShared) return renderSoon();   // shared round: changes were already sent
+  S.sample = false; S.updatedAt = Date.now(); save(); renderSoon(); }
 
 /* =========================================================
    9. EVENTS – one listener per event type, routed by data-* attributes
    ========================================================= */
-document.addEventListener('change', e => {
+document.addEventListener('change', e => sharedWrap(e, onChange));
+function onChange(e) {
   const el = e.target, d = el.dataset, r = R(), v = el.type === 'checkbox' ? el.checked : el.value;
   if (d.f) r[d.f] = ['rating', 'slope', 'allowance'].includes(d.f) ? (+v || 0) : v;
   else if (d.arr) r[d.arr][+d.i] = Math.max(+el.min, Math.min(+el.max, Math.round(+v) || +el.min));
@@ -1264,8 +1279,9 @@ document.addEventListener('change', e => {
     else t[d.k] = d.k === 'slope' ? Math.max(55, Math.min(155, Math.round(+v) || 113)) : (+v || 0); }
   else return;
   commit();
-});
-document.addEventListener('click', e => {
+}
+document.addEventListener('click', e => sharedWrap(e, onClick));
+function onClick(e) {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const r = R(), d = b.dataset;
   if (d.act === 'searchCourse') return runSearch($('#cq').value);   // async actions handle their own saving
@@ -1306,7 +1322,7 @@ document.addEventListener('click', e => {
   if (d.act === 'paySkip' && payQ) { payQ.i++; return render(); }
   if (d.act === 'payStop') { payQ = null; return render(); }
   if (d.act === 'shareInvite') return shareInvite(b);
-  if (d.act === 'shareRound') return shareRoundLink(b);
+  if (d.act === 'shareLink') return shareRoundLink(b, d.k);
   if (d.act === 'joinByCode') return joinByCode(live.code);
   if (d.act === 'joinAfterSignup') { store.set('strokes-join', live.code); cloud.mode = 'signup'; cloud.msg = ''; location.hash = '#account'; return; }
   if (d.act === 'liveSummary') { summary.kind = 'live'; summary.id = live.data.id; summary.err = ''; summary.data = { date: (live.data.updated_at || '').slice(0, 10), state: live.data.state }; location.hash = '#summary'; return; }
@@ -1351,8 +1367,9 @@ document.addEventListener('click', e => {
     case 'newRound':
       if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Tap again to clear'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Clear scores'; } }, 3000); return; }
       archiveRound(); r.scores = {}; r.wolf = {}; r.hole = 0; r.started = false; location.hash = '#round'; break;
-    case 'finishRound': S.lastSummary = { date: today(), state: JSON.parse(JSON.stringify({ players: S.players.filter(p => r.playing.includes(p.id)), round: r })) }; summary.kind = 'local'; payQ = null;
-      closeLive('finished'); archiveRound(); r.scores = {}; r.wolf = {}; r.hole = 0; r.started = false; editing = false; location.hash = '#summary'; break;
+    case 'finishRound':
+      if (R().liveId && cloud.user && !b.dataset.pulled) { b.dataset.pulled = 1; b.textContent = 'Getting the last scores…'; pullHostRound().finally(() => { finishRoundNow(); commit(); }); return; }
+      finishRoundNow(); break;
     case 'startRound': r.started = true; editing = false; roundMode = 'enter'; if (!anyScores()) r.hole = 0; window.scrollTo(0, 0); inviteFriends(friendIdsInRound()); break;
     case 'editSetup': editing = true; window.scrollTo(0, 0); render(); return;
     case 'backToScoring': editing = false; window.scrollTo(0, 0); render(); return;
@@ -1383,7 +1400,7 @@ document.addEventListener('click', e => {
     default: return;
   }
   commit();
-});
+}
 document.addEventListener('submit', e => {
   if (e.target.id === 'authForm') { e.preventDefault(); return authAction(cloud.mode === 'signup' ? 'signUp' : 'signIn'); }
   if (e.target.id === 'newPassForm') { e.preventDefault(); return authAction('newPass'); }
@@ -1427,6 +1444,11 @@ function migrate(s) {
   }
   if (s?.round && s.round.started === undefined) s.round.started = Object.values(s.round.scores || {}).some(a => a && a.some(v => v != null));
   return s;
+}
+function finishRoundNow() {
+  const r = R();
+  S.lastSummary = { date: today(), state: JSON.parse(JSON.stringify({ players: S.players.filter(p => r.playing.includes(p.id)), round: r })) }; summary.kind = 'local'; payQ = null;
+  closeLive('finished'); archiveRound(); r.scores = {}; r.wolf = {}; r.hole = 0; r.started = false; editing = false; location.hash = '#summary';
 }
 function valid(s) { s = migrate(s); return s && s.v === 2 && Array.isArray(s.players) && s.round && Array.isArray(s.round.tees) && Array.isArray(s.history) ? s : null; }
 let lsOk = true, saveTimer;
@@ -1727,7 +1749,11 @@ async function ensureLive() {
   liveCreating = (async () => {
     const { data, error } = await cloud.sb.from('live_rounds').insert({ host: cloud.user.id, course: R().courseName, state: liveState() }).select('*').single();
     if (error) throw error;
-    R().liveId = data.id; R().shareCode = data.share_code || null; S.updatedAt = Date.now(); saveLocal(); save();
+    R().liveId = data.id; R().shareCode = data.share_code || null;
+    R().codes = { view: data.share_code, score: data.score_code, edit: data.edit_code };
+    S.liveSync = { id: data.id, rev: data.setup_rev || 0 };
+    S.updatedAt = Date.now(); saveLocal(); save();
+    rtRounds();
     return data.id;
   })();
   try { return await liveCreating; } finally { liveCreating = null; }
@@ -1749,14 +1775,23 @@ let liveTimer;
 function publishLive() {
   if (!cloud.user || !R().liveId) return;
   clearTimeout(liveTimer);
-  liveTimer = setTimeout(() => cloud.sb.from('live_rounds').update({ state: liveState(), course: R().courseName, updated_at: new Date().toISOString() }).eq('id', R().liveId)
-    .then(({ error }) => error && console.error(error)), 400);
+  liveTimer = setTimeout(async () => {
+    const id = R().liveId; if (!id) return;
+    if (S.liveSync?.id !== id || !R().codes?.edit) await pullHostRound();   // first time on this device
+    if (R().liveId !== id) return;
+    const { data, error } = await cloud.sb.rpc('round_publish', { rid: id, new_state: liveState(), base_rev: S.liveSync?.rev ?? 0 });
+    if (error) return console.error(error);
+    if (data === -1) return pullHostRound();                  // an editor changed the setup first: take theirs
+    if (data !== S.liveSync.rev) { S.liveSync.rev = data; saveLocal(); ping(id); }
+    retryCells(hostSync, R().codes?.edit);
+  }, 400);
 }
 async function closeLive(status) {
   const id = R().liveId; if (!cloud.user || !id) return;
   const state = liveState();
-  R().liveId = null; R().shareCode = null; social.members = [];
+  R().liveId = null; R().shareCode = null; R().codes = null; social.members = []; hostSync.pend = {};
   await cloud.sb.from('live_rounds').update({ state, status, updated_at: new Date().toISOString() }).eq('id', id);
+  ping(id); rtRounds();   // tell everyone watching, then stop listening
 }
 // Post a finished round to friends
 async function createPost(entry) {
@@ -1793,14 +1828,20 @@ async function feedAction(kind, a, b) {
 
 // Watching a live round: a friend's (you're a member) or anyone's through its share link
 const live = { id: null, code: null, data: null, at: 0, mode: 'card', err: '', joining: false };
-function openLive(id) { live.id = id; live.code = null; live.data = null; live.mode = 'card'; live.err = ''; location.hash = '#live'; fetchLive(); }
+function openLive(id) { shared.hole = null; shared.pend = {}; live.id = id; live.code = null; live.data = null; live.mode = 'card'; live.err = ''; location.hash = '#live'; fetchLive(); }
 async function fetchLive() {
   if (!cloud.sb) return;
   let data, error;
   if (live.code) {   // share link: works without an account
     ({ data, error } = await cloud.sb.rpc('round_by_code', { code: live.code }));
     data = Array.isArray(data) ? data[0] : data;
-    if (data) live.id = data.id;
+    if (data) {
+      live.id = data.id; shared.role = data.role || 'view';
+      if (shared.setupPending) return;             // your setup change is still on its way up
+      shared.rev = data.setup_rev || 0;
+      const r = data.state?.round;
+      if (r) { r.scores ||= {}; overlayPending(shared, r); if (shared.hole != null) r.hole = shared.hole; }
+    }
   } else {
     if (!live.id || !cloud.user) return;
     ({ data, error } = await cloud.sb.from('live_rounds').select('*').eq('id', live.id).maybeSingle());
@@ -1809,6 +1850,145 @@ async function fetchLive() {
   else { live.data = data; live.at = Date.now(); live.err = ''; }
   if (route() === 'live') render();
 }
+
+/* ---------- Shared rounds: score-keepers and editors working on someone else's round ----------
+   Scores go up one cell at a time (round_score), so people entering at once never overwrite each other.
+   Setup (players, games, course) goes up whole with a version number (setup_rev); a stale copy is refused. */
+const shared = { role: 'view', rev: 0, pend: {}, chain: Promise.resolve(), setupPending: 0, hole: null, mode: 'enter', editing: false, msg: '' };
+const hostSync = { pend: {} };            // the host's own score cells still on their way up
+let inShared = null;                      // 'score' or 'edit' while drawing or changing someone else's round
+const sharedRole = () => live.code && live.data && live.data.status === 'live' && live.data.state?.round?.started ? shared.role : 'view';
+function withShared(fn) {
+  if (inShared) return fn();             // already drawing the shared round
+  const saved = S, se = editing, sm = roundMode, si = inShared, st = live.data.state;
+  S = { ...saved, players: st.players, round: st.round, myCourses: [], sample: false, meId: st.players.find(p => p.friendId && p.friendId === cloud.user?.id)?.id || '-' };
+  editing = shared.editing; roundMode = shared.mode; inShared = sharedRole();
+  try { return fn(); }
+  finally { shared.editing = editing; shared.mode = roundMode; S = saved; editing = se; roundMode = sm; inShared = si; }
+}
+const setupPart = st => { const c = JSON.parse(JSON.stringify(st)); ['scores', 'wolf', 'hole', 'liveId', 'shareCode', 'codes'].forEach(k => delete c.round[k]); return JSON.stringify(c); };
+const cellsOf = r => JSON.parse(JSON.stringify({ scores: r.scores || {}, wolf: r.wolf || {} }));
+const SCORE_ACTS = new Set(['sc', 'go', 'wolf', 'rmode', 'liveMode', 'venmo', 'joinByCode', 'joinAfterSignup', 'liveSummary', 'sharedDismiss']);
+const HOST_ONLY = new Set(['finishRound', 'discardRound', 'newRound', 'startRound', 'shareLink', 'searchCourse', 'pickRemote', 'addFriend', 'frToRound', 'saveCourse', 'forgetCourse', 'postRound', 'copy']);
+// Every click and change goes through here: normal on your own round, redirected on a shared one
+function sharedWrap(e, fn) {
+  const role = route() === 'live' ? sharedRole() : 'view';
+  if (role === 'view') {                  // your own round: send score cells up if it's live
+    const b = e.type === 'click' ? e.target.closest('[data-act]') : null;
+    if (!b || !['sc', 'wolf'].includes(b.dataset.act) || !R().liveId || !cloud.user) return fn(e);
+    const before = cellsOf(R()); fn(e); sendCells(hostSync, before, R(), () => R().codes?.edit, R().liveId); return;
+  }
+  if (!e.target.closest('#view')) return fn(e);   // header and tabs still act on your own data
+  if (e.type === 'click') {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const act = b.dataset.act;
+    if (act === 'sharedDismiss') { shared.msg = ''; return render(); }
+    if (HOST_ONLY.has(act) || (role === 'score' && !SCORE_ACTS.has(act))) { shared.msg = role === 'score' ? 'This link can enter scores. Only the host or an editor can change the setup.' : 'Only the host can do that.'; return render(); }
+  } else {
+    const d = e.target.dataset;
+    if (role === 'score' || d.me || d.share) return;
+  }
+  const st = live.data.state, before = cellsOf(st.round), setup = setupPart(st);
+  withShared(() => fn(e));
+  shared.hole = st.round.hole;
+  sendCells(shared, before, st.round, () => live.code, live.id);
+  if (role === 'edit' && setupPart(st) !== setup) sendSetup();
+}
+// Compare score cells and wolf picks before/after a change and send the ones that moved
+function sendCells(ctx, before, r, code, id) {
+  for (const pid of Object.keys(r.scores || {})) { const a = r.scores[pid] || [], o = before.scores[pid]; if (!o) continue;
+    HOLES.forEach(h => { if ((a[h] ?? null) !== (o[h] ?? null)) sendCell(ctx, code, id, 's', pid, h, a[h] ?? null); }); }
+  const w = r.wolf || {}, ow = before.wolf;
+  HOLES.forEach(h => { if ((w[h] ?? null) !== (ow[h] ?? null)) sendCell(ctx, code, id, 'w', null, h, w[h] ?? null); });
+}
+async function sendCell(ctx, code, id, kind, pid, h, v) {
+  const k = kind === 's' ? pid + '|' + h : 'w|' + h;
+  ctx.pend[k] = { kind, pid, h, v };
+  let c = code();
+  if (!c && ctx === hostSync) { await pullHostRound(); c = code(); }
+  if (!c) return;
+  const { error } = kind === 's' ? await cloud.sb.rpc('round_score', { code: c, pid, hole: h, val: v })
+                                 : await cloud.sb.rpc('round_wolf', { code: c, hole: h, pick: v });
+  if (ctx.pend[k] && ctx.pend[k].v === v && !error) delete ctx.pend[k];
+  if (error) { console.error(error); if (ctx === shared) { delete ctx.pend[k]; shared.msg = "Couldn't save that: " + error.message; fetchLive(); } return; }
+  ping(id);
+}
+function retryCells(ctx, c) {
+  if (!c) return;
+  Object.values(ctx.pend).forEach(p => sendCell(ctx, () => c, R().liveId, p.kind, p.pid, p.h, p.v));
+}
+// Put cells that are still on their way up back on top of a fresh copy from the server
+function overlayPending(ctx, r) {
+  Object.values(ctx.pend).forEach(p => {
+    if (p.kind === 's') { (r.scores[p.pid] ||= HOLES.map(() => null))[p.h] = p.v; }
+    else { r.wolf ||= {}; if (p.v == null) delete r.wolf[p.h]; else r.wolf[p.h] = p.v; }
+  });
+}
+function sendSetup() {
+  shared.setupPending++;
+  shared.chain = shared.chain.then(async () => {
+    const { data, error } = await cloud.sb.rpc('round_setup', { code: live.code, new_state: live.data.state, base_rev: shared.rev });
+    shared.setupPending--;
+    if (error) shared.msg = "Couldn't save that change: " + error.message;
+    else if (data === -1) shared.msg = 'Someone changed the setup at the same time, so you\'re seeing the latest. Make your change again if it\'s missing.';
+    else { shared.rev = data; ping(live.id); }
+    if (!shared.setupPending) await fetchLive();
+  });
+}
+// The host's app taking in what score-keepers and editors did
+async function pullHostRound() {
+  const id = R().liveId; if (!cloud.user || !id) return;
+  const { data, error } = await cloud.sb.from('live_rounds').select('state, setup_rev, share_code, score_code, edit_code').eq('id', id).maybeSingle();
+  if (error || !data || R().liveId !== id) return;
+  const r = R(), rs = data.state?.round || {}, before = JSON.stringify([S.players, r]);
+  r.codes = { view: data.share_code, score: data.score_code, edit: data.edit_code };
+  const known = S.liveSync?.id === id ? S.liveSync.rev : -1;
+  if (data.setup_rev > known && rs.pars) {   // an editor changed players, games or the course
+    const keep = { scores: r.scores, wolf: r.wolf, hole: r.hole, liveId: r.liveId, shareCode: r.shareCode, codes: r.codes, started: r.started };
+    Object.keys(r).forEach(k => delete r[k]); Object.assign(r, JSON.parse(JSON.stringify(rs)), keep);
+    for (const p of data.state.players || []) { const mine = P(p.id);
+      if (mine) { if (p.id !== S.meId) Object.assign(mine, { name: p.name, index: p.index, venmo: p.venmo }); } else S.players.push({ ...p }); }
+  }
+  S.liveSync = { id, rev: Math.max(data.setup_rev, known) };
+  for (const pid of Object.keys(rs.scores || {})) { const a = r.scores[pid] ||= HOLES.map(() => null);
+    HOLES.forEach(h => { if (!hostSync.pend[pid + '|' + h]) a[h] = rs.scores[pid][h] ?? null; }); }
+  const w = {}; Object.entries(rs.wolf || {}).forEach(([h, v]) => w[h] = v); r.wolf = w;
+  overlayPending(hostSync, r);
+  if (JSON.stringify([S.players, r]) !== before) { S.updatedAt = Date.now(); saveLocal(); if (cloud.user) pushUp(); if (['round', 'home', 'results'].includes(route())) render(); }
+}
+
+/* ---------- Instant updates (Supabase Realtime) ----------
+   Your notifications, friends and invites arrive the moment they happen.
+   Rounds use a "something changed" signal on a channel; everyone watching reloads it right away. */
+const rt = { me: null, meId: null, rounds: {}, timers: {} };
+function rtMe() {
+  if (!cloud.sb?.channel) return;
+  const uid = cloud.user?.id || null;
+  if (rt.meId === uid) return;
+  if (rt.me) { cloud.sb.removeChannel(rt.me); rt.me = null; }
+  rt.meId = uid; if (!uid) return;
+  const kick = () => { clearTimeout(rt.timers.me); rt.timers.me = setTimeout(() => { cloud.lastPull = Date.now(); loadSocial(); }, 250); };
+  rt.me = cloud.sb.channel('me-' + uid)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${uid}` }, kick)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'friendships' }, kick)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'round_members', filter: `user_id=eq.${uid}` }, kick)
+    .subscribe();
+}
+function rtRounds() {
+  if (!cloud.sb?.channel) return;
+  const want = new Set();
+  if (cloud.user && R()?.liveId) want.add(R().liveId);
+  if (route() === 'live' && live.id && live.data?.status !== 'finished') want.add(live.id);
+  for (const id of Object.keys(rt.rounds)) if (!want.has(id)) { cloud.sb.removeChannel(rt.rounds[id]); delete rt.rounds[id]; }
+  for (const id of want) if (!rt.rounds[id])
+    rt.rounds[id] = cloud.sb.channel('round-' + id, { config: { broadcast: { self: false } } })
+      .on('broadcast', { event: 'changed' }, () => roundChanged(id)).subscribe();
+}
+function roundChanged(id) {
+  clearTimeout(rt.timers[id]);
+  rt.timers[id] = setTimeout(() => { if (R().liveId === id) pullHostRound(); if (route() === 'live' && live.id === id) fetchLive(); }, 120);
+}
+function ping(id) { if (id && rt.rounds[id]) rt.rounds[id].send({ type: 'broadcast', event: 'changed', payload: {} }); }
 
 // Share links
 //   ?watch=CODE   follow a round's scorecard and games live (no account needed)
@@ -1835,19 +2015,19 @@ async function shareInvite(btn) {
   const url = `${appUrl()}?ref=${encodeURIComponent(u)}`;
   await shareOrCopy(btn, 'Join me on Strokes', `Join me on Strokes, the golf games and side-bets app. Sign up here and we'll be friends automatically: ${url}`, 'Link copied. Paste it in a text');
 }
-async function shareRoundLink(btn) {
+async function shareRoundLink(btn, kind = 'view') {
   if (!cloud.user) { cloud.msg = 'Sign in to share a live link to your round.'; location.hash = '#account'; return; }
   try {
     const id = await ensureLive();
-    if (!R().shareCode) {
-      const { data, error } = await cloud.sb.from('live_rounds').select('share_code').eq('id', id).single();
-      if (error) throw error;
-      if (!data.share_code) throw new Error('Round links need a one-time database update (run supabase/social.sql).');
-      R().shareCode = data.share_code; saveLocal(); save();
-    }
+    if (!R().codes?.[kind]) await pullHostRound();
+    const code = R().codes?.[kind];
+    if (!code) throw new Error('Round links need a one-time database update (run supabase/social.sql).');
     publishLive();
-    const url = `${appUrl()}?watch=${R().shareCode}`;
-    await shareOrCopy(btn, 'Follow our round', `Follow our round at ${R().courseName} live on Strokes: scorecard, games and who owes what. ${url}`, 'Link copied. Paste it in a text');
+    const url = `${appUrl()}?watch=${code}`, where = R().courseName;
+    const text = kind === 'edit' ? `Help run our round at ${where} on Strokes. This link lets you enter scores and change players, games and the course: ${url}`
+      : kind === 'score' ? `Help keep score for our round at ${where} on Strokes. This link lets you enter scores: ${url}`
+      : `Follow our round at ${where} live on Strokes: scorecard, games and who owes what. ${url}`;
+    await shareOrCopy(btn, 'Strokes round', text, 'Link copied. Paste it in a text');
   } catch (e) { console.error(e); if (btn) btn.textContent = 'Couldn\'t make a link'; roundLinkErr = e.message || ''; render(); }
 }
 let roundLinkErr = '';
@@ -1890,6 +2070,13 @@ function viewLive() {
         : `<h3>Get Strokes, free</h3><p class="hint" style="margin:2px 0 0">Make an account to join this round, get the final summary with Venmo links, and run your own games.</p>`}</div>
       <div class="row end">${fin}${member ? '' : cloud.user ? `<button class="pri" data-act="joinByCode" ${live.joining ? 'disabled' : ''}>${live.joining ? 'Joining…' : 'Join round'}</button>` : `<button class="pri" data-act="joinAfterSignup">Sign up &amp; join</button>`}</div></section>`;
   if (!st.round || !st.players) return `<section class="card"><h2>${esc(live.data.course)}</h2><p class="hint">The host hasn't started scoring yet. This page updates on its own.</p></section>${joinCard}`;
+  const role = sharedRole();
+  if (role !== 'view') {
+    const msg = shared.msg ? `<section class="card row"><p class="warn" style="flex:1 1 200px;margin:0">${esc(shared.msg)}</p><button class="ghost end" data-act="sharedDismiss">OK</button></section>` : '';
+    return `<section class="card row tight"><div style="flex:1 1 200px"><span class="chip good">${role === 'edit' ? 'Editor' : 'Score keeper'}</span>
+      <span class="hint" style="margin-left:6px">${esc(st.host || 'The host')}'s round · changes show for everyone instantly</span></div>
+      <a class="btn ghost end" href="${back}">Leave</a></section>${msg}${withShared(() => viewRound())}${joinCard}`;
+  }
   const seg = [['card', 'Card'], ['games', 'Games'], ['strokes', 'Strokes']];
   return withRound(st, () => {
     const c = makeCtx(), done = HOLES.filter(c.done).length;
