@@ -1321,6 +1321,7 @@ function onClick(e) {
   if (d.act === 'payNext' && payQ) { const it = payQ.items[payQ.i]; payQ.i++; render(); return openVenmo(it.user, 'pay', it.amt, it.note); }
   if (d.act === 'paySkip' && payQ) { payQ.i++; return render(); }
   if (d.act === 'payStop') { payQ = null; return render(); }
+  if (d.act === 'checkGhin') return checkGhin(d.g);
   if (d.act === 'shareInvite') return shareInvite(b);
   if (d.act === 'shareLink') return shareRoundLink(b, d.k);
   if (d.act === 'joinByCode') return joinByCode(live.code);
@@ -1475,7 +1476,7 @@ function initCloud() {
     cloud.user = u;
     if (event === 'PASSWORD_RECOVERY') { cloud.recovery = true; location.hash = '#account'; }
     // Supabase asks us not to call it again inside this callback, so the sync waits a tick
-    if (u && changed) setTimeout(() => { syncDown(); handlePendingLinks(); }, 0);   // syncDown also loads friends
+    if (u && changed) setTimeout(() => { syncDown(); handlePendingLinks(); setTimeout(syncGhin, 2500); }, 0);   // syncDown also loads friends
     if (!u) { pill(localLabel()); Object.assign(social, { ready: false, profile: null, friends: [], incoming: [], outgoing: [], results: [], msg: '' }); }
     render();
   });
@@ -1688,7 +1689,7 @@ function socialCards() {
     <h3 style="margin-top:16px">Your friends${social.friends.length ? ` (${social.friends.length})` : ''}</h3>
     ${social.friends.length ? `<ul class="list">${social.friends.map(f => `<li><div>${who(f)}
         <div class="sub">Index ${esc(showIdx(f.handicap_index == null ? null : +f.handicap_index))}${f.venmo ? ' · Venmo @' + esc(f.venmo) : ''}${f.ghin ? ' · GHIN ' + esc(f.ghin) : ''}</div></div>
-        <div class="row" style="justify-content:flex-end">${S.players.some(p => p.friendId === f.id && R().playing.includes(p.id)) ? '<span class="chip good">In your round</span>' : `<button class="pri" data-act="frToRound" data-id="${esc(f.id)}">Add to round</button>`}<button class="ghost" data-act="frUnfriend" data-fid="${esc(f.fid)}">Remove</button></div></li>`).join('')}</ul>`
+        <div class="row" style="justify-content:flex-end">${f.ghin ? `<button class="ghost" data-act="checkGhin" data-g="${esc(f.ghin)}">Check on GHIN</button>` : ''}${S.players.some(p => p.friendId === f.id && R().playing.includes(p.id)) ? '<span class="chip good">In your round</span>' : `<button class="pri" data-act="frToRound" data-id="${esc(f.id)}">Add to round</button>`}<button class="ghost" data-act="frUnfriend" data-fid="${esc(f.fid)}">Remove</button></div></li>`).join('')}</ul>`
       : '<p class="hint">No friends yet. Ask your group to sign up, set a username, and find each other here.</p>'}
 
     ${social.outgoing.length ? `<h3 style="margin-top:16px">Sent requests</h3><ul class="list">${social.outgoing.map(x => `<li><div>${who(x)}</div>
@@ -1989,6 +1990,43 @@ function roundChanged(id) {
   rt.timers[id] = setTimeout(() => { if (R().liveId === id) pullHostRound(); if (route() === 'live' && live.id === id) fetchLive(); }, 120);
 }
 function ping(id) { if (id && rt.rounds[id]) rt.rounds[id].send({ type: 'broadcast', event: 'changed', payload: {} }); }
+
+/* ---------- GHIN ----------
+   "Check on GHIN": GHIN's golfer lookup needs their sign-in, so we copy the number and open GHIN.
+   Automatic: once the USGA approves Strokes for its GPA program, /api/ghin returns the official
+   index and every app open refreshes yours. Until then the server says "not set up" and this stays quiet. */
+let ghinNote = '';
+async function checkGhin(num) {
+  let copied = false;
+  try { await navigator.clipboard.writeText(num); copied = true; } catch {}
+  window.open('https://www.ghin.com/', '_blank', 'noopener');
+  ghinNote = copied ? `GHIN number ${esc(num)} copied. On GHIN, open Golfer Lookup and paste it.` : `On GHIN, open Golfer Lookup and search ${esc(num)}.`;
+  render();
+}
+const ghinSync = { off: false, busy: false };
+async function syncGhin() {
+  const pf = prof();
+  if (ghinSync.off || ghinSync.busy || !pf.ghin || !/^https?:/.test(location.protocol)) return;
+  ghinSync.busy = true;
+  try {
+    const r = await fetch('/api/ghin?ghin=' + encodeURIComponent(pf.ghin));
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 501 || j.configured === false) { ghinSync.off = true; return; }   // not approved yet
+    if (!r.ok || typeof j.index !== 'number') return;
+    pf.ghinAt = Date.now();
+    if (j.index !== pf.index) {
+      pf.index = j.index; pf.updatedAt = Date.now();
+      applyProfileToMe(); S.updatedAt = Date.now(); save();
+      if (cloud.user) pushProfile();
+    } else saveLocal();
+    render();
+  } catch (e) { console.error(e); }
+  finally { ghinSync.busy = false; }
+}
+function ago(t) {
+  const m = Math.round((Date.now() - t) / 60000);
+  return m < 2 ? 'just now' : m < 60 ? m + ' minutes ago' : m < 1440 ? Math.round(m / 60) + ' hours ago' : Math.round(m / 1440) + ' days ago';
+}
 
 // Share links
 //   ?watch=CODE   follow a round's scorecard and games live (no account needed)
@@ -2353,8 +2391,11 @@ function viewAccount() {
       <label class="f">Handicap index<input id="pfIdx" value="${pf.index == null ? '' : esc(showIdx(pf.index))}" inputmode="decimal" placeholder="e.g. 12.4"></label>
       <label class="f">Venmo username<input id="pfVenmo" value="${esc(pf.venmo)}" placeholder="@username" autocapitalize="none"></label>
       <label class="f">GHIN number (optional)<input id="pfGhin" value="${esc(pf.ghin)}" inputmode="numeric"></label>
+      ${pf.ghin ? `<label class="f">&nbsp;<button type="button" class="ghost" data-act="checkGhin" data-g="${esc(pf.ghin)}">Check on GHIN</button></label>` : ''}
       <label class="f">&nbsp;<button class="pri" type="submit">Save profile</button></label>
     </form>
+    ${ghinNote ? `<p class="hint">${ghinNote}</p>` : ''}
+    ${pf.ghinAt ? `<p class="hint">Index updated from GHIN ${esc(ago(pf.ghinAt))}.</p>` : ''}
     ${calc.index != null && calc.index !== pf.index ? `<p class="hint">Your scores on My handicap work out to <b style="color:var(--ink)">${esc(showIdx(calc.index))}</b>. <button class="linkish" data-act="applyIdx">Use that</button></p>` : ''}
     ${cloud.user ? `<label class="chk" style="margin-top:6px"><input type="checkbox" id="shareChk" data-share="1" ${S.shareRounds !== false ? 'checked' : ''}> Share my finished rounds with friends</label>` : ''}
     ${pmsg}
@@ -2377,6 +2418,8 @@ async function loadCourses() {
 loadCourses().then(() => {
   S = loadLocal() || freshState();
   applyProfileToMe();
+  setTimeout(syncGhin, 1500);   // official index from GHIN (once the USGA connection is live)
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncGhin(); });
   readLinks();          // ?watch=CODE (follow a round) and ?ref=username (invite link)
   initCloud();          // signs you back in automatically if you were signed in before
   if (live.code) fetchLive();
