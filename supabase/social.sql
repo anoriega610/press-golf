@@ -442,13 +442,14 @@ end $$;
 -- base_rev is the version the sender last saw: a stale copy can't wipe out someone else's newer changes.
 create or replace function public.round_merge(old_state jsonb, new_state jsonb) returns jsonb
 language sql immutable set search_path = public as $$
-  select jsonb_set(jsonb_set(new_state, '{round,scores}',
+  select jsonb_set(jsonb_set(jsonb_set(new_state, '{round,scores}',
            coalesce(new_state -> 'round' -> 'scores', '{}'::jsonb) || coalesce(old_state -> 'round' -> 'scores', '{}'::jsonb)),
-         '{round,wolf}', coalesce(old_state -> 'round' -> 'wolf', '{}'::jsonb))
+         '{round,wolf}', coalesce(old_state -> 'round' -> 'wolf', '{}'::jsonb)),
+         '{round,picks}', coalesce(old_state -> 'round' -> 'picks', '{}'::jsonb))
 $$;
 create or replace function public.round_setup_part(s jsonb) returns jsonb
 language sql immutable set search_path = public as $$
-  select s #- '{round,scores}' #- '{round,wolf}' #- '{round,hole}' #- '{round,liveId}' #- '{round,shareCode}' #- '{round,codes}'
+  select s #- '{round,scores}' #- '{round,wolf}' #- '{round,picks}' #- '{round,hole}' #- '{round,liveId}' #- '{round,shareCode}' #- '{round,codes}'
 $$;
 
 -- Editors (edit link)
@@ -490,3 +491,22 @@ grant execute on function public.round_score(text, text, integer, integer) to an
 grant execute on function public.round_wolf(text, integer, text) to anon, authenticated;
 grant execute on function public.round_setup(text, jsonb, integer) to anon, authenticated;
 grant execute on function public.round_publish(uuid, jsonb, integer) to authenticated;
+
+
+-- 14) Per-game picks: each game's Wolf partner and Bingo Bango Bongo winners, one key per game and hole
+--     (so two groups playing Wolf in a multi-group round never overwrite each other)
+create or replace function public.round_pick(code text, k text, pick text) returns void
+language plpgsql security definer set search_path = public as $$
+declare r public.live_rounds; s jsonb;
+begin
+  select * into r from public.live_rounds
+    where length(coalesce(code, '')) >= 10 and code in (score_code, edit_code) and status = 'live';
+  if r.id is null then raise exception 'This link can''t enter scores (the round may be over)'; end if;
+  if k !~ '^[wb]:[A-Za-z0-9_-]{1,40}:([0-9]|1[0-7])(:(bingo|bango|bongo))?$' or length(coalesce(pick, '')) > 40 then raise exception 'Not a valid pick'; end if;
+  s := jsonb_set(r.state, '{round,picks}', coalesce(r.state -> 'round' -> 'picks', '{}'::jsonb));
+  s := case when pick is null then s #- array['round', 'picks', k] else jsonb_set(s, array['round', 'picks', k], to_jsonb(pick)) end;
+  update public.live_rounds set state = s, updated_at = now() where id = r.id;
+end $$;
+revoke execute on function public.round_pick(text, text, text) from public;
+grant execute on function public.round_pick(text, text, text) to anon, authenticated;
+
