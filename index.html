@@ -234,6 +234,7 @@ details ul{font-size:14px;padding-left:18px}
 .mono{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--green);color:var(--on-green);font:700 18px var(--serif);grid-row:span 2}
 .fname{font-weight:600;line-height:1.25}.fname small{color:var(--mute);font-weight:400;font-size:13px;margin-left:4px}
 .fmeta{color:var(--mute);font-size:13px;grid-column:2}
+.fmeta .ghin{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.3px}
 .fidx{font:700 24px/1 var(--serif);text-align:right;grid-row:span 2}.fidx small{display:block;font:500 11px var(--sans);color:var(--mute);margin-top:3px}
 .fact{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
 .fact button,.fact .chip{min-height:34px;font-size:14px}.fact button{padding:0 12px;border-radius:99px}
@@ -2487,9 +2488,9 @@ function socialCards() {
   const inRound = f => S.players.some(p => p.friendId === f.id && R().playing.includes(p.id));
   const friendRow = f => `<li class="frow">${mono(f)}${nameLine(f)}
       <div class="fidx">${esc(showIdx(idxOf(f)))}<small>index</small></div>
-      <div class="fmeta">${f.venmo ? 'Venmo @' + esc(f.venmo) : 'No Venmo yet'}</div>
+      <div class="fmeta">${f.ghin ? `GHIN <b class="ghin">${esc(f.ghin)}</b>` : 'No GHIN number yet'} · ${f.venmo ? 'Venmo @' + esc(f.venmo) : 'No Venmo yet'}</div>
       <div class="fact">${inRound(f) ? '<span class="chip good">In your round</span>' : `<button class="pri" data-act="frToRound" data-id="${esc(f.id)}">Add to round</button>`}
-        ${f.ghin ? `<button data-act="checkGhin" data-g="${esc(f.ghin)}">GHIN</button>` : ''}
+        ${f.ghin ? `<button data-act="checkGhin" data-g="${esc(f.ghin)}">Check GHIN</button>` : ''}
         <button class="linkish" data-act="frUnfriend" data-fid="${esc(f.fid)}">Remove</button></div></li>`;
   const friendsCard = `
   <section class="card" id="friends-card">
