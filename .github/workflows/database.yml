@@ -1,0 +1,61 @@
+# Keeps the Supabase database in step with the code.
+#
+# Whenever a push to main changes a database file, GitHub runs setup.sql and then
+# social.sql against your Supabase database. Both files are written to be safe to run
+# again and again: they only add what's new.
+#
+# It needs one secret: Settings → Secrets and variables → Actions → SUPABASE_DB_URL,
+# the "Session pooler" connection string from Supabase (Connect button), with your
+# database password filled in. GitHub's computers only reach Supabase through the
+# session pooler (IPv4), not the direct connection.
+#
+# You can also run it by hand: Actions tab → Update database → Run workflow.
+
+name: Update database
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/setup.sql'
+      - 'supabase/social.sql'
+      - '.github/workflows/database.yml'
+  workflow_dispatch:
+
+# never run two updates at the same time
+concurrency:
+  group: database
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the database secret is set
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$DB_URL" ]; then
+            echo "::error::Add the SUPABASE_DB_URL secret first (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+
+      - name: Install the Postgres command-line tool
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+
+      - name: Run the database files
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          for f in supabase/setup.sql supabase/social.sql; do
+            echo "Running $f"
+            # one transaction per file: if anything fails, that file changes nothing
+            psql "$DB_URL" -v ON_ERROR_STOP=1 --single-transaction -q -f "$f"
+          done
+          echo "Database is up to date."
