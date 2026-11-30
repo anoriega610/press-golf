@@ -1,7 +1,7 @@
 # Keeps the Supabase database in step with the code.
 #
 # Whenever a push to main changes a database file, GitHub runs setup.sql and then
-# social.sql against your Supabase database. Both files are written to be safe to run
+# social.sql, then push.sql, against your Supabase database. All three files are written to be safe to run
 # again and again: they only add what's new.
 #
 # It needs one secret: Settings → Secrets and variables → Actions → SUPABASE_DB_URL,
@@ -19,6 +19,7 @@ on:
     paths:
       - 'supabase/setup.sql'
       - 'supabase/social.sql'
+      - 'supabase/push.sql'
       - '.github/workflows/database.yml'
   workflow_dispatch:
 
@@ -60,7 +61,7 @@ jobs:
         env:
           DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
-          for f in supabase/setup.sql supabase/social.sql; do
+          for f in supabase/setup.sql supabase/social.sql supabase/push.sql; do
             echo "Running $f"
             # one transaction per file: if anything fails, that file changes nothing
             psql "$DB_URL" -v ON_ERROR_STOP=1 --single-transaction -q -f "$f"

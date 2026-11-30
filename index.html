@@ -7,6 +7,7 @@
 <meta name="description" content="Golf games, scoring, settle-up and handicap tracking for your group.">
 <meta name="theme-color" content="#0B2E22">
 <link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1156,7 +1157,9 @@ function upcomingCard() {
     .sort((a, b) => (schedAt(a.round.sched)?.getTime() || 0) - (schedAt(b.round.sched)?.getTime() || 0));
   if (!list.length) return '';
   if (cloud.user && (!pullPlans.at || Date.now() - pullPlans.at > 20000)) setTimeout(pullPlans, 0);
-  return `<section class="card wide upcoming"><h2>Upcoming rounds</h2>
+  const nudge = cloud.user && pushState() === 'off' ? `<p class="hint" style="margin:0 0 10px">Want a heads-up 30 minutes before tee time? <button class="linkish" data-act="pushOn">Turn on phone alerts</button></p>`
+    : cloud.user && pushState() === 'ios' ? '<p class="hint" style="margin:0 0 10px">Add Strokes to your home screen to get a phone alert before tee time.</p>' : '';
+  return `<section class="card wide upcoming"><h2>Upcoming rounds</h2>${nudge}
     ${list.map(({ id, round: r }) => { const d = schedAt(r.sched), names = r.playing.map(P).filter(Boolean).map(p => short(p.name)), outs = (r.outs || []).length;
       return `<div class="plan-row">
         <div class="pwhen">${d ? `<span>${d.toLocaleDateString(undefined, { weekday: 'short' })}</span><b>${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</b><span>${fmtTime(d)}</span>` : '<b>–</b>'}</div>
@@ -2048,6 +2051,8 @@ function onClick(e) {
   if (d.act === 'checkGhin') return checkGhin(d.g);
   if (d.act === 'joinDecline') return joinDecline();
   if (d.act === 'joinAsMe') return joinAsMe();
+  if (d.act === 'pushOn') return pushOn();
+  if (d.act === 'pushOff') return pushOff();
   if (d.act === 'joinGuestForm') { live.guestForm = true; return render(); }
   if (d.act === 'joinWithAccount') { store.set('strokes-joinplay', live.code); cloud.mode = d.m === 'signin' ? 'signin' : 'signup'; cloud.msg = ''; location.hash = '#account'; return; }
   if (d.act === 'joinUndoOut') { store.set('strokes-out-' + live.code, null); return render(); }
@@ -2490,7 +2495,7 @@ function initCloud() {
     cloud.user = u;
     if (event === 'PASSWORD_RECOVERY') { cloud.recovery = true; location.hash = '#account'; }
     // Supabase asks us not to call it again inside this callback, so the sync waits a tick
-    if (u && changed) setTimeout(async () => { try { await syncDown(); } catch (e) { console.error(e); } handlePendingLinks(); setTimeout(syncGhin, 2500); }, 0);   // syncDown also loads friends
+    if (u && changed) setTimeout(async () => { try { await syncDown(); } catch (e) { console.error(e); } handlePendingLinks(); pushResave(); setTimeout(syncGhin, 2500); }, 0);   // syncDown also loads friends
     if (!u) { pill(localLabel()); Object.assign(social, { ready: false, profile: null, friends: [], incoming: [], outgoing: [], results: [], msg: '' }); }
     render();
   });
@@ -3387,6 +3392,60 @@ function signInMethods() {
 }
 const methodSeg = () => `<div class="seg seg2" role="group" aria-label="Sign in with" style="margin:0 0 12px;max-width:320px">
   ${[['email', 'Email'], ['phone', 'Phone']].map(([k, l]) => `<button type="button" class="${cloud.method === k ? 'on' : ''}" aria-pressed="${cloud.method === k}" data-act="authMethod" data-m="${k}">${l}</button>`).join('')}</div>`;
+/* ---------- Phone alerts (web push) ----------
+   Turning alerts on asks the phone for permission, then saves a "push subscription" (an address
+   only this phone's browser can receive on) to the push_subs table. The database decides when
+   something is due and /api/push delivers it. On iPhone this only works once Strokes is on the home screen. */
+const pushOk = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !!window.STROKES_CONFIG?.vapidPublicKey;
+function pushState() {
+  if (!pushOk()) return isIOS() && !isInstalled() ? 'ios' : 'none';
+  if (Notification.permission === 'denied') return 'blocked';
+  return Notification.permission === 'granted' && store.get('strokes-push') === 'on' ? 'on' : 'off';
+}
+const vapidBytes = k => { const b = atob((k + '='.repeat((4 - k.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+async function savePushSub(sub) {
+  const j = sub.toJSON();
+  const { error } = await cloud.sb.rpc('push_save', { ep: j.endpoint, key: j.keys.p256dh, secret: j.keys.auth });
+  if (error) throw error;
+}
+async function pushOn() {
+  if (!cloud.user) { location.hash = '#account'; return; }
+  cloud.pushMsg = ''; cloud.pushBusy = true; render();
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { cloud.pushMsg = perm === 'denied' ? 'Alerts are blocked for Strokes. Turn them on in your phone\'s settings for this app, then try again.' : 'Alerts stay off.'; return; }
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidBytes(window.STROKES_CONFIG.vapidPublicKey) });
+    await savePushSub(sub);
+    store.set('strokes-push', 'on'); cloud.pushMsg = 'Alerts are on for this phone.';
+  } catch (e) { console.error(e); cloud.pushMsg = 'Couldn\'t turn on alerts: ' + (e.message || e); }
+  finally { cloud.pushBusy = false; render(); }
+}
+async function pushOff() {
+  try {
+    const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+    if (sub) { await cloud.sb.from('push_subs').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); }
+  } catch (e) { console.error(e); }
+  store.set('strokes-push', null); cloud.pushMsg = 'Alerts are off for this phone.'; render();
+}
+// After signing in (maybe as someone else on this phone), point this phone's alerts at the right account
+async function pushResave() {
+  if (pushState() !== 'on' || !cloud.user) return;
+  try { const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (sub) await savePushSub(sub); else store.set('strokes-push', null); }
+  catch (e) { console.error(e); }
+}
+function alertsCard() {
+  if (!cloud.user) return '';
+  const st = pushState(), m = cloud.pushMsg && st !== 'blocked' ? `<p class="${/^Couldn|blocked/.test(cloud.pushMsg) ? 'warn' : 'hint'}">${esc(cloud.pushMsg)}</p>` : '';
+  const body = st === 'on' ? '<p><span class="ok">✓ On for this phone.</span></p><button class="ghost" data-act="pushOff">Turn off</button>'
+    : st === 'off' ? `<button class="pri" data-act="pushOn" ${cloud.pushBusy ? 'disabled' : ''}>${cloud.pushBusy ? 'Turning on…' : 'Turn on alerts'}</button>`
+    : st === 'blocked' ? '<p class="warn">Alerts are blocked for Strokes. Allow notifications for this site or app in your phone\'s settings, then come back here.</p>'
+    : st === 'ios' ? '<p>On iPhone, alerts work once Strokes is on your home screen (see Get the app). Open it from there and turn them on here.</p>'
+    : '<p>This browser can\'t show alerts. Try Chrome or Safari, or Strokes from your home screen.</p>';
+  return `<section class="card" id="alerts"><h2>Phone alerts</h2>
+    <p class="hint" style="margin:0 0 10px">Get a notification 30 minutes before a scheduled tee time, when someone joins or can't make your round, for friend requests and when round results are in.</p>
+    ${body}${m}</section>`;
+}
 function viewAccount() {
   const installCard = `<section class="card">
     <h2>Get the app</h2>
@@ -3456,7 +3515,7 @@ function viewAccount() {
     ? `<div class="invite"><b>${links.ref ? `${esc(links.refName || '@' + links.ref)} invited you to Strokes` : 'Almost in'}</b>
         <div class="hint" style="margin:2px 0 0">${[links.ref ? 'Create your account and you\'ll be friends automatically.' : '', store.get('strokes-join') || store.get('strokes-joinplay') ? 'You\'ll be added to the round as soon as you\'re signed in.' : ''].filter(Boolean).join(' ')}</div></div>` : '';
   const acctCard = `<section class="card"><h2>Account</h2>${welcome}${acct}</section>`;
-  return `${cloud.user ? profileCard + installCard + acctCard : acctCard + profileCard + installCard}${cloud.user && !cloud.recovery ? '<section class="card row"><div><h3>Friends, feed and invites</h3><p class="hint" style="margin:2px 0 0">Your profile, friends and their rounds live on the Social tab.</p></div><a class="btn pri end" href="#social">Open Social</a></section>' : ''}`;
+  return `${cloud.user ? profileCard + alertsCard() + installCard + acctCard : acctCard + profileCard + installCard}${cloud.user && !cloud.recovery ? '<section class="card row"><div><h3>Friends, feed and invites</h3><p class="hint" style="margin:2px 0 0">Your profile, friends and their rounds live on the Social tab.</p></div><a class="btn pri end" href="#social">Open Social</a></section>' : ''}`;
 }
 
 // Start-up: load the course list (a file next to this page), then saved data, then draw

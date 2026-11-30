@@ -1,10 +1,10 @@
 // Service worker: lets Strokes open and keep scoring with weak or no signal on the course.
 // Bump VERSION whenever these files change so phones pick up the new copies.
-const VERSION = 'strokes-v26';
+const VERSION = 'strokes-v27';
 const SHELL = [
   '/', '/index.html', '/courses.json', '/config.js', '/manifest.webmanifest',
   '/vendor/supabase-2.119.0.js',
-  '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png', '/icons/favicon-32.png',
+  '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png', '/icons/favicon-32.png', '/icons/icon.svg',
 ];
 
 self.addEventListener('install', e => {
@@ -39,3 +39,21 @@ function staleWhileRevalidate(req) {
     return hit || net;
   }));
 }
+
+// Phone notifications (sent by /api/push)
+self.addEventListener('push', e => {
+  let m = {}; try { m = e.data ? e.data.json() : {}; } catch (_) { m = { body: e.data && e.data.text() }; }
+  e.waitUntil(self.registration.showNotification(m.title || 'Strokes', {
+    body: m.body || '', icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', data: { url: m.url || '/#home' },
+  }));
+});
+// Tapping a notification opens Strokes (or brings it forward) on the right screen
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = new URL(e.notification.data?.url || '/#home', self.location.origin).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    const open = list.find(c => new URL(c.url).origin === self.location.origin);
+    if (open) { open.navigate(url).catch(() => {}); return open.focus(); }
+    return self.clients.openWindow(url);
+  }));
+});

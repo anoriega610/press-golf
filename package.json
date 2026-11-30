@@ -4,5 +4,10 @@
   "private": true,
   "description": "Strokes: golf games, scoring, settle-up and handicap tracking",
   "type": "module",
-  "engines": { "node": ">=18" }
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "web-push": "^3.6.7"
+  }
 }
