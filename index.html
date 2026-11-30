@@ -95,11 +95,12 @@ sup{color:var(--green);font-size:10px}
 .steps button.done{border-color:var(--green)}
 .stepnav{margin:4px 0 14px}
 .fmt{display:grid;gap:10px}
-.fmt button{display:grid;gap:4px;text-align:left;padding:16px;border-radius:14px;white-space:normal;height:auto}
+.fmt button{display:grid;gap:4px;text-align:left;justify-content:stretch;justify-items:start;align-content:start;padding:16px;border-radius:14px;white-space:normal;height:auto;width:100%}
 .fmt button span,.gpick button span{color:var(--mute);font-weight:400;font-size:14px}
 .fmt button.on{outline:2px solid var(--green);background:var(--tint)}
 .gpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
-.gpick button{display:grid;gap:4px;text-align:left;padding:12px;border-radius:12px;white-space:normal;height:auto;align-content:start}
+.gpick button{display:grid;gap:4px;text-align:left;justify-content:stretch;justify-items:start;align-content:start;padding:12px;border-radius:12px;white-space:normal;height:auto}
+.gpick button:disabled{opacity:.45;cursor:default}
 .trow2{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 0;border-bottom:1px solid var(--line)}
 .trow2>div:first-child{flex:1 1 140px;min-width:0}
 .trow2 .seg{display:inline-flex;width:auto;flex:0 0 auto;gap:2px;padding:3px;min-width:0;margin:0}
@@ -115,6 +116,7 @@ sup{color:var(--green);font-size:10px}
 .wizhead h1{font-size:28px;margin:4px 0 0;line-height:1.15}
 .groups{display:grid;gap:10px;margin-top:12px}.gbox{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.gbox h3{margin:0 0 4px}
 .grp{margin:10px 0 0;font-weight:600}.cupround.nextr{outline:1px solid var(--green)}.cupround.done{opacity:.8}
+.btn.wide{width:100%;justify-content:center;min-height:56px;font-size:18px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .fmt2{grid-template-columns:1fr 1fr;margin-top:6px}
 .cupscore{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
@@ -1111,7 +1113,7 @@ function gamesCard(c) {
   </section>
   <section class="card">
     <h3>Add a game</h3>
-    <div class="gpick">${ok.map(x => `<button data-act="addGame" data-t="${x.k}"><b>${x.G.name}${x.G.team ? ' <span class="chip">Team</span>' : ''}</b><span>${esc(first(x.G.blurb))}</span></button>`).join('')}</div>
+    <div class="gpick">${ok.map(x => { const have = R().games.some(g => g.type === x.k); return `<button data-act="addGame" data-t="${x.k}" ${have ? 'disabled aria-disabled="true"' : ''}><b>${have ? '✓ ' : ''}${x.G.name}${x.G.team ? ' <span class="chip">Team</span>' : ''}</b><span>${have ? 'Added above' : esc(first(x.G.blurb))}</span></button>`; }).join('')}</div>
     ${no.length ? `<details style="margin-top:10px"><summary>Other games (need a different setup)</summary><ul class="live">${no.map(x => `<li><b>${x.G.name}:</b> ${esc(x.why)}</li>`).join('')}</ul></details>` : ''}
   </section>`;
 }
@@ -1587,10 +1589,7 @@ function viewHome() {
   const c = makeCtx(), done = HOLES.filter(c.done).length, started = isStarted() && c.ids.length > 0;
   const { totals } = runAll(c), nextHole = HOLES.find(h => !c.done(h)) ?? 17;
   const myMoney = me && c.ids.includes(me.id) ? totals[me.id] : null;
-  const myTee = me ? teeOf(me.id) : null;
-  const myStrokes = me && myTee ? courseHcp(me.index, myTee, r.pars) : null;
-  const cupHome = S.cup && (S.cup.status !== 'done' || cupNext() < 0 && S.cup.rounds.some(x => x.result && x.result.date === today())) ? cupStandingsCard(false) : '';
-  const roundCard = cupHome + (started ? `<section class="card live-round">
+  const roundCard = (started ? `<section class="card live-round">
       <div class="row"><h2 style="margin:0">Round in progress</h2>${S.sample ? '<span class="chip end">Sample</span>' : ''}</div>
       <p class="hint" style="margin:2px 0 12px">${esc(r.courseName)} · ${c.ids.length} players · ${r.games.length} game${r.games.length === 1 ? '' : 's'}</p>
       <div class="row" style="align-items:flex-end;gap:22px">
@@ -1599,9 +1598,7 @@ function viewHome() {
       </div>
       <div class="row" style="margin-top:14px">${done === 18 ? '<a class="btn pri" href="#results">Settle up</a>' : '<a class="btn pri" href="#round">Continue scoring</a>'}<a class="btn" href="#results">Standings</a></div>
     </section>`
-    : `<section class="card live-round"><h2>Ready for a round?</h2>
-      <p class="hint" style="margin:0 0 12px">${esc(r.courseName)}${myTee ? ' · ' + esc(myTee.name) : ''}${myStrokes != null ? ` · you get <b style="color:var(--ink)">${myStrokes}</b> strokes` : ''}</p>
-      <div class="row"><a class="btn pri" href="#round">Set up a round</a></div></section>`);
+    : `<section class="card live-round"><a class="btn pri wide" href="#round">Set up a round</a></section>`);
 
   // stats from posted scores
   const yr = String(new Date().getFullYear()), scores = hist.map(x => x.score);
@@ -1871,7 +1868,8 @@ function onClick(e) {
     case 'addPlayer': { const id = uid(); S.players.push({ id, name: 'Player ' + (S.players.length + 1), index: 18, venmo: '' }); r.playing.push(id); r.scores[id] = HOLES.map(() => null); placeNew(id); break; }
     case 'delPlayer': S.players = S.players.filter(p => p.id !== d.id); r.playing = r.playing.filter(i => i !== d.id); delete r.scores[d.id];
       if (r.team) delete r.team[d.id]; if (r.group) delete r.group[d.id]; if (S.cup) delete S.cup.side[d.id]; r.games.forEach(g => { if (g.who) g.who = g.who.filter(i => i !== d.id); }); break;
-    case 'addGame': { const g = newGame(d.t || $('#addType')?.value); const w = defaultWho(g.type); if (w.length) g.who = w; r.games.push(g); break; }
+    case 'addGame': { if (r.games.some(x => x.type === (d.t || $('#addType')?.value))) return;   // each game once
+      const g = newGame(d.t || $('#addType')?.value); const w = defaultWho(g.type); if (w.length) g.who = w; r.games.push(g); break; }
     case 'step':
       setupStep = d.s;
       if (d.s === 'teams' && r.teamMode === 'teams' && !r.teamsManual) autoTeams();
