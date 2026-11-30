@@ -45,6 +45,13 @@ jobs:
             echo "::error::Add the SUPABASE_DB_URL secret first (Settings → Secrets and variables → Actions)."
             exit 1
           fi
+          case "$DB_URL" in
+            *@db.*.supabase.co*)
+              echo "::error::SUPABASE_DB_URL is the Direct connection string (db.….supabase.co). GitHub can't reach that one. In Supabase → Connect, switch Method to Session pooler and save that string instead (it contains pooler.supabase.com)."
+              exit 1 ;;
+            *pooler.supabase.com*) echo "Session pooler string: good." ;;
+            *) echo "::warning::SUPABASE_DB_URL doesn't look like a Supabase Session pooler string (it should contain pooler.supabase.com)." ;;
+          esac
 
       - name: Install the Postgres command-line tool
         run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
