@@ -129,6 +129,9 @@ sup{color:var(--green);font-size:10px}
 .pwhen b{font:700 17px/1.2 var(--serif);white-space:nowrap}.pwhen span{font-size:13px;color:var(--mute)}
 .jwhen{font-size:17px;margin:2px 0 8px}.jwhen b{font-family:var(--serif)}
 .cal{margin-top:10px}.startbar.plan .cal{margin-top:8px}
+.orline{display:flex;align-items:center;gap:10px;margin:16px 0 10px;color:var(--mute);font-size:13px}.orline::before,.orline::after{content:'';flex:1;border-top:1px solid var(--line)}
+.getapp{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.frow.me{border-bottom:0;margin-bottom:6px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .fmt2{grid-template-columns:1fr 1fr;margin-top:4px}
 .cupscore{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
@@ -1113,7 +1116,7 @@ async function pullPlans() {
         if ((r.joinSeen ||= []).includes(j.id)) continue;
         r.joinSeen.push(j.id); changed = true;
         let pl = j.friendId && S.players.find(x => x.friendId === j.friendId);
-        if (!pl) { pl = { id: j.id, name: j.name, index: j.index ?? 18, venmo: j.venmo || '', friendId: j.friendId || undefined }; S.players.push(pl); }
+        if (!pl) { pl = { id: j.id, name: j.name, index: j.index ?? 18, venmo: j.venmo || '', friendId: j.friendId || undefined, guest: !j.friendId || undefined }; S.players.push(pl); }
         if (!r.playing.includes(pl.id)) { r.playing.push(pl.id); r.scores[pl.id] = HOLES.map(() => null); }
       }
     }
@@ -1880,19 +1883,46 @@ function joinCardHtml() {
   const sc = st.round?.sched, when = schedAt(sc), course = st.round?.courseName || live.data.course || '';
   const whenLine = when ? `<p class="jwhen"><b>${esc(fmtDay(when))}</b> · ${esc(fmtTime(when))} · ${esc(course)}</p>${sc.notes ? `<p class="hint" style="margin:0 0 8px">${esc(sc.notes)}</p>` : ''}` : '';
   if (done) return `<section class="card"><h2>You're in ✓</h2>${whenLine}<p class="hint" style="margin:2px 0 0">${host} can see you in the player list. This page shows the scorecard and games once the round starts.</p>
-    ${when ? calLinks(live.code, sc, course) : ''}</section>`;
+    ${when ? calLinks(live.code, sc, course) : ''}${getAppCard()}</section>`;
   if (store.get('strokes-out-' + live.code)) return `<section class="card"><h2>Got it</h2>${whenLine}<p class="hint" style="margin:2px 0 0">${host} will see you can't make it. Changed your mind? <button class="linkish" data-act="joinUndoOut">Join after all</button></p></section>`;
   if (live.data.status !== 'live' || st.round?.started) return '';
-  return `<section class="card"><h2>${host} invited you to play</h2>${whenLine || `<p class="hint" style="margin:2px 0 10px">${esc(course)}.</p>`}<p class="hint" style="margin:0 0 10px">Add yourself to the round:</p>
+  const head = `<section class="card"><h2>${host} invited you to play</h2>${whenLine || `<p class="hint" style="margin:2px 0 10px">${esc(course)}.</p>`}`;
+  const err = live.joinErr ? `<p class="warn">${esc(live.joinErr)}</p>` : '';
+  const out = when ? '<button type="button" class="linkish" data-act="joinDecline" style="margin-top:10px">Can\'t make it</button>' : '';
+  // Signed in: one tap, from your profile
+  if (cloud.user && !live.guestForm) return `${head}
+    <div class="frow me"><span class="mono" aria-hidden="true">${esc((pf.name || '?')[0].toUpperCase())}</span><div class="fname">${esc(pf.name || 'You')}${pf.username ? `<small>@${esc(pf.username)}</small>` : ''}</div>
+      <div class="fidx">${esc(showIdx(pf.index))}<small>index</small></div><div class="fmeta">${pf.venmo ? 'Venmo @' + esc(pf.venmo) : 'Add Venmo in Account for one-tap payouts'}</div></div>
+    <button class="pri tall" data-act="joinAsMe" ${live.joining ? 'disabled' : ''}>${live.joining ? 'Adding…' : when ? `I'm in` : 'Join the round'}</button>
+    <div class="row" style="margin-top:6px">${out}<button class="linkish" data-act="joinGuestForm">Not you? Join as a guest</button></div>${err}</section>`;
+  return `${head}<p class="hint" style="margin:0 0 10px">Join as a guest:</p>
     <form id="joinForm" class="grid2">
       <label class="f" style="grid-column:1/-1">Your name<input id="jnName" value="${esc(cloud.user ? pf.name || '' : '')}" maxlength="30" autocomplete="name" required></label>
       <label class="f">Handicap index<input id="jnIdx" inputmode="decimal" value="${esc(cloud.user && pf.index != null ? showIdx(pf.index) : '')}" placeholder="e.g. 14.2"></label>
       <label class="f">Venmo username<input id="jnVenmo" value="${esc(cloud.user ? pf.venmo || '' : '')}" placeholder="optional"></label>
       <button class="pri" style="grid-column:1/-1" type="submit" ${live.joining ? 'disabled' : ''}>${live.joining ? 'Adding…' : when ? "I'm in" : 'Add me to the round'}</button>
-      ${when ? '<button type="button" style="grid-column:1/-1" data-act="joinDecline">Can\'t make it</button>' : ''}
-    </form>
-    ${live.joinErr ? `<p class="warn">${esc(live.joinErr)}</p>` : ''}
-    ${cloud.user ? '' : '<p class="hint">Have Strokes? <a href="#account" data-act="joinAfterSignup">Sign in</a> first and your details fill in.</p>'}</section>`;
+    </form>${out}${err}
+    ${cloud.user ? '' : `<div class="orline"><span>or</span></div>
+    <p class="hint" style="margin:0 0 8px">Use a free Strokes account: your handicap and Venmo fill in, the round shows up in your app, and you get the payout summary.</p>
+    <div class="grid2"><button data-act="joinWithAccount" data-m="signin">Sign in</button><button class="pri" data-act="joinWithAccount" data-m="signup">Create an account</button></div>`}</section>`;
+}
+// "Add Strokes to your home screen" for people who just joined from a link
+function getAppCard() {
+  if (isInstalled()) return '';
+  const how = installPrompt ? '<button class="pri" data-act="install">Add Strokes to your home screen</button>'
+    : isIOS() ? '<p class="hint" style="margin:4px 0 0">On iPhone: tap the <b>Share</b> button in Safari, then <b>Add to Home Screen</b>.</p>'
+    : '<p class="hint" style="margin:4px 0 0">In your browser menu, choose <b>Install app</b> or <b>Add to Home screen</b>.</p>';
+  return `<div class="getapp"><b>Get the app</b><p class="hint" style="margin:2px 0 6px">Strokes opens like an app from your home screen, scorecard and all.${cloud.user ? '' : ' Make a free account first so the round comes with you.'}</p>${how}
+    ${cloud.user ? '' : '<button class="linkish" data-act="joinWithAccount" data-m="signup" style="margin-top:6px">Create a free account</button>'}</div>`;
+}
+// Join from your own profile (signed in)
+async function joinAsMe() {
+  const pf = prof(), name = pf.name || cloud.user?.user_metadata?.name || (cloud.user?.email || '').split('@')[0] || 'Player';
+  live.joining = true; live.joinErr = ''; render();
+  const { data, error } = await cloud.sb.rpc('round_add_player', { code: live.code, pname: name, pindex: pf.index ?? null, pvenmo: pf.venmo || '' });
+  live.joining = false;
+  if (error) { live.joinErr = error.message || 'Couldn\'t add you. Try again.'; return render(); }
+  store.set('strokes-joined-' + live.code, data); store.set('strokes-out-' + live.code, null); ping(live.id); render();
 }
 async function joinDecline() {
   const name = $('#jnName').value.trim();
@@ -2017,6 +2047,9 @@ function onClick(e) {
   if (d.act === 'payStop') { payQ = null; return render(); }
   if (d.act === 'checkGhin') return checkGhin(d.g);
   if (d.act === 'joinDecline') return joinDecline();
+  if (d.act === 'joinAsMe') return joinAsMe();
+  if (d.act === 'joinGuestForm') { live.guestForm = true; return render(); }
+  if (d.act === 'joinWithAccount') { store.set('strokes-joinplay', live.code); cloud.mode = d.m === 'signin' ? 'signin' : 'signup'; cloud.msg = ''; location.hash = '#account'; return; }
   if (d.act === 'joinUndoOut') { store.set('strokes-out-' + live.code, null); return render(); }
   if (d.act === 'shareInvite') return shareInvite(b);
   if (d.act === 'shareLink') return shareRoundLink(b, d.k);
@@ -2133,7 +2166,7 @@ function onClick(e) {
     case 'discardRound':
       if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Tap again to discard'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Discard round'; } }, 3000); return; }
       closeLive('cancelled'); if (r.cup) endCupRound(false); else setupStep = 'format';
-      r.scores = {}; r.wolf = {}; r.picks = {}; r.hole = 0; r.started = false; editing = false; window.scrollTo(0, 0); break;
+      r.scores = {}; r.wolf = {}; r.picks = {}; r.hole = 0; r.started = false; editing = false; if (!r.cup) freshAfterRound(); window.scrollTo(0, 0); break;
     case 'go': r.hole = Math.max(0, Math.min(17, +d.h)); break;
     case 'sc': { const a = r.scores[d.p] ||= HOLES.map(() => null), cur = a[r.hole];
       let n = cur == null ? r.pars[r.hole] + (+d.d < 0 ? -1 : 0) : cur + +d.d;
@@ -2415,11 +2448,22 @@ function placeNew(id) {
   if (r.teamMode === 'teams') (r.team ||= {})[id] = small(r.teamN || 2, teamOf);
   if (isMulti()) (r.group ||= {})[id] = small(r.groupN || 2, groupOf);
 }
+// After a round ends the next one starts fresh: just you playing, no teams or groups, and people who joined
+// through an invite link as guests are removed (friends and your regular players stay in your list, unchecked)
+const isLinkGuest = p => !p.friendId && (p.guest || /^j[0-9a-f]{8}$/.test(p.id));
+function freshAfterRound() {
+  const r = R(); if (r.cup || S.sample) return;
+  S.players = S.players.filter(p => !isLinkGuest(p) || p.id === S.meId);
+  r.playing = P(S.meId) ? [S.meId] : r.playing.filter(P).slice(0, 1);
+  r.team = {}; r.group = {}; r.teamsManual = false; r.joinSeen = []; r.outs = []; r.sched = null; r.planId = null;
+  r.games.forEach(g => { g.who = []; });
+  Object.keys(r.scores).forEach(i => { if (!r.playing.includes(i)) delete r.scores[i]; });
+}
 function finishRoundNow() {
   const r = R(), wasCup = !!r.cup;
   S.lastSummary = { date: today(), state: JSON.parse(JSON.stringify({ players: S.players.filter(p => r.playing.includes(p.id)), round: r })) }; summary.kind = 'local'; payQ = null;
   closeLive('finished'); archiveRound(); if (wasCup) endCupRound(true);
-  r.scores = {}; r.wolf = {}; r.picks = {}; r.hole = 0; r.started = false; editing = false; if (!wasCup) setupStep = 'format'; location.hash = '#summary';
+  r.scores = {}; r.wolf = {}; r.picks = {}; r.hole = 0; r.started = false; editing = false; if (!wasCup) { setupStep = 'format'; freshAfterRound(); } location.hash = '#summary';
 }
 function valid(s) { s = migrate(s); return s && s.v === 2 && Array.isArray(s.players) && s.round && Array.isArray(s.round.tees) && Array.isArray(s.history) ? s : null; }
 let lsOk = true, saveTimer;
@@ -2446,7 +2490,7 @@ function initCloud() {
     cloud.user = u;
     if (event === 'PASSWORD_RECOVERY') { cloud.recovery = true; location.hash = '#account'; }
     // Supabase asks us not to call it again inside this callback, so the sync waits a tick
-    if (u && changed) setTimeout(() => { syncDown(); handlePendingLinks(); setTimeout(syncGhin, 2500); }, 0);   // syncDown also loads friends
+    if (u && changed) setTimeout(async () => { try { await syncDown(); } catch (e) { console.error(e); } handlePendingLinks(); setTimeout(syncGhin, 2500); }, 0);   // syncDown also loads friends
     if (!u) { pill(localLabel()); Object.assign(social, { ready: false, profile: null, friends: [], incoming: [], outgoing: [], results: [], msg: '' }); }
     render();
   });
@@ -2712,6 +2756,7 @@ async function markNotesRead() {
 // Hosting a live round: friends you add get an invite and can follow along
 function liveState() {
   const r = R();
+  r.playing.forEach(i => r.scores[i] ||= HOLES.map(() => null));   // the server only takes scores for players it has a row for
   return { v: 2, host: prof().name || P(S.meId)?.name || 'Host',
     players: S.players.filter(p => r.playing.includes(p.id)).map(({ id, name, index, venmo, friendId }) => ({ id, name, index, venmo, friendId })),
     round: JSON.parse(JSON.stringify(r)) };
@@ -2939,7 +2984,7 @@ async function pullHostRound() {
     if ((r.joinSeen ||= []).includes(j.id)) continue;
     r.joinSeen.push(j.id);
     if (j.friendId && S.players.some(p => p.friendId === j.friendId)) { const p = S.players.find(x => x.friendId === j.friendId); if (!r.playing.includes(p.id)) { r.playing.push(p.id); r.scores[p.id] ||= HOLES.map(() => null); placeNew(p.id); } continue; }
-    S.players.push({ id: j.id, name: j.name, index: j.index ?? 18, venmo: j.venmo || '', friendId: j.friendId || undefined });
+    S.players.push({ id: j.id, name: j.name, index: j.index ?? 18, venmo: j.venmo || '', friendId: j.friendId || undefined, guest: !j.friendId || undefined });
     r.playing.push(j.id); r.scores[j.id] = HOLES.map(() => null); placeNew(j.id);
   }
   if (JSON.stringify([S.players, r]) !== before) { S.updatedAt = Date.now(); saveLocal(); if (cloud.user) pushUp(); if (['round', 'home', 'results'].includes(route())) render(); }
@@ -3077,7 +3122,14 @@ async function joinByCode(code) {
 }
 // Run once you're signed in: finish an invite-link signup, or join the round you were looking at
 async function handlePendingLinks() {
-  const ref = store.get('strokes-ref'), join = store.get('strokes-join');
+  const ref = store.get('strokes-ref'), join = store.get('strokes-join'), play = store.get('strokes-joinplay');
+  if (play) {
+    store.set('strokes-joinplay', null);
+    live.code = play; shared.role = 'join'; live.guestForm = false;
+    await fetchLive();
+    if (live.data && live.data.status === 'live' && !live.data.state?.round?.started) await joinAsMe();
+    location.hash = '#live';
+  }
   if (ref) {
     store.set('strokes-ref', null); links.ref = null;
     const { data, error } = await cloud.sb.rpc('accept_referral', { uname: ref });
@@ -3400,9 +3452,9 @@ function viewAccount() {
     ${cloud.user ? `<label class="chk" style="margin-top:6px"><input type="checkbox" id="shareChk" data-share="1" ${S.shareRounds !== false ? 'checked' : ''}> Share my finished rounds with friends</label>` : ''}
     ${pmsg}
   </section>`;
-  const welcome = cloud.sb && !cloud.user && (links.ref || store.get('strokes-join'))
+  const welcome = cloud.sb && !cloud.user && (links.ref || store.get('strokes-join') || store.get('strokes-joinplay'))
     ? `<div class="invite"><b>${links.ref ? `${esc(links.refName || '@' + links.ref)} invited you to Strokes` : 'Almost in'}</b>
-        <div class="hint" style="margin:2px 0 0">${[links.ref ? 'Create your account and you\'ll be friends automatically.' : '', store.get('strokes-join') ? 'You\'ll join the round as soon as you\'re signed in.' : ''].filter(Boolean).join(' ')}</div></div>` : '';
+        <div class="hint" style="margin:2px 0 0">${[links.ref ? 'Create your account and you\'ll be friends automatically.' : '', store.get('strokes-join') || store.get('strokes-joinplay') ? 'You\'ll be added to the round as soon as you\'re signed in.' : ''].filter(Boolean).join(' ')}</div></div>` : '';
   const acctCard = `<section class="card"><h2>Account</h2>${welcome}${acct}</section>`;
   return `${cloud.user ? profileCard + installCard + acctCard : acctCard + profileCard + installCard}${cloud.user && !cloud.recovery ? '<section class="card row"><div><h3>Friends, feed and invites</h3><p class="hint" style="margin:2px 0 0">Your profile, friends and their rounds live on the Social tab.</p></div><a class="btn pri end" href="#social">Open Social</a></section>' : ''}`;
 }
