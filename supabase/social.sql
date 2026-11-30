@@ -450,11 +450,11 @@ language sql immutable set search_path = public as $$
            coalesce(new_state -> 'round' -> 'scores', '{}'::jsonb) || coalesce(old_state -> 'round' -> 'scores', '{}'::jsonb)),
          '{round,wolf}', coalesce(old_state -> 'round' -> 'wolf', '{}'::jsonb)),
          '{round,picks}', coalesce(old_state -> 'round' -> 'picks', '{}'::jsonb))
-         || jsonb_build_object('joins', coalesce(old_state -> 'joins', '[]'::jsonb))
+         || jsonb_build_object('joins', coalesce(old_state -> 'joins', '[]'::jsonb), 'outs', coalesce(old_state -> 'outs', '[]'::jsonb))
 $$;
 create or replace function public.round_setup_part(s jsonb) returns jsonb
 language sql immutable set search_path = public as $$
-  select s #- '{joins}' #- '{round,scores}' #- '{round,wolf}' #- '{round,picks}' #- '{round,hole}' #- '{round,liveId}' #- '{round,shareCode}' #- '{round,codes}'
+  select s #- '{joins}' #- '{outs}' #- '{round,scores}' #- '{round,wolf}' #- '{round,picks}' #- '{round,hole}' #- '{round,liveId}' #- '{round,shareCode}' #- '{round,codes}'
 $$;
 
 -- Editors (edit link)
@@ -539,9 +539,33 @@ begin
   if me is not null and me <> r.host then
     insert into public.round_members (round_id, user_id, status) values (r.id, me, 'joined')
     on conflict (round_id, user_id) do update set status = 'joined';
+  elsif me is null then   -- a guest without an account: tell the host directly
+    insert into public.notifications (user_id, actor, actor_name, kind, round_id, body) values (r.host, null, nm, 'joined', r.id, coalesce(r.course, ''));
   end if;
   return pid;
 end $$;
 revoke execute on function public.round_add_player(text, text, numeric, text) from public;
 grant execute on function public.round_add_player(text, text, numeric, text) to anon, authenticated;
+
+
+-- 16) Scheduled rounds: "Can't make it" from the invite page (the host sees who's out)
+create or replace function public.round_decline(code text, pname text) returns void
+language plpgsql security definer set search_path = public as $$
+declare r public.live_rounds; me uuid := auth.uid(); o jsonb; nm text := left(trim(coalesce(pname, '')), 30);
+begin
+  select * into r from public.live_rounds where length(coalesce(code, '')) >= 10 and join_code = code and status = 'live';
+  if r.id is null then raise exception 'This invite link isn''t valid anymore'; end if;
+  if nm = '' then raise exception 'Add your name'; end if;
+  o := coalesce(r.state -> 'outs', '[]'::jsonb);
+  if jsonb_array_length(o) >= 40 then return; end if;
+  if exists (select 1 from jsonb_array_elements(o) x where (me is not null and x ->> 'friendId' = me::text) or lower(x ->> 'name') = lower(nm)) then return; end if;
+  update public.live_rounds set state = jsonb_set(state, '{outs}', o || jsonb_build_array(jsonb_build_object('name', nm, 'friendId', me))), updated_at = now() where id = r.id;
+  if me is null then
+    insert into public.notifications (user_id, actor, actor_name, kind, round_id, body) values (r.host, null, nm, 'declined', r.id, coalesce(r.course, ''));
+  else
+    perform public.notify(r.host, me, 'declined', null, r.id, r.course);
+  end if;
+end $$;
+revoke execute on function public.round_decline(text, text) from public;
+grant execute on function public.round_decline(text, text) to anon, authenticated;
 

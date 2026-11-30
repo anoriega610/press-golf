@@ -123,7 +123,12 @@ sup{color:var(--green);font-size:10px}
 .wizhead h1{font:700 32px/1.12 var(--serif);margin:6px 0 0;letter-spacing:-.2px;text-wrap:balance}
 .groups{display:grid;gap:10px;margin-top:12px}.gbox{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px}.gbox h3{margin:0 0 4px}
 .grp{margin:12px 0 0;font-weight:600}.cupround.nextr{box-shadow:0 0 0 1px var(--gold);border-radius:12px;padding-inline:12px}.cupround.done{opacity:.8}
-.btn.wide{width:100%;justify-content:center;min-height:56px;font-size:18px}
+.tall{width:100%;justify-content:center;min-height:56px;font-size:17px}
+.upcoming .plan-row{display:grid;grid-template-columns:78px minmax(0,1fr);gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}.upcoming .plan-row:last-child{border-bottom:0}
+.pwhen{display:grid;align-self:start;align-content:start;justify-items:center;gap:1px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center}
+.pwhen b{font:700 17px/1.2 var(--serif);white-space:nowrap}.pwhen span{font-size:13px;color:var(--mute)}
+.jwhen{font-size:17px;margin:2px 0 8px}.jwhen b{font-family:var(--serif)}
+.cal{margin-top:10px}.startbar.plan .cal{margin-top:8px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .fmt2{grid-template-columns:1fr 1fr;margin-top:4px}
 .cupscore{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
@@ -1010,36 +1015,157 @@ function viewSetup() {
   </section>
 
   </section>`;
-  const STEPS = steps(), step = STEPS.includes(setupStep) ? setupStep : 'format', idx = STEPS.indexOf(step);
+  const STEPS = steps(), step = STEPS.includes(setupStep) ? setupStep : STEPS[0], idx = STEPS.indexOf(step);
   const next = STEPS[idx + 1], prev = STEPS[idx - 1], pick = step === 'format' || step === 'event', block = stepBlock(step, c);
   const head = `<section class="card wizhead"><span class="hint" style="margin:0">Step ${idx + 1} of ${STEPS.length}${isStarted() ? ' · editing the round in progress' : ''}</span>
     <h1>${stepTitle(step)}</h1>${stepSub(step) ? `<p class="hint" style="margin:4px 0 0">${stepSub(step)}</p>` : ''}</section>`;
-  const body = { format: formatCard, event: eventCard, players: () => inviteCard() + playersCard, teams: () => teamsCard(c), games: () => gamesCard(c),
+  const body = { when: whenCard, format: formatCard, event: eventCard, players: () => inviteCard() + playersCard, teams: () => teamsCard(c), games: () => gamesCard(c),
     cup: () => cupSetupCard(), course: () => courseCard, pairings: () => R().event === 'cup' ? cupPairingsCard() : groupsCard(c) }[step]();
   const nav = `<div class="row stepnav">${prev ? `<button data-act="step" data-s="${prev}">← Back</button>` : ''}
     ${next && !pick ? `<button class="pri end" data-act="step" data-s="${next}" ${block ? 'disabled' : ''}>Next →</button>` : ''}</div>
     ${block && next && !pick ? `<p class="hint" style="text-align:right;margin-top:-6px">${esc(block)}</p>` : ''}`;
   const cupTop = R().event === 'cup' && S.cup && step === 'pairings' ? cupStandingsCard(true) : '';
-  const bottom = isStarted() ? startBar(c) : !next && R().event !== 'cup' ? startBar(c) : '';
+  const bottom = isStarted() ? startBar(c) : !next && R().sched ? planBar(c) : !next && R().event !== 'cup' ? startBar(c) : '';
   return `${head}${cupTop}${body}${nav}${bottom}`;
 }
 /* ---------- Play setup: one screen at a time ----------
    Foursome or Multi-group → Single round or Ryder Cup → Players → (Singles/Teams → Games) or (Cup setup) → Course → Pairings */
-const steps = () => R().event === 'cup' ? ['format', 'event', 'players', 'cup', 'course', 'pairings']
+const steps = () => R().sched ? ['when', 'format', 'players', 'teams', 'games', 'course', ...(isMulti() ? ['pairings'] : [])]
+  : R().event === 'cup' ? ['format', 'event', 'players', 'cup', 'course', 'pairings']
   : ['format', 'event', 'players', 'teams', 'games', 'course', ...(isMulti() ? ['pairings'] : [])];
 let setupStep = 'format';
-const stepTitle = k => ({ format: 'What are you playing?', event: 'One round or several?', players: 'Who\'s playing?', teams: 'Singles or teams?',
+const stepTitle = k => ({ when: 'When is your tee time?', format: 'What are you playing?', event: 'One round or several?', players: 'Who\'s playing?', teams: 'Singles or teams?',
   games: 'Pick your games', cup: 'Set up the Ryder Cup', course: 'Where are you playing?', pairings: R().event === 'cup' ? 'Pairings for every round' : 'Groups' })[k];
-const stepSub = k => ({ players: 'Add people, pick friends, or text an invite link so they add themselves.',
+const stepSub = k => ({ when: 'Enter the round you booked. You can invite people and set up games now, then just tap Start at the course.',
+  players: 'Add people, pick friends, or text an invite link so they add themselves.',
   teams: R().teamMode === 'teams' ? 'Teams are evened out by handicap index. Tap to move anyone.' : '',
   cup: 'Teams are evened out by handicap index to start. Then pick how many rounds, what each round plays and how points work.',
   pairings: R().event === 'cup' ? 'Shuffled so people play with and against different people each round. Change any match.' : 'Who plays in which group (tee time). Shuffle or move anyone.' })[k] || '';
 // Why Next is disabled on a step ('' when it's fine to go on)
 function stepBlock(k, c) {
+  if (k === 'when') return !R().sched?.date || !R().sched?.time ? 'Pick a date and tee time.' : '';
   if (k === 'players') return c.ids.length < 2 ? 'Add at least 2 players.' : '';
   if (k === 'teams' && R().teamMode === 'teams' && c.ids.some(i => !teamOf(i))) return 'Put every player on a team.';
   if (k === 'cup' && S.cup && [1, 2].some(t => !cupPlayers().some(i => cupSideOf(i, t)))) return 'Each team needs at least one player.';
   return '';
+}
+/* ---------- Scheduled rounds ----------
+   A scheduled round is a round set up ahead of time (r.sched = {date, time, at, gap, notes, tz}), saved in S.plans.
+   The one you're working on is S.round (r.planId says which plan it is); the others wait in S.plans. */
+const plans = () => (S.plans ||= []);
+const schedAt = sc => sc?.at ? new Date(sc.at) : sc?.date && sc?.time ? new Date(`${sc.date}T${sc.time}`) : null;
+const fmtDay = d => d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+const fmtTime = d => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+const fmtWhen = d => d ? `${fmtDay(d)} · ${fmtTime(d)}` : 'No tee time yet';
+const groupTee = (sc, k) => { const d = schedAt(sc); return d ? new Date(d.getTime() + (k - 1) * (+sc.gap || 10) * 60e3) : null; };
+// Start opens 3 hours before the tee time
+const canStartPlan = sc => { const d = schedAt(sc); return !!d && Date.now() >= d.getTime() - 3 * 3600e3; };
+function stashPlan() {
+  const r = R(); if (!r.planId) return;
+  const k = plans().findIndex(p => p.id === r.planId), copy = JSON.parse(JSON.stringify(r));
+  if (k >= 0) plans()[k].round = copy; else plans().push({ id: r.planId, round: copy });
+}
+// A clean copy of the current round's setup (players, course, games) with nothing played and no live link
+function cleanRound(extra) {
+  const r = JSON.parse(JSON.stringify(R()));
+  Object.assign(r, { scores: {}, wolf: {}, picks: {}, hole: 0, started: false, liveId: null, shareCode: null, codes: null, joinSeen: [], outs: [],
+    cup: null, silent: [], alias: {}, event: 'single', planId: null, sched: null }, extra || {});
+  r.playing.forEach(i => r.scores[i] = HOLES.map(() => null));
+  return r;
+}
+function newPlan() {
+  stashPlan();
+  S.round = cleanRound({ planId: uid(), sched: { date: '', time: '', at: null, gap: 10, notes: '', tz: Intl.DateTimeFormat().resolvedOptions().timeZone } });
+  S.liveSync = null; plans().push({ id: R().planId, round: JSON.parse(JSON.stringify(R())) });
+  editing = false; setupStep = 'when';
+}
+function newDraft() {
+  stashPlan();
+  if (R().planId || R().sched) S.round = cleanRound();   // leave the scheduled round saved; start a fresh setup
+  S.liveSync = null; editing = false; setupStep = 'format';
+}
+function openPlan(id) {
+  if (R().planId === id) return true;
+  if (isStarted()) { alert('Finish or discard the round in progress first.'); return false; }
+  const p = plans().find(x => x.id === id); if (!p) return false;
+  stashPlan(); S.round = JSON.parse(JSON.stringify(p.round)); S.liveSync = null; editing = false; viewGroup = null;
+  return true;
+}
+async function cancelPlan(id) {
+  const p = plans().find(x => x.id === id); if (!p) return;
+  const lid = R().planId === id ? R().liveId : p.round.liveId;
+  S.plans = plans().filter(x => x.id !== id);
+  if (R().planId === id) { if (R().liveId) await closeLive('cancelled'); S.round = cleanRound(); setupStep = 'format'; }
+  else if (lid && cloud.user) cloud.sb.from('live_rounds').update({ status: 'cancelled', updated_at: new Date().toISOString() }).eq('id', lid).then(() => {});
+  S.updatedAt = Date.now(); save(); render();
+}
+// People who joined (or said they're out) a plan you're not looking at right now
+async function pullPlans() {
+  if (!cloud.user || pullPlans.busy) return; pullPlans.busy = true; let changed = false;
+  try {
+    for (const p of plans()) {
+      const r = p.round; if (!r.liveId || p.id === R().planId) continue;
+      const { data } = await cloud.sb.from('live_rounds').select('state, share_code, score_code, edit_code, join_code').eq('id', r.liveId).maybeSingle();
+      if (!data) continue;
+      r.codes = { view: data.share_code, score: data.score_code, edit: data.edit_code, join: data.join_code };
+      const outs = data.state?.outs || []; if (JSON.stringify(outs) !== JSON.stringify(r.outs || [])) { r.outs = outs; changed = true; }
+      for (const j of data.state?.joins || []) {
+        if ((r.joinSeen ||= []).includes(j.id)) continue;
+        r.joinSeen.push(j.id); changed = true;
+        let pl = j.friendId && S.players.find(x => x.friendId === j.friendId);
+        if (!pl) { pl = { id: j.id, name: j.name, index: j.index ?? 18, venmo: j.venmo || '', friendId: j.friendId || undefined }; S.players.push(pl); }
+        if (!r.playing.includes(pl.id)) { r.playing.push(pl.id); r.scores[pl.id] = HOLES.map(() => null); }
+      }
+    }
+  } finally { pullPlans.busy = false; pullPlans.at = Date.now(); }
+  if (changed) { S.updatedAt = Date.now(); saveLocal(); pushUp(); if (route() === 'home') render(); }
+}
+// Calendar links: an .ics file (Apple, Outlook, most phones) and Google Calendar
+function calLinks(code, sc, course, host) {
+  const d = schedAt(sc); if (!d || !code) return '';
+  const end = new Date(d.getTime() + 4.5 * 3600e3), z = x => x.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const g = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('Golf at ' + (course || 'the course'))}&dates=${z(d)}/${z(end)}&location=${encodeURIComponent(course || '')}&details=${encodeURIComponent(`Round on Strokes: ${appUrl()}?watch=${code}`)}`;
+  return `<div class="row cal"><a class="btn" href="${appUrl()}api/ics?c=${encodeURIComponent(code)}${host ? '&host=1' : ''}">📅 Add to calendar</a><a class="btn ghost" href="${g}" target="_blank" rel="noopener">Google Calendar</a></div>`;
+}
+function whenCard() {
+  const sc = R().sched || {};
+  return `<section class="card"><div class="grid2">
+      <label class="f">Date<input type="date" data-sched="date" value="${esc(sc.date || '')}"></label>
+      <label class="f">Tee time<input type="time" data-sched="time" value="${esc(sc.time || '')}" step="60"></label>
+      <label class="f">Minutes between tee times<input type="number" min="5" max="20" step="1" inputmode="numeric" data-sched="gap" value="${esc(sc.gap ?? 10)}"><small class="hint" style="margin:0">For a multi-group round</small></label>
+      <label class="f" style="grid-column:1/-1">Notes for the group<input data-sched="notes" maxlength="140" value="${esc(sc.notes || '')}" placeholder="e.g. Meet at the range at 7:40"></label>
+    </div>${sc.date && sc.time ? `<p class="hint">${esc(fmtWhen(schedAt(sc)))}. The calendar invite reminds everyone 30 minutes before.</p>` : ''}</section>`;
+}
+// Bottom of a scheduled round's last step: share, calendar, save
+function planBar(c) {
+  const r = R(), sc = r.sched, d = schedAt(sc), code = r.codes?.view || r.codes?.join;
+  return `<section class="card startbar plan">
+    <div style="flex:1 1 220px"><b>${esc(fmtWhen(d))} · ${esc(r.courseName)}</b>
+      <div class="hint" style="margin:2px 0 0">${c.ids.length} in${(r.outs || []).length ? ` · ${r.outs.length} can't make it` : ''}. Saved: at the course, tap Start round on Home.</div>
+      ${code ? calLinks(code, sc, r.courseName, true) : ''}</div>
+    <div class="row">${cloud.user ? `<button data-act="shareLink" data-k="join">Invite players</button>${code ? '' : '<button data-act="planCal">📅 Add to calendar</button>'}` : ''}
+      ${canStartPlan(sc) ? '<button class="pri" data-act="startRound">Start round</button>' : '<button class="pri" data-act="planDone">Save round</button>'}</div>
+  </section>`;
+}
+// Home: your scheduled rounds
+function upcomingCard() {
+  const list = plans().map(p => p.id === R().planId ? { id: p.id, round: R() } : p).filter(p => p.round?.sched)
+    .sort((a, b) => (schedAt(a.round.sched)?.getTime() || 0) - (schedAt(b.round.sched)?.getTime() || 0));
+  if (!list.length) return '';
+  if (cloud.user && (!pullPlans.at || Date.now() - pullPlans.at > 20000)) setTimeout(pullPlans, 0);
+  return `<section class="card wide upcoming"><h2>Upcoming rounds</h2>
+    ${list.map(({ id, round: r }) => { const d = schedAt(r.sched), names = r.playing.map(P).filter(Boolean).map(p => short(p.name)), outs = (r.outs || []).length;
+      return `<div class="plan-row">
+        <div class="pwhen">${d ? `<span>${d.toLocaleDateString(undefined, { weekday: 'short' })}</span><b>${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</b><span>${fmtTime(d)}</span>` : '<b>–</b>'}</div>
+        <div class="pinfo"><b>${esc(r.courseName)}</b><div class="hint" style="margin:2px 0 0">${names.length} in: ${names.slice(0, 4).join(', ')}${names.length > 4 ? ` +${names.length - 4}` : ''}${outs ? ` · ${outs} out` : ''}${r.format === 'multi' ? ` · ${r.groupN || 2} groups` : ''}</div>
+          ${r.sched.notes ? `<div class="hint" style="margin:2px 0 0">${esc(r.sched.notes)}</div>` : ''}
+          <div class="row" style="margin-top:8px">${canStartPlan(r.sched) ? `<button class="pri" data-act="planStart" data-id="${id}">Start round</button>` : ''}
+            <button data-act="planOpen" data-id="${id}">Edit</button>
+            ${cloud.user ? `<button data-act="planShare" data-id="${id}">Invite</button>` : ''}
+            ${r.codes?.view ? `<a class="btn ghost" href="${appUrl()}api/ics?c=${encodeURIComponent(r.codes.view)}&host=1">📅 Calendar</a>` : ''}
+            <button class="linkish" data-act="planCancel" data-id="${id}">Cancel round</button></div></div>
+      </div>`; }).join('')}
+  </section>`;
 }
 function eventCard() {
   const cup = R().event === 'cup';
@@ -1100,7 +1226,7 @@ function groupsCard(c) {
   return `<section class="card">
     <div class="row"><label class="f" style="flex:1 1 200px">Number of groups<div class="seg seg3">${[2, 3, 4].map(v => `<button type="button" data-act="groupN" data-v="${v}" class="${Gn === v ? 'on' : ''}" aria-pressed="${Gn === v}">${v}</button>`).join('')}</div></label>
       <button class="pri end" data-act="shuffleGroups">🔀 Shuffle groups</button></div>
-    <div class="groups">${groups.map((g, k) => `<div class="gbox"><h3>Group ${k + 1} <span class="hint" style="margin:0">(${g.length})</span></h3>
+    <div class="groups">${groups.map((g, k) => `<div class="gbox"><h3>Group ${k + 1}${r.sched && groupTee(r.sched, k + 1) ? ` · ${esc(fmtTime(groupTee(r.sched, k + 1)))}` : ''} <span class="hint" style="margin:0">(${g.length})</span></h3>
       ${g.map(i => `<div class="trow2"><div>${teamOf(i) ? `<span class="tdot t${teamOf(i)}"></span>` : ''}<b>${esc(c.name(i))}</b></div>
         <div class="seg seg${Gn}" aria-label="Group for ${esc(c.name(i))}">${Array.from({ length: Gn }, (_, x) => `<button type="button" class="${groupOf(i) === x + 1 ? 'on' : ''}" data-act="setGroup" data-p="${i}" data-v="${x + 1}" aria-pressed="${groupOf(i) === x + 1}">G${x + 1}</button>`).join('')}</div></div>`).join('') || '<p class="hint">Empty</p>'}</div>`).join('')}</div>
     ${warn.map(w => `<p class="warn">${esc(w)}</p>`).join('')}
@@ -1625,7 +1751,7 @@ function viewHome() {
       </div>
       <div class="row" style="margin-top:14px">${done === 18 ? '<a class="btn pri" href="#results">Settle up</a>' : '<a class="btn pri" href="#round">Continue scoring</a>'}<a class="btn" href="#results">Standings</a></div>
     </section>`
-    : `<section class="card live-round"><a class="btn pri wide" href="#round">Set up a round</a></section>`);
+    : `<section class="card live-round"><div class="grid2"><button class="pri tall" data-act="newDraft">Set up a round</button><button class="tall" data-act="newPlan">Schedule a round</button></div></section>`) + upcomingCard();
 
   // stats from posted scores
   const yr = String(new Date().getFullYear()), scores = hist.map(x => x.score);
@@ -1747,21 +1873,33 @@ function hookChart() {
    8. RENDER + ROUTING – tabs live in the URL hash (#play etc.)
    ========================================================= */
 const VIEWS = { home: viewHome, round: viewRound, social: viewSocialTab, results: viewResults, handicap: viewHandicap, account: viewAccount,
-  live: () => (shared.role === 'join' && live.data ? joinCardHtml() : '') + viewLive(), summary: viewSummary };
+  live: () => shared.role === 'join' && live.data ? joinCardHtml() + (live.data.state?.round?.started ? viewLive() : '') : viewLive(), summary: viewSummary };
 // Invite link page: add yourself to someone's round
 function joinCardHtml() {
   const done = store.get('strokes-joined-' + live.code), st = live.data.state || {}, pf = prof(), host = esc(st.host || 'Your friend');
-  if (done) return `<section class="card"><h2>You're in ✓</h2><p class="hint" style="margin:2px 0 0">${host} can see you in the player list. This page shows the scorecard and games once the round starts.</p></section>`;
+  const sc = st.round?.sched, when = schedAt(sc), course = st.round?.courseName || live.data.course || '';
+  const whenLine = when ? `<p class="jwhen"><b>${esc(fmtDay(when))}</b> · ${esc(fmtTime(when))} · ${esc(course)}</p>${sc.notes ? `<p class="hint" style="margin:0 0 8px">${esc(sc.notes)}</p>` : ''}` : '';
+  if (done) return `<section class="card"><h2>You're in ✓</h2>${whenLine}<p class="hint" style="margin:2px 0 0">${host} can see you in the player list. This page shows the scorecard and games once the round starts.</p>
+    ${when ? calLinks(live.code, sc, course) : ''}</section>`;
+  if (store.get('strokes-out-' + live.code)) return `<section class="card"><h2>Got it</h2>${whenLine}<p class="hint" style="margin:2px 0 0">${host} will see you can't make it. Changed your mind? <button class="linkish" data-act="joinUndoOut">Join after all</button></p></section>`;
   if (live.data.status !== 'live' || st.round?.started) return '';
-  return `<section class="card"><h2>${host} invited you to play</h2><p class="hint" style="margin:2px 0 10px">${esc(st.round?.courseName || live.data.course || '')}. Add yourself to the round:</p>
+  return `<section class="card"><h2>${host} invited you to play</h2>${whenLine || `<p class="hint" style="margin:2px 0 10px">${esc(course)}.</p>`}<p class="hint" style="margin:0 0 10px">Add yourself to the round:</p>
     <form id="joinForm" class="grid2">
       <label class="f" style="grid-column:1/-1">Your name<input id="jnName" value="${esc(cloud.user ? pf.name || '' : '')}" maxlength="30" autocomplete="name" required></label>
       <label class="f">Handicap index<input id="jnIdx" inputmode="decimal" value="${esc(cloud.user && pf.index != null ? showIdx(pf.index) : '')}" placeholder="e.g. 14.2"></label>
       <label class="f">Venmo username<input id="jnVenmo" value="${esc(cloud.user ? pf.venmo || '' : '')}" placeholder="optional"></label>
-      <button class="pri" style="grid-column:1/-1" type="submit" ${live.joining ? 'disabled' : ''}>${live.joining ? 'Adding…' : 'Add me to the round'}</button>
+      <button class="pri" style="grid-column:1/-1" type="submit" ${live.joining ? 'disabled' : ''}>${live.joining ? 'Adding…' : when ? "I'm in" : 'Add me to the round'}</button>
+      ${when ? '<button type="button" style="grid-column:1/-1" data-act="joinDecline">Can\'t make it</button>' : ''}
     </form>
     ${live.joinErr ? `<p class="warn">${esc(live.joinErr)}</p>` : ''}
     ${cloud.user ? '' : '<p class="hint">Have Strokes? <a href="#account" data-act="joinAfterSignup">Sign in</a> first and your details fill in.</p>'}</section>`;
+}
+async function joinDecline() {
+  const name = $('#jnName').value.trim();
+  if (!name) { live.joinErr = 'Add your name so they know who can\'t make it.'; return render(); }
+  const { error } = await cloud.sb.rpc('round_decline', { code: live.code, pname: name });
+  if (error) { live.joinErr = error.message || 'Couldn\'t send that. Try again.'; return render(); }
+  store.set('strokes-out-' + live.code, '1'); ping(live.id); render();
 }
 async function joinPlay() {
   const name = $('#jnName').value.trim(), raw = $('#jnIdx').value.trim(), venmo = $('#jnVenmo').value.trim().replace(/^@/, '');
@@ -1794,6 +1932,7 @@ function render() {
 // Re-render after the browser has moved focus, then put focus back where it was
 function renderSoon() { setTimeout(() => { const id = document.activeElement?.id; render(); if (id) document.getElementById(id)?.focus(); }, 0); }
 function commit() { if (inShared) return renderSoon();   // shared round: changes were already sent
+  if (R().planId) stashPlan();
   S.sample = false; S.updatedAt = Date.now(); save(); renderSoon(); }
 
 /* =========================================================
@@ -1802,7 +1941,11 @@ function commit() { if (inShared) return renderSoon();   // shared round: change
 document.addEventListener('change', e => sharedWrap(e, onChange));
 function onChange(e) {
   const el = e.target, d = el.dataset, r = R(), v = el.type === 'checkbox' ? el.checked : el.value;
-  if (d.cupr) { const cr = S.cup.rounds[+d.cupr];
+  if (d.sched) { const sc = r.sched || (r.sched = {});
+    sc[d.sched] = d.sched === 'gap' ? Math.max(5, Math.min(20, +el.value || 10)) : el.value.trim();
+    const at = sc.date && sc.time ? new Date(`${sc.date}T${sc.time}`) : null; sc.at = at && !isNaN(at) ? at.toISOString() : null;
+    if (r.liveId) publishLive(); }
+  else if (d.cupr) { const cr = S.cup.rounds[+d.cupr];
     if (d.cf === 'fmt') { cr.fmt = el.value; cr.size = CUP_FORMATS[el.value].size; cr.allow = CUP_FORMATS[el.value].allow; cr.matches = []; }
     else if (d.cf === 'size') { cr.size = +el.value; cr.matches = []; }
     else if (d.cf === 'allow') cr.allow = el.value === '' ? null : Math.max(0, Math.min(100, +el.value));
@@ -1873,6 +2016,8 @@ function onClick(e) {
   if (d.act === 'paySkip' && payQ) { payQ.i++; return render(); }
   if (d.act === 'payStop') { payQ = null; return render(); }
   if (d.act === 'checkGhin') return checkGhin(d.g);
+  if (d.act === 'joinDecline') return joinDecline();
+  if (d.act === 'joinUndoOut') { store.set('strokes-out-' + live.code, null); return render(); }
   if (d.act === 'shareInvite') return shareInvite(b);
   if (d.act === 'shareLink') return shareRoundLink(b, d.k);
   if (d.act === 'joinByCode') return joinByCode(live.code);
@@ -1897,6 +2042,17 @@ function onClick(e) {
       if (r.team) delete r.team[d.id]; if (r.group) delete r.group[d.id]; if (S.cup) delete S.cup.side[d.id]; r.games.forEach(g => { if (g.who) g.who = g.who.filter(i => i !== d.id); }); break;
     case 'addGame': { if (r.games.some(x => x.type === (d.t || $('#addType')?.value))) return;   // each game once
       const g = newGame(d.t || $('#addType')?.value); const w = defaultWho(g.type); if (w.length) g.who = w; r.games.push(g); break; }
+    case 'newPlan': newPlan(); location.hash = '#round'; window.scrollTo(0, 0); break;
+    case 'newDraft': newDraft(); location.hash = '#round'; window.scrollTo(0, 0); break;
+    case 'planOpen': if (!openPlan(d.id)) return; setupStep = 'when'; location.hash = '#round'; window.scrollTo(0, 0); break;
+    case 'planStart': if (!openPlan(d.id)) return; S.plans = plans().filter(x => x.id !== d.id); R().planId = null; R().started = true; editing = false; roundMode = 'enter'; R().hole = 0;
+      inviteFriends(friendIdsInRound()); location.hash = '#round'; window.scrollTo(0, 0); break;
+    case 'planShare': if (!openPlan(d.id)) return; commit(); return shareRoundLink(b, 'join');
+    case 'planCancel':
+      if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Tap again to cancel'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Cancel round'; } }, 3000); return; }
+      cancelPlan(d.id); return;
+    case 'planDone': stashPlan(); S.round = cleanRound(); S.liveSync = null; setupStep = 'format'; location.hash = '#home'; break;
+    case 'planCal': return planCalendar(b);
     case 'step':
       setupStep = d.s;
       if (d.s === 'teams' && r.teamMode === 'teams' && !r.teamsManual) autoTeams();
@@ -1925,7 +2081,7 @@ function onClick(e) {
     case 'pickFormat':
       r.format = d.f === 'multi' ? 'multi' : 'four';
       if (r.format === 'multi') { r.groupN ||= 2; r.group ||= {}; if (!makeCtx().ids.some(i => r.group[i])) autoGroups(); }
-      fixGames(); setupStep = 'event'; window.scrollTo(0, 0); break;
+      fixGames(); setupStep = r.sched ? 'players' : 'event'; window.scrollTo(0, 0); break;
     case 'teamMode': r.teamMode = d.v; if (d.v === 'teams') { r.teamN ||= 2; r.team ||= {}; const ids = makeCtx().ids; if (ids.some(i => !r.team[i])) autoTeams(); } break;
     case 'teamN': r.teamN = +d.v; r.team ||= {}; makeCtx().ids.forEach((i, k) => { if (!r.team[i] || r.team[i] > r.teamN) r.team[i] = (k % r.teamN) + 1; }); break;
     case 'groupN': r.groupN = +d.v; r.group ||= {}; makeCtx().ids.forEach((i, k) => { if (!r.group[i] || r.group[i] > r.groupN) r.group[i] = (k % r.groupN) + 1; }); fixGames(); break;
@@ -1968,7 +2124,9 @@ function onClick(e) {
     case 'finishRound':
       if (R().liveId && cloud.user && !b.dataset.pulled) { b.dataset.pulled = 1; b.textContent = 'Getting the last scores…'; pullHostRound().finally(() => { finishRoundNow(); commit(); }); return; }
       finishRoundNow(); break;
-    case 'startRound': r.started = true; editing = false; roundMode = 'enter'; if (!anyScores()) r.hole = 0; window.scrollTo(0, 0); inviteFriends(friendIdsInRound()); break;
+    case 'startRound':
+      if (r.planId) { S.plans = plans().filter(x => x.id !== r.planId); r.planId = null; }   // a scheduled round becomes today's round
+      r.started = true; editing = false; roundMode = 'enter'; if (!anyScores()) r.hole = 0; window.scrollTo(0, 0); inviteFriends(friendIdsInRound()); break;
     case 'editSetup': editing = true; setupStep = 'players'; window.scrollTo(0, 0); render(); return;
     case 'backToScoring': editing = false; window.scrollTo(0, 0); render(); return;
     case 'rmode': roundMode = d.m; render(); return;
@@ -2775,6 +2933,7 @@ async function pullHostRound() {
   const w = {}; Object.entries(rs.wolf || {}).forEach(([h, v]) => w[h] = v); r.wolf = w;
   r.picks = { ...(rs.picks || {}) };
   overlayPending(hostSync, r);
+  r.outs = data.state?.outs || [];
   // People who added themselves with the invite link
   for (const j of data.state?.joins || []) {
     if ((r.joinSeen ||= []).includes(j.id)) continue;
@@ -2807,6 +2966,7 @@ function rtRounds() {
   if (!cloud.sb?.channel) return;
   const want = new Set();
   if (cloud.user && R()?.liveId) want.add(R().liveId);
+  if (cloud.user) plans().forEach(p => { if (p.round?.liveId && p.id !== R().planId) want.add(p.round.liveId); });
   if (route() === 'live' && live.id && live.data?.status !== 'finished') want.add(live.id);
   for (const id of Object.keys(rt.rounds)) if (!want.has(id)) { cloud.sb.removeChannel(rt.rounds[id]); delete rt.rounds[id]; }
   for (const id of want) if (!rt.rounds[id])
@@ -2815,7 +2975,7 @@ function rtRounds() {
 }
 function roundChanged(id) {
   clearTimeout(rt.timers[id]);
-  rt.timers[id] = setTimeout(() => { if (R().liveId === id) pullHostRound(); if (route() === 'live' && live.id === id) fetchLive(); }, 120);
+  rt.timers[id] = setTimeout(() => { if (R().liveId === id) pullHostRound(); else if (plans().some(p => p.round?.liveId === id)) { pullPlans.at = 0; pullPlans(); } if (route() === 'live' && live.id === id) fetchLive(); }, 120);
 }
 function ping(id) { if (id && rt.rounds[id]) rt.rounds[id].send({ type: 'broadcast', event: 'changed', payload: {} }); }
 
@@ -2882,6 +3042,13 @@ async function shareInvite(btn) {
   const url = `${appUrl()}?ref=${encodeURIComponent(u)}`;
   await shareOrCopy(btn, 'Join me on Strokes', `Join me on Strokes, the golf games and side-bets app. Sign up here and we'll be friends automatically: ${url}`, 'Link copied. Paste it in a text');
 }
+// Make the round's link (if it doesn't have one yet), then open its calendar invite
+async function planCalendar(btn) {
+  if (!cloud.user) { location.hash = '#account'; return; }
+  try { await ensureLive(); if (!R().codes?.view) await pullHostRound(); publishLive(); commit();
+    const code = R().codes?.view; if (code) location.href = `${appUrl()}api/ics?c=${encodeURIComponent(code)}&host=1`; }
+  catch (e) { console.error(e); if (btn) btn.textContent = "Couldn't make the invite"; }
+}
 async function shareRoundLink(btn, kind = 'view') {
   if (!cloud.user) { cloud.msg = 'Sign in to share a live link to your round.'; location.hash = '#account'; return; }
   try {
@@ -2891,7 +3058,8 @@ async function shareRoundLink(btn, kind = 'view') {
     if (!code) throw new Error('Round links need a one-time database update (run supabase/social.sql).');
     publishLive();
     const url = `${appUrl()}?watch=${code}`, where = R().courseName;
-    const text = kind === 'join' ? `Join my round${where ? ' at ' + where : ''} on Strokes. Tap to add yourself: ${appUrl()}?join=${code}`
+    const when = R().sched ? schedAt(R().sched) : null;
+    const text = kind === 'join' ? `Join my round${where ? ' at ' + where : ''}${when ? ' on ' + fmtWhen(when).replace(' · ', ' at ') : ''}. Tap to add yourself on Strokes: ${appUrl()}?join=${code}`
       : kind === 'edit' ? `Help run our round at ${where} on Strokes. This link lets you enter scores and change players, games and the course: ${url}`
       : kind === 'score' ? `Help keep score for our round at ${where} on Strokes. This link lets you enter scores: ${url}`
       : `Follow our round at ${where} live on Strokes: scorecard, games and who owes what. ${url}`;
@@ -2990,6 +3158,7 @@ function noteLine(n) {
     case 'comment': return { text: `<b>${who}</b> commented: “${esc(n.body)}”` };
     case 'reaction': return { text: `<b>${who}</b> reacted ${(REACTS.find(r => r[0] === n.body) || [, ''])[1]} to your round` };
     case 'joined': return { text: `<b>${who}</b> joined your round at ${esc(n.body)}` };
+    case 'declined': return { text: `<b>${who}</b> can't make your round at ${esc(n.body)}` };
     case 'round_final': return { text: `<b>${who}</b> finished the round at ${esc(n.body)}. See who owes what.`, act: `<button class="pri" data-act="openSummary" data-id="${esc(n.round_id)}">See summary</button>` };
     case 'invite': return { text: `<b>${who}</b> invited you to play at ${esc(n.body)}`,
       act: !lr || lr.status !== 'live' ? '<span class="hint" style="margin:0">Round over</span>' : '' };   // live invites have their buttons under Live rounds
