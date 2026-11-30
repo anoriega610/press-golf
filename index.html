@@ -112,6 +112,9 @@ sup{color:var(--green);font-size:10px}
 .pchip{padding:6px 10px;border-radius:999px;font-size:14px;opacity:.55}.pchip.on{opacity:1;background:var(--green);color:var(--on-green)}
 .who{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
 .grpseg{margin:0 0 10px}
+.wizhead h1{font-size:28px;margin:4px 0 0;line-height:1.15}
+.groups{display:grid;gap:10px;margin-top:12px}.gbox{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.gbox h3{margin:0 0 4px}
+.grp{margin:10px 0 0;font-weight:600}.cupround.nextr{outline:1px solid var(--green)}.cupround.done{opacity:.8}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .fmt2{grid-template-columns:1fr 1fr;margin-top:6px}
 .cupscore{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
@@ -978,62 +981,101 @@ function viewSetup() {
   </section>
 
   </section>`;
-  const STEPS = steps(), step = STEPS.some(x => x[0] === setupStep) ? setupStep : 'format', idx = STEPS.findIndex(x => x[0] === step);
-  const pills = `<nav class="steps" aria-label="Setup steps">${STEPS.map(([k, l], i) =>
-    `<button data-act="step" data-s="${k}" class="${k === step ? 'on' : i < idx ? 'done' : ''}" ${k === step ? 'aria-current="step"' : ''}>${i + 1}. ${l}</button>`).join('')}</nav>`;
-  const next = STEPS[idx + 1], prev = STEPS[idx - 1];
-  const nav = `<div class="row stepnav">${prev ? `<button data-act="step" data-s="${prev[0]}">← ${prev[1]}</button>` : ''}
-    ${next && step !== 'format' ? `<button class="pri end" data-act="step" data-s="${next[0]}">Next: ${next[1]} →</button>` : ''}</div>`;
-  const body = { format: formatCard, course: () => courseCard, players: () => playersCard, teams: () => teamsCard(c), games: () => gamesCard(c),
-    cup: () => cupSetupCard(), pairings: () => cupPairingsCard() }[step]();
-  const cupTop = R().format === 'cup' && S.cup && step !== 'format' ? cupStandingsCard(true) : '';
-  return `${pills}${cupTop}${body}${nav}${R().format !== 'cup' && (step === 'games' || isStarted()) ? startBar(c) : ''}`;
+  const STEPS = steps(), step = STEPS.includes(setupStep) ? setupStep : 'format', idx = STEPS.indexOf(step);
+  const next = STEPS[idx + 1], prev = STEPS[idx - 1], pick = step === 'format' || step === 'event', block = stepBlock(step, c);
+  const head = `<section class="card wizhead"><span class="hint" style="margin:0">Step ${idx + 1} of ${STEPS.length}${isStarted() ? ' · editing the round in progress' : ''}</span>
+    <h1>${stepTitle(step)}</h1>${stepSub(step) ? `<p class="hint" style="margin:4px 0 0">${stepSub(step)}</p>` : ''}</section>`;
+  const body = { format: formatCard, event: eventCard, players: () => inviteCard() + playersCard, teams: () => teamsCard(c), games: () => gamesCard(c),
+    cup: () => cupSetupCard(), course: () => courseCard, pairings: () => R().event === 'cup' ? cupPairingsCard() : groupsCard(c) }[step]();
+  const nav = `<div class="row stepnav">${prev ? `<button data-act="step" data-s="${prev}">← Back</button>` : ''}
+    ${next && !pick ? `<button class="pri end" data-act="step" data-s="${next}" ${block ? 'disabled' : ''}>Next →</button>` : ''}</div>
+    ${block && next && !pick ? `<p class="hint" style="text-align:right;margin-top:-6px">${esc(block)}</p>` : ''}`;
+  const cupTop = R().event === 'cup' && S.cup && step === 'pairings' ? cupStandingsCard(true) : '';
+  const bottom = isStarted() ? startBar(c) : !next && R().event !== 'cup' ? startBar(c) : '';
+  return `${head}${cupTop}${body}${nav}${bottom}`;
 }
-/* ---------- Play setup, one step at a time: Format → Course → Players → Teams → Games ---------- */
-const STEPS_PLAY = [['format', 'Format'], ['course', 'Course'], ['players', 'Players'], ['teams', 'Singles/Teams'], ['games', 'Games']];
-const STEPS_CUP = [['format', 'Format'], ['players', 'Players'], ['cup', 'Ryder Cup'], ['course', 'Course'], ['pairings', 'Pairings']];
-const steps = () => R().format === 'cup' ? STEPS_CUP : STEPS_PLAY;
+/* ---------- Play setup: one screen at a time ----------
+   Foursome or Multi-group → Single round or Ryder Cup → Players → (Singles/Teams → Games) or (Cup setup) → Course → Pairings */
+const steps = () => R().event === 'cup' ? ['format', 'event', 'players', 'cup', 'course', 'pairings']
+  : ['format', 'event', 'players', 'teams', 'games', 'course', ...(isMulti() ? ['pairings'] : [])];
 let setupStep = 'format';
+const stepTitle = k => ({ format: 'What are you playing?', event: 'One round or several?', players: 'Who\'s playing?', teams: 'Singles or teams?',
+  games: 'Pick your games', cup: 'Set up the Ryder Cup', course: 'Where are you playing?', pairings: R().event === 'cup' ? 'Pairings for every round' : 'Groups' })[k];
+const stepSub = k => ({ players: 'Add people, pick friends, or text an invite link so they add themselves.',
+  teams: R().teamMode === 'teams' ? 'Teams are evened out by handicap index. Tap to move anyone.' : '',
+  cup: 'Teams are evened out by handicap index to start. Then pick how many rounds, what each round plays and how points work.',
+  pairings: R().event === 'cup' ? 'Shuffled so people play with and against different people each round. Change any match.' : 'Who plays in which group (tee time). Shuffle or move anyone.' })[k] || '';
+// Why Next is disabled on a step ('' when it's fine to go on)
+function stepBlock(k, c) {
+  if (k === 'players') return c.ids.length < 2 ? 'Add at least 2 players.' : '';
+  if (k === 'teams' && R().teamMode === 'teams' && c.ids.some(i => !teamOf(i))) return 'Put every player on a team.';
+  if (k === 'cup' && S.cup && [1, 2].some(t => !cupPlayers().some(i => cupSideOf(i, t)))) return 'Each team needs at least one player.';
+  return '';
+}
+function eventCard() {
+  const cup = R().event === 'cup';
+  return `<section class="card"><div class="fmt">
+    <button data-act="pickEvent" data-e="single" class="${cup ? '' : 'on'}"><b>Single round</b>
+      <span>One round with any games you like: skins, Nassau, Stableford, Wolf, Vegas, team games and more.</span></button>
+    <button data-act="pickEvent" data-e="cup" class="${cup ? 'on' : ''}"><b>Multi-round (Ryder Cup style)</b>
+      <span>Two teams play for points over 1 to 5 rounds: four-ball, foursomes, scramble, singles, Stableford or Modified Stableford. Standings carry over.</span></button>
+  </div>
+  ${S.cup && S.cup.status !== 'done' && !cup ? `<p class="hint">You have a Ryder Cup in progress (${esc(S.cup.name)}). Pick Multi-round to continue it.</p>` : ''}</section>`;
+}
+function inviteCard() {
+  const r = R(), joined = (r.joinSeen || []).map(P).filter(Boolean);
+  return `<section class="card"><h3>Invite with a link</h3>
+    <p class="hint" style="margin:2px 0 10px">Opens in any browser, no app needed.</p>
+    ${cloud.user ? `<div class="links">
+      <div><b>Invite players</b><span class="hint">They add their name and handicap and show up in your list</span><button data-act="shareLink" data-k="join">Share</button></div>
+      <div><b>Follow along</b><span class="hint">Watch the scorecard and game scores live</span><button data-act="shareLink" data-k="view">Share</button></div>
+    </div>${joined.length ? `<p class="hint" style="margin:8px 0 0">Joined from your link: ${joined.map(p => esc(p.name)).join(', ')}</p>` : ''}
+    ${roundLinkErr ? `<p class="warn">${esc(roundLinkErr)}</p>` : ''}` : '<a class="btn pri" href="#account">Sign in to send links</a>'}
+  </section>`;
+}
 function formatCard() {
   const m = isMulti();
-  return `<section class="card"><h2>What are you playing?</h2>
-    <div class="fmt">
+  return `<section class="card"><div class="fmt">
       <button data-act="pickFormat" data-f="four" class="${m ? '' : 'on'}"><b>Foursome</b>
-        <span>One group of 2 to 5. Skins, Nassau, Wolf, Vegas, Nines, match play and more.</span></button>
+        <span>One group of 2 to 5.</span></button>
       <button data-act="pickFormat" data-f="multi" class="${m ? 'on' : ''}"><b>Multi-group</b>
-        <span>A golf trip or outing: up to 16 players in 2 to 4 groups. Play as singles (one leaderboard across every group) or in up to 4 teams, plus games inside each group.</span></button>
-      <button data-act="pickFormat" data-f="cup" class="${R().format === 'cup' ? 'on' : ''}"><b>Ryder Cup</b>
-        <span>Two teams over 1 to 5 rounds. Pick each round's format (four-ball, foursomes, scramble, singles, Stableford or Modified Stableford), the points and the pairings. Standings carry over from round to round.</span></button>
-    </div>
-    ${S.cup && S.cup.status !== 'done' && R().format !== 'cup' ? `<p class="hint">You have a Ryder Cup in progress (${esc(S.cup.name)}). Pick Ryder Cup to continue it.</p>` : ''}</section>`;
+        <span>A golf trip or outing: up to 16 players in 2 to 4 groups.</span></button>
+    </div></section>`;
 }
 function teamsCard(c) {
-  const r = R(), tm = r.teamMode === 'teams', N = r.teamN || 2, Gn = r.groupN || 2, m = isMulti(), ids = c.ids;
-  const seg = (act, cur, opts, extra = '') => `<div class="seg seg${opts.length}">${opts.map(([v, l]) => `<button type="button" data-act="${act}" ${extra} data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}" aria-pressed="${String(cur) === String(v)}">${l}</button>`).join('')}</div>`;
-  const T = teamsOf(ids), groups = Array.from({ length: Gn }, (_, k) => ids.filter(i => groupOf(i) === k + 1));
-  const warn = [];
+  const r = R(), tm = r.teamMode === 'teams', N = r.teamN || 2, m = isMulti(), ids = c.ids;
+  const T = teamsOf(ids), warn = [];
   if (tm) { T.filter(t => t.length > MAX_TEAM).forEach(t => warn.push(`${teamName(t)} has ${t.length} players. Teams can have up to ${MAX_TEAM}.`));
     if (ids.some(i => !teamOf(i))) warn.push('Some players aren\'t on a team yet.'); }
-  if (m) groups.forEach((g, k) => { if (g.length > 5) warn.push(`Group ${k + 1} has ${g.length} players. Most courses allow 4 (sometimes 5).`); if (!g.length) warn.push(`Group ${k + 1} is empty.`); });
-  if (!m && ids.length > 5) warn.push(`${ids.length} players is more than one group. Switch to Multi-group in step 1 to split them up.`);
-  return `<section class="card"><h2>Singles or teams${m ? ' &amp; groups' : ''}</h2>
+  if (!m && ids.length > 5) warn.push(`${ids.length} players is more than one group. Go back to step 1 and pick Multi-group to split them up.`);
+  const idx = i => +(P(i)?.index ?? 0) || 0;
+  return `<section class="card">
     <div class="fmt fmt2">
-      <button data-act="teamMode" data-v="singles" class="${tm ? '' : 'on'}" aria-pressed="${!tm}"><b>Singles</b><span>Everyone plays for themselves${m ? ', with one leaderboard across all groups' : ''}.</span></button>
-      <button data-act="teamMode" data-v="teams" class="${tm ? 'on' : ''}" aria-pressed="${tm}"><b>Teams</b><span>2 to 4 teams of up to ${MAX_TEAM}. Opens up team games.</span></button>
+      <button data-act="teamMode" data-v="singles" class="${tm ? '' : 'on'}" aria-pressed="${!tm}"><b>Singles</b><span>Everyone plays for themselves${m ? ', one leaderboard across every group' : ''}.</span></button>
+      <button data-act="teamMode" data-v="teams" class="${tm ? 'on' : ''}" aria-pressed="${tm}"><b>Teams</b><span>2 to 4 teams of up to ${MAX_TEAM}, evened out by handicap.</span></button>
     </div>
-    ${tm ? `<div class="row" style="margin-top:10px"><label class="f" style="flex:1 1 200px">Number of teams${seg('teamN', N, [[2, '2'], [3, '3'], [4, '4']])}</label>
-      <button class="ghost end" data-act="autoTeams">Even out by handicap</button></div>` : ''}
-    ${m ? `<div class="row" style="margin-top:10px"><label class="f" style="flex:1 1 200px">Number of groups (tee times)${seg('groupN', Gn, [[2, '2'], [3, '3'], [4, '4']])}</label>
-      <button class="ghost end" data-act="autoGroups">Fill groups${tm ? ' (mix the teams)' : ''}</button></div>` : ''}
-    ${ids.length ? `<div class="teams" style="margin-top:14px">${ids.map(i => `<div class="trow2">
-      <div><b>${esc(c.name(i))}</b><small class="hint" style="margin:0;display:block">Index ${esc(showIdx(P(i).index))} · plays off ${c.hcp[i]}</small></div>
-      ${tm ? `<div class="seg seg${N}" aria-label="Team for ${esc(c.name(i))}">${Array.from({ length: N }, (_, k) => `<button type="button" class="t${k + 1} ${teamOf(i) === k + 1 ? 'on' : ''}" data-act="setTeamP" data-p="${i}" data-v="${k + 1}" aria-pressed="${teamOf(i) === k + 1}">T${k + 1}</button>`).join('')}</div>` : ''}
-      ${m ? `<div class="seg seg${Gn}" aria-label="Group for ${esc(c.name(i))}">${Array.from({ length: Gn }, (_, k) => `<button type="button" class="${groupOf(i) === k + 1 ? 'on' : ''}" data-act="setGroup" data-p="${i}" data-v="${k + 1}" aria-pressed="${groupOf(i) === k + 1}">G${k + 1}</button>`).join('')}</div>` : ''}
-    </div>`).join('')}</div>` : '<p class="hint">Add players in the Players step first.</p>'}
-    ${tm && T.length ? `<div class="tsum">${T.map(t => `<div><span class="tdot t${teamNo(t)}"></span><b>${teamName(t)}</b> (${t.length}): ${t.map(i => esc(short(c.name(i)))).join(', ')} <span class="hint" style="margin:0">· total hcp ${sum(t.map(i => c.hcp[i]))}</span></div>`).join('')}</div>` : ''}
-    ${m ? `<div class="tsum">${groups.map((g, k) => `<div><b>Group ${k + 1}</b> (${g.length}): ${g.map(i => esc(short(c.name(i)))).join(', ') || '–'}</div>`).join('')}</div>` : ''}
+    ${tm ? `<div class="row" style="margin-top:12px"><label class="f" style="flex:1 1 200px">Number of teams<div class="seg seg3">${[2, 3, 4].map(v => `<button type="button" data-act="teamN" data-v="${v}" class="${N === v ? 'on' : ''}" aria-pressed="${N === v}">${v}</button>`).join('')}</div></label>
+      <button class="ghost end" data-act="autoTeams">Even out again</button></div>
+      <div class="teams" style="margin-top:14px">${ids.map(i => `<div class="trow2">
+        <div><b>${esc(c.name(i))}</b><small class="hint" style="margin:0;display:block">Index ${esc(showIdx(P(i).index))}</small></div>
+        <div class="seg seg${N}" aria-label="Team for ${esc(c.name(i))}">${Array.from({ length: N }, (_, k) => `<button type="button" class="t${k + 1} ${teamOf(i) === k + 1 ? 'on' : ''}" data-act="setTeamP" data-p="${i}" data-v="${k + 1}" aria-pressed="${teamOf(i) === k + 1}">T${k + 1}</button>`).join('')}</div>
+      </div>`).join('')}</div>
+      <div class="tsum">${T.map(t => `<div><span class="tdot t${teamNo(t)}"></span><b>${teamName(t)}</b> (${t.length}): ${t.map(i => esc(short(c.name(i)))).join(', ')} <span class="hint" style="margin:0">· combined index ${Math.round(sum(t.map(idx)) * 10) / 10}</span></div>`).join('')}</div>` : ''}
     ${warn.map(w => `<p class="warn">${esc(w)}</p>`).join('')}
-    <p class="hint">${tm ? 'Teams decide which team games you can pick next: Vegas and best ball need two teams of 2, Ryder Cup matches need two even teams, team best ball and team Stableford work with 2 to 4 teams.' : 'Singles opens up every individual game. Pick Teams for team games like Vegas, best ball and Ryder Cup matches.'}</p>
+  </section>`;
+}
+// Groups (tee times) for a multi-group single round
+function groupsCard(c) {
+  const r = R(), Gn = r.groupN || 2, ids = c.ids, groups = Array.from({ length: Gn }, (_, k) => ids.filter(i => groupOf(i) === k + 1)), warn = [];
+  groups.forEach((g, k) => { if (g.length > 5) warn.push(`Group ${k + 1} has ${g.length} players. Most courses allow 4 (sometimes 5).`); if (!g.length) warn.push(`Group ${k + 1} is empty.`); });
+  return `<section class="card">
+    <div class="row"><label class="f" style="flex:1 1 200px">Number of groups<div class="seg seg3">${[2, 3, 4].map(v => `<button type="button" data-act="groupN" data-v="${v}" class="${Gn === v ? 'on' : ''}" aria-pressed="${Gn === v}">${v}</button>`).join('')}</div></label>
+      <button class="pri end" data-act="shuffleGroups">🔀 Shuffle groups</button></div>
+    <div class="groups">${groups.map((g, k) => `<div class="gbox"><h3>Group ${k + 1} <span class="hint" style="margin:0">(${g.length})</span></h3>
+      ${g.map(i => `<div class="trow2"><div>${teamOf(i) ? `<span class="tdot t${teamOf(i)}"></span>` : ''}<b>${esc(c.name(i))}</b></div>
+        <div class="seg seg${Gn}" aria-label="Group for ${esc(c.name(i))}">${Array.from({ length: Gn }, (_, x) => `<button type="button" class="${groupOf(i) === x + 1 ? 'on' : ''}" data-act="setGroup" data-p="${i}" data-v="${x + 1}" aria-pressed="${groupOf(i) === x + 1}">G${x + 1}</button>`).join('')}</div></div>`).join('') || '<p class="hint">Empty</p>'}</div>`).join('')}</div>
+    ${warn.map(w => `<p class="warn">${esc(w)}</p>`).join('')}
+    ${r.teamMode === 'teams' ? '<p class="hint">Shuffling spreads each team across the groups.</p>' : ''}
   </section>`;
 }
 // Can this game be played with the current setup? '' if yes, otherwise why not
@@ -1233,7 +1275,7 @@ function viewRound() {
 }
 
 /* ---------- Game sheets: each game's results, hole by hole ---------- */
-const short = n => esc(String(n).split(' ')[0]);
+const short = n => { const s = String(n); return esc(/^Player \d+$/.test(s) ? s : s.split(' ')[0]); };   // first name (default names keep their number)
 function sheetTable(cols, rows, foot) {
   return `<div class="scroll"><table class="gtab"><thead><tr>${cols.map(x => `<th>${x}</th>`).join('')}</tr></thead>
     <tbody>${rows.length ? rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${cols.length}" class="hint">No holes finished yet.</td></tr>`}</tbody>
@@ -1680,7 +1722,34 @@ function hookChart() {
 /* =========================================================
    8. RENDER + ROUTING – tabs live in the URL hash (#play etc.)
    ========================================================= */
-const VIEWS = { home: viewHome, round: viewRound, social: viewSocialTab, results: viewResults, handicap: viewHandicap, account: viewAccount, live: viewLive, summary: viewSummary };
+const VIEWS = { home: viewHome, round: viewRound, social: viewSocialTab, results: viewResults, handicap: viewHandicap, account: viewAccount,
+  live: () => (shared.role === 'join' && live.data ? joinCardHtml() : '') + viewLive(), summary: viewSummary };
+// Invite link page: add yourself to someone's round
+function joinCardHtml() {
+  const done = store.get('strokes-joined-' + live.code), st = live.data.state || {}, pf = prof(), host = esc(st.host || 'Your friend');
+  if (done) return `<section class="card"><h2>You're in ✓</h2><p class="hint" style="margin:2px 0 0">${host} can see you in the player list. This page shows the scorecard and games once the round starts.</p></section>`;
+  if (live.data.status !== 'live' || st.round?.started) return '';
+  return `<section class="card"><h2>${host} invited you to play</h2><p class="hint" style="margin:2px 0 10px">${esc(st.round?.courseName || live.data.course || '')}. Add yourself to the round:</p>
+    <form id="joinForm" class="grid2">
+      <label class="f" style="grid-column:1/-1">Your name<input id="jnName" value="${esc(cloud.user ? pf.name || '' : '')}" maxlength="30" autocomplete="name" required></label>
+      <label class="f">Handicap index<input id="jnIdx" inputmode="decimal" value="${esc(cloud.user && pf.index != null ? showIdx(pf.index) : '')}" placeholder="e.g. 14.2"></label>
+      <label class="f">Venmo username<input id="jnVenmo" value="${esc(cloud.user ? pf.venmo || '' : '')}" placeholder="optional"></label>
+      <button class="pri" style="grid-column:1/-1" type="submit" ${live.joining ? 'disabled' : ''}>${live.joining ? 'Adding…' : 'Add me to the round'}</button>
+    </form>
+    ${live.joinErr ? `<p class="warn">${esc(live.joinErr)}</p>` : ''}
+    ${cloud.user ? '' : '<p class="hint">Have Strokes? <a href="#account" data-act="joinAfterSignup">Sign in</a> first and your details fill in.</p>'}</section>`;
+}
+async function joinPlay() {
+  const name = $('#jnName').value.trim(), raw = $('#jnIdx').value.trim(), venmo = $('#jnVenmo').value.trim().replace(/^@/, '');
+  const index = raw === '' ? null : raw.startsWith('+') ? -parseFloat(raw.slice(1)) : parseFloat(raw);
+  if (!name) { live.joinErr = 'Add your name.'; return render(); }
+  if (raw && !Number.isFinite(index)) { live.joinErr = 'Handicap index should be a number, like 14.2 (or +2.1).'; return render(); }
+  live.joining = true; live.joinErr = ''; render();
+  const { data, error } = await cloud.sb.rpc('round_add_player', { code: live.code, pname: name, pindex: index, pvenmo: venmo });
+  live.joining = false;
+  if (error) { live.joinErr = error.message || 'Couldn\'t add you. Try again.'; return render(); }
+  store.set('strokes-joined-' + live.code, data); ping(live.id); render();
+}
 const ALIASES = { setup: 'round', play: 'round' };   // old links still work
 const route = () => { const h = location.hash.slice(1), t = ALIASES[h] || h; return VIEWS[t] ? t : 'home'; };
 function render() {
@@ -1718,8 +1787,8 @@ function onChange(e) {
   else if (d.arr) r[d.arr][+d.i] = Math.max(+el.min, Math.min(+el.max, Math.round(+v) || +el.min));
   else if (d.cupf) { const v2 = el.value.trim().slice(0, 30); if (d.cupf === 'name') S.cup.name = v2 || 'Ryder Cup'; else S.cup.names[d.cupf === 'n1' ? 0 : 1] = v2 || (d.cupf === 'n1' ? 'Team 1' : 'Team 2'); }
 
-  else if (d.cupm) { const m = S.cup.rounds[cupNext()].matches[+d.cupm]; m[d.side][+d.slot] = el.value; }
-  else if (d.play) { r.playing = S.players.map(p => p.id).filter(id => id === d.play ? v : r.playing.includes(id)); if (v) placeNew(d.play); else if (r.format === 'cup' && S.cup) delete S.cup.side[d.play]; }
+  else if (d.cupm) { const m = S.cup.rounds[+d.r].matches[+d.cupm]; m[d.side][+d.slot] = el.value; }
+  else if (d.play) { r.playing = S.players.map(p => p.id).filter(id => id === d.play ? v : r.playing.includes(id)); if (v) placeNew(d.play); else if (r.event === 'cup' && S.cup) delete S.cup.side[d.play]; }
   else if (d.p) { const p = P(d.p);
     if (d.k === 'index') { const n = parseFloat(String(v).replace('+', '')); p.index = isNaN(n) ? 0 : Math.min(54, String(v).trim().startsWith('+') ? -Math.abs(n) : n); }
     else if (d.k === 'venmo') p.venmo = String(v).replace(/^@/, '').replace(/\s/g, '');
@@ -1803,27 +1872,39 @@ function onClick(e) {
     case 'delPlayer': S.players = S.players.filter(p => p.id !== d.id); r.playing = r.playing.filter(i => i !== d.id); delete r.scores[d.id];
       if (r.team) delete r.team[d.id]; if (r.group) delete r.group[d.id]; if (S.cup) delete S.cup.side[d.id]; r.games.forEach(g => { if (g.who) g.who = g.who.filter(i => i !== d.id); }); break;
     case 'addGame': { const g = newGame(d.t || $('#addType')?.value); const w = defaultWho(g.type); if (w.length) g.who = w; r.games.push(g); break; }
-    case 'step': setupStep = d.s; window.scrollTo(0, 0); render(); return;
-    case 'cupSide': S.cup.side[d.p] = +d.v; S.cup.rounds.forEach(x => { if (!x.result) x.matches = []; }); break;
-    case 'cupAutoSides': { const c = makeCtx(); S.cup.side = {}; [...cupPlayers()].sort((a, b) => playingHcp(a) - playingHcp(b)).forEach((i, k) => S.cup.side[i] = [1, 2, 2, 1][k % 4]); S.cup.rounds.forEach(x => { if (!x.result) x.matches = []; }); break; }
+    case 'step':
+      setupStep = d.s;
+      if (d.s === 'teams' && r.teamMode === 'teams' && !r.teamsManual) autoTeams();
+      if (d.s === 'cup' && S.cup && !S.cup.sidesManual) { S.cup.side = balanceTeams(cupPlayers(), 2); S.cup.rounds.forEach(x => { if (!x.result) x.matches = []; }); }
+      if (d.s === 'pairings' && isMulti() && r.event !== 'cup' && makeCtx().ids.some(i => !(r.group || {})[i])) shuffleGroups();
+      window.scrollTo(0, 0); break;
+    case 'cupSide': S.cup.side[d.p] = +d.v; S.cup.sidesManual = true; S.cup.rounds.forEach(x => { if (!x.result) x.matches = []; }); break;
+    case 'cupAutoSides': { S.cup.side = balanceTeams(cupPlayers(), 2); S.cup.sidesManual = false; S.cup.rounds.forEach(x => { if (!x.result) x.matches = []; }); break; }
     case 'cupRounds': { const n = +d.v, cur = S.cup.rounds; const keep = cur.filter((x, k) => k < n || x.result);
       while (keep.length < n) { const f = ['fourball', 'foursomes', 'singles', 'scramble', 'modstable'][keep.length % 5]; keep.push({ id: uid(), fmt: f, size: CUP_FORMATS[f].size, win: 1, halve: 0.5, allow: CUP_FORMATS[f].allow, matches: [], result: null }); }
       S.cup.rounds = keep; break; }
-    case 'cupAddMatch': { const cr = S.cup.rounds[cupNext()], n = cr.size || 1; cr.matches.push({ a: Array(n).fill(''), b: Array(n).fill('') }); break; }
-    case 'cupDelMatch': S.cup.rounds[cupNext()].matches.splice(+d.v, 1); break;
+    case 'cupAddMatch': { const cr = S.cup.rounds[+d.r], n = cr.size || 1; cr.matches.push({ a: Array(n).fill(''), b: Array(n).fill('') }); break; }
+    case 'cupDelMatch': S.cup.rounds[+d.r].matches.splice(+d.v, 1); break;
     case 'cupAutoPair': cupAutoPair(cupNext()); break;
     case 'cupStart': if (!startCupRound()) return; editing = false; window.scrollTo(0, 0); break;
-    case 'cupNew': r.playing = S.players.map(p => p.id).filter(i => r.playing.includes(i) || (S.cup && S.cup.side[i])); S.cup = newCup(); r.format = 'cup'; setupStep = 'players'; location.hash = '#round'; break;
-    case 'cupGo': if (!isStarted()) { r.format = 'cup'; setupStep = 'pairings'; } location.hash = '#round'; break;
+    case 'cupNew': r.playing = S.players.map(p => p.id).filter(i => r.playing.includes(i) || (S.cup && S.cup.side[i])); S.cup = newCup(); r.event = 'cup'; setupStep = 'players'; location.hash = '#round'; break;
+    case 'cupGo': if (!isStarted()) { r.event = 'cup'; setupStep = 'pairings'; } location.hash = '#round'; break;
+    case 'pickEvent':
+      if (d.e === 'cup') { r.event = 'cup';
+        if (!S.cup || S.cup.status === 'done') S.cup = newCup(); else { r.playing = cupPlayers(); r.playing.forEach(i => r.scores[i] ||= HOLES.map(() => null)); }
+        setupStep = S.cup.rounds.some(x => x.result) ? 'pairings' : 'players'; }
+      else { r.event = 'single'; setupStep = 'players'; }
+      window.scrollTo(0, 0); break;
+    case 'shuffleGroups': shuffleGroups(); fixGames(); break;
+    case 'cupShuffle': cupPairAll(false); break;
     case 'pickFormat':
-      if (d.f === 'cup') { r.format = 'cup'; if (!S.cup || S.cup.status === 'done') S.cup = newCup(); else { r.playing = cupPlayers(); r.playing.forEach(i => r.scores[i] ||= HOLES.map(() => null)); } setupStep = S.cup.rounds.some(x => x.result) ? 'pairings' : 'players'; window.scrollTo(0, 0); break; }
       r.format = d.f === 'multi' ? 'multi' : 'four';
       if (r.format === 'multi') { r.groupN ||= 2; r.group ||= {}; if (!makeCtx().ids.some(i => r.group[i])) autoGroups(); }
-      fixGames(); setupStep = 'course'; window.scrollTo(0, 0); break;
+      fixGames(); setupStep = 'event'; window.scrollTo(0, 0); break;
     case 'teamMode': r.teamMode = d.v; if (d.v === 'teams') { r.teamN ||= 2; r.team ||= {}; const ids = makeCtx().ids; if (ids.some(i => !r.team[i])) autoTeams(); } break;
     case 'teamN': r.teamN = +d.v; r.team ||= {}; makeCtx().ids.forEach((i, k) => { if (!r.team[i] || r.team[i] > r.teamN) r.team[i] = (k % r.teamN) + 1; }); break;
     case 'groupN': r.groupN = +d.v; r.group ||= {}; makeCtx().ids.forEach((i, k) => { if (!r.group[i] || r.group[i] > r.groupN) r.group[i] = (k % r.groupN) + 1; }); fixGames(); break;
-    case 'setTeamP': (r.team ||= {})[d.p] = +d.v; break;
+    case 'setTeamP': (r.team ||= {})[d.p] = +d.v; r.teamsManual = true; break;
     case 'setGroup': (r.group ||= {})[d.p] = +d.v; fixGames(); break;
     case 'autoTeams': autoTeams(); fixGames(); break;
     case 'autoGroups': autoGroups(); fixGames(); break;
@@ -1897,6 +1978,7 @@ function onClick(e) {
   commit();
 }
 document.addEventListener('submit', e => {
+  if (e.target.id === 'joinForm') { e.preventDefault(); return joinPlay(); }
   if (e.target.id === 'authForm') { e.preventDefault(); return authAction(cloud.mode === 'signup' ? 'signUp' : 'signIn'); }
   if (e.target.id === 'newPassForm') { e.preventDefault(); return authAction('newPass'); }
   if (e.target.id === 'profileForm') { e.preventDefault(); return saveProfileForm(); }
@@ -1942,8 +2024,7 @@ function migrate(s) {
 }
 // ---------- Ryder Cup setup ----------
 function newCup() {
-  const c = makeCtx(), side = {};
-  [...c.ids].sort((a, b) => c.hcp[a] - c.hcp[b]).forEach((i, k) => side[i] = [1, 2, 2, 1][k % 4]);
+  const c = makeCtx(), side = balanceTeams(c.ids, 2);
   const rd = fmt => ({ id: uid(), fmt, size: CUP_FORMATS[fmt].size, win: 1, halve: 0.5, allow: CUP_FORMATS[fmt].allow, matches: [], result: null });
   return { id: uid(), name: 'Ryder Cup', names: ['Team 1', 'Team 2'], side, rounds: [rd('fourball'), rd('foursomes'), rd('singles')], status: 'setup' };
 }
@@ -2009,6 +2090,29 @@ function cupSetupCard() {
     <p class="hint">${ptsTxt(cupTarget().win)} points wins the Cup (${ptsTxt(cupTarget().avail)} available).</p>
   </section>`;
 }
+/* Pairings for every unplayed round. Tries many random pairings per round and keeps the one where people have
+   met least so far (partners count most, then opponents, then sharing a group), and where nobody sits out twice. */
+function cupPairAll(onlyEmpty) {
+  const cup = S.cup, met = {}, sat = {}, key = (x, y) => x < y ? x + '|' + y : y + '|' + x;
+  const groupsOf = (ms, n) => n === 2 ? ms.map(m => [...m.a, ...m.b]) : ms.reduce((g, m, j) => { if (j % 2) g[g.length - 1].push(...m.a, ...m.b); else g.push([...m.a, ...m.b]); return g; }, []);
+  const pairs = (ms, n) => { const out = []; ms.forEach(m => { [m.a, m.b].forEach(sd => sd.forEach(x => sd.forEach(y => x < y && out.push([key(x, y), 3])))); m.a.forEach(x => m.b.forEach(y => out.push([key(x, y), 2]))); });
+    groupsOf(ms, n).forEach(g => g.forEach(x => g.forEach(y => x < y && out.push([key(x, y), 1])))); return out; };
+  const remember = cr => { const n = cr.size || 1; pairs(cr.matches, n).forEach(([k, w]) => met[k] = (met[k] || 0) + w);
+    const inn = cr.matches.flatMap(m => [...m.a, ...m.b]); cupPlayers().forEach(i => { if (!inn.includes(i)) sat[i] = (sat[i] || 0) + 1; }); };
+  cup.rounds.forEach(cr => { if (cr.result || (onlyEmpty && cr.matches.length)) remember(cr); });
+  cup.rounds.forEach(cr => {
+    if (cr.result || (onlyEmpty && cr.matches.length)) return;
+    const n = cr.size || 1; let best = [], cost = Infinity;
+    for (let t = 0; t < 500 && cost > 0; t++) {
+      const [A, B] = [1, 2].map(s => shuffle(cupPlayers().filter(i => cupSideOf(i, s)))), k = Math.floor(Math.min(A.length, B.length) / n), ms = [];
+      for (let j = 0; j < k; j++) ms.push({ a: A.slice(j * n, j * n + n), b: B.slice(j * n, j * n + n) });
+      const inn = ms.flatMap(m => [...m.a, ...m.b]);
+      const c2 = sum(pairs(ms, n).map(([kk, w]) => (met[kk] || 0) * w)) + sum(cupPlayers().filter(i => !inn.includes(i)).map(i => (sat[i] || 0) * 6));
+      if (c2 < cost) { cost = c2; best = ms; }
+    }
+    cr.matches = best; remember(cr);
+  });
+}
 function cupAutoPair(k) {
   const cup = S.cup, cr = cup.rounds[k], n = cr.size || 1, h = i => playingHcp(i);
   const [A, B] = [1, 2].map(t => cupPlayers().filter(i => cupSideOf(i, t)).sort((x, y) => h(x) - h(y)));
@@ -2016,32 +2120,35 @@ function cupAutoPair(k) {
   for (let j = 0; j + n <= Math.min(A.length, B.length); j += n) cr.matches.push({ a: A.slice(j, j + n), b: B.slice(j, j + n) });
 }
 function cupPairingsCard() {
-  const cup = S.cup, k = cupNext();
-  if (k < 0) return `<section class="card"><h2>All rounds played</h2><p class="hint">The ${esc(cup.name)} is over. Start a new Cup from the standings above, or pick another format.</p>
-    <button data-act="cupNew">Start a new Cup</button></section>`;
-  const cr = cup.rounds[k], F = CUP_FORMATS[cr.fmt], n = cr.size || 1, [n1, n2] = cup.names;
-  if (!cr.matches.length) cupAutoPair(k);
-  const used = cr.matches.flatMap(m => [...m.a, ...m.b]), out = cupPlayers().filter(i => !used.includes(i));
-  const dup = used.filter((i, j) => used.indexOf(i) !== j);
-  const pick = (j, sd, slot, t) => `<select data-cupm="${j}" data-side="${sd}" data-slot="${slot}"><option value="">–</option>${cupPlayers().filter(i => cupSideOf(i, t)).map(i =>
-    `<option value="${i}" ${cr.matches[j][sd][slot] === i ? 'selected' : ''}>${esc(P(i).name)}</option>`).join('')}</select>`;
+  const cup = S.cup, nx = cupNext(), [n1, n2] = cup.names;
+  if (nx < 0) return `<section class="card"><h2>All rounds played</h2><p class="hint">The ${esc(cup.name)} is over.</p><button data-act="cupNew">Start a new Cup</button></section>`;
+  if (cup.rounds.some(x => !x.result && !x.matches.length)) cupPairAll(true);
   const dt = R().tees[R().teeIdx] || R().tees[0];
-  return `<section class="card">
-    <h2>Round ${k + 1} pairings</h2>
-    <p class="hint" style="margin-top:2px"><b>${F.name}${F.pts ? (n === 2 ? ' (pairs)' : ' (singles)') : ''}</b> · win ${ptsTxt(cr.win)}, halve ${ptsTxt(cr.halve)} · ${esc(F.how)}</p>
-    ${cr.matches.map((m, j) => `<div class="match">
-      <div class="mside"><span class="tdot t1"></span>${Array.from({ length: n }, (_, s) => pick(j, 'a', s, 1)).join('')}</div>
-      <span class="vs">v</span>
-      <div class="mside"><span class="tdot t2"></span>${Array.from({ length: n }, (_, s) => pick(j, 'b', s, 2)).join('')}</div>
-      <button class="ghost" data-act="cupDelMatch" data-v="${j}" aria-label="Remove match ${j + 1}">✕</button></div>`).join('')}
-    <div class="row" style="margin-top:8px"><button class="ghost" data-act="cupAddMatch">+ Add match</button><button class="ghost" data-act="cupAutoPair">Pair by handicap</button></div>
-    ${out.length ? `<p class="hint">Sitting out: ${out.map(i => esc(P(i).name)).join(', ')}</p>` : ''}
-    ${dup.length ? `<p class="warn">${[...new Set(dup)].map(i => esc(P(i).name)).join(', ')} ${new Set(dup).size > 1 ? 'are' : 'is'} in more than one match.</p>` : ''}
-  </section>
+  const roundBox = (cr, k) => {
+    const F = CUP_FORMATS[cr.fmt], n = cr.size || 1, title = `<h3 style="margin:0">Round ${k + 1} · ${F.name}${F.pts ? (n === 2 ? ' (pairs)' : ' (singles)') : ''}</h3>`;
+    if (cr.result) return `<div class="game cupround done">${title}<p class="hint">${esc(n1)} ${ptsTxt(cr.result.a)} – ${ptsTxt(cr.result.b)} ${esc(n2)}${cr.result.course ? ' · ' + esc(cr.result.course) : ''}</p>
+      <ul class="live">${(cr.result.lines || []).map(l => `<li>${esc(l)}</li>`).join('')}</ul></div>`;
+    const used = cr.matches.flatMap(m => [...m.a, ...m.b]), out = cupPlayers().filter(i => !used.includes(i)), dup = used.filter((i, j) => i && used.indexOf(i) !== j);
+    const pick = (j, sd, slot, t) => `<select data-cupm="${j}" data-r="${k}" data-side="${sd}" data-slot="${slot}" aria-label="Match ${j + 1} ${sd === 'a' ? n1 : n2} player ${slot + 1}"><option value="">–</option>${cupPlayers().filter(i => cupSideOf(i, t)).map(i =>
+      `<option value="${i}" ${cr.matches[j][sd][slot] === i ? 'selected' : ''}>${esc(P(i).name)}</option>`).join('')}</select>`;
+    const per = n === 2 ? 1 : 2;
+    return `<div class="game cupround ${k === nx ? 'nextr' : ''}">${title}<p class="hint" style="margin:2px 0 6px">${k === nx ? 'Up next · ' : ''}win ${ptsTxt(cr.win)}, halve ${ptsTxt(cr.halve)}</p>
+      ${cr.matches.map((m, j) => `${j % per === 0 ? `<div class="hint grp">Group ${Math.floor(j / per) + 1}</div>` : ''}<div class="match">
+        <div class="mside"><span class="tdot t1"></span>${Array.from({ length: n }, (_, sl) => pick(j, 'a', sl, 1)).join('')}</div><span class="vs">v</span>
+        <div class="mside"><span class="tdot t2"></span>${Array.from({ length: n }, (_, sl) => pick(j, 'b', sl, 2)).join('')}</div>
+        <button class="ghost" data-act="cupDelMatch" data-r="${k}" data-v="${j}" aria-label="Remove match ${j + 1}">✕</button></div>`).join('')}
+      <div class="row" style="margin-top:6px"><button class="ghost" data-act="cupAddMatch" data-r="${k}">+ Add match</button></div>
+      ${out.length ? `<p class="hint">Sitting out: ${out.map(i => esc(P(i).name)).join(', ')}</p>` : ''}
+      ${dup.length ? `<p class="warn">${[...new Set(dup)].map(i => esc(P(i).name)).join(', ')} ${new Set(dup).size > 1 ? 'are' : 'is'} in more than one match.</p>` : ''}</div>`;
+  };
+  const crN = cup.rounds[nx], nN = crN.size || 1, dupN = (() => { const u = crN.matches.flatMap(m => [...m.a, ...m.b]).filter(Boolean); return u.some((i, j) => u.indexOf(i) !== j); })();
+  const ready = crN.matches.filter(m => m.a.filter(Boolean).length === nN && m.b.filter(Boolean).length === nN).length;
+  return `<section class="card"><div class="row"><h2 style="margin:0">Pairings</h2><button class="pri end" data-act="cupShuffle">🔀 Shuffle all rounds</button></div>
+    ${cup.rounds.map(roundBox).join('')}</section>
   <section class="card startbar">
     <div style="flex:1 1 200px"><b>${esc(R().courseName)} · ${esc(dt.name)}</b>
-      <div class="hint" style="margin:2px 0 0">Round ${k + 1} of ${cup.rounds.length} · ${cr.matches.filter(m => m.a.filter(Boolean).length === n && m.b.filter(Boolean).length === n).length} matches ready${n === 2 ? ' · each match plays as its own group' : ' · 2 matches per group'}</div></div>
-    <button class="pri" data-act="cupStart" ${dup.length ? 'disabled' : ''}>Start round ${k + 1} →</button>
+      <div class="hint" style="margin:2px 0 0">Round ${nx + 1} of ${cup.rounds.length} · ${ready} match${ready === 1 ? '' : 'es'} ready</div></div>
+    <button class="pri" data-act="cupStart" ${dupN || !ready ? 'disabled' : ''}>Start round ${nx + 1} →</button>
   </section>`;
 }
 // Turn a Cup round into a normal round: players, teams, groups and one "cup" game
@@ -2069,21 +2176,48 @@ function endCupRound(record) {
     if (res && !res.bad) cup.rounds[r.cup.idx].result = { a: res.cupPts.a, b: res.cupPts.b, avail: res.g.opts.matches.length * res.g.opts.win, lines: res.log, date: today(), course: r.courseName };
     if (cupNext() < 0) cup.status = 'done';
   }
-  r.silent = []; r.alias = {}; r.cup = null; r.games = []; r.format = 'cup'; r.allowance = 100;
+  r.silent = []; r.alias = {}; r.cup = null; r.games = []; r.event = 'cup'; r.allowance = 100;
   if (cup) { r.playing = cupPlayers(); r.playing.forEach(i => r.scores[i] ||= HOLES.map(() => null)); }
   setupStep = cup && cupNext() >= 0 ? 'pairings' : 'cup';
 }
-// Snake draft by playing handicap so teams come out even
-function autoTeams() {
-  const r = R(), c = makeCtx(), N = r.teamN || 2; r.team = {};
-  [...c.ids].sort((a, b) => c.hcp[a] - c.hcp[b]).forEach((i, k) => { const round = Math.floor(k / N), pos = k % N; r.team[i] = (round % 2 ? N - 1 - pos : pos) + 1; });
+// Fair teams: snake draft by handicap index, then swap players while it brings the teams' combined index closer
+function balanceTeams(ids, N) {
+  const idx = i => +(P(i)?.index ?? 18) || 0, t = {};
+  if (N === 2 && ids.length >= 2 && ids.length <= 16) {   // two teams: check every split and keep the closest
+    const n = ids.length, half = Math.floor(n / 2), v = ids.map(idx), total = sum(v); let best = null, gap = Infinity;
+    const pick = (start, left, chosen, s) => {
+      if (!left) { const g = Math.abs(total - 2 * s); if (g < gap - 1e-9) { gap = g; best = [...chosen]; } return; }
+      for (let k = start; k <= n - left; k++) { if (!chosen.length && k > 0) break; chosen.push(k); pick(k + 1, left - 1, chosen, s + v[k]); chosen.pop(); }
+    };
+    pick(0, half, [], 0);
+    ids.forEach((i, k) => t[i] = best.includes(k) ? 1 : 2);
+    return t;
+  }
+  [...ids].sort((a, b) => idx(a) - idx(b)).forEach((i, k) => { const rd = Math.floor(k / N), pos = k % N; t[i] = (rd % 2 ? N - 1 - pos : pos) + 1; });
+  const spread = () => { const s = Array(N).fill(0); ids.forEach(i => s[t[i] - 1] += idx(i)); return Math.max(...s) - Math.min(...s); };
+  for (let guard = 0; guard < 300; guard++) {
+    const cur = spread(); let better = false;
+    search: for (const x of ids) for (const y of ids) {
+      if (t[x] >= t[y]) continue;
+      [t[x], t[y]] = [t[y], t[x]];
+      if (spread() < cur - 1e-9) { better = true; break search; }
+      [t[x], t[y]] = [t[y], t[x]];
+    }
+    if (!better) break;
+  }
+  return t;
+}
+function autoTeams() { const r = R(); r.team = balanceTeams(makeCtx().ids, r.teamN || 2); r.teamsManual = false; }
+const shuffle = a => { const x = [...a]; for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; };
+// Random groups of even size; with teams, each team is spread across the groups
+function shuffleGroups() {
+  const r = R(), c = makeCtx(), G = r.groupN || 2, size = Array(G).fill(0); r.group = {};
+  const order = r.teamMode === 'teams' ? teamsOf(c.ids).flatMap(t => shuffle(t)) : shuffle(c.ids);
+  const start = Math.floor(Math.random() * G);
+  order.forEach(i => { const min = Math.min(...size); let g = start; while (size[g] !== min) g = (g + 1) % G; r.group[i] = g + 1; size[g]++; });
 }
 // Spread players over groups; with teams, each team's players are spread out so groups mix teams evenly
-function autoGroups() {
-  const r = R(), c = makeCtx(), G = r.groupN || 2; r.group = {};
-  if (r.teamMode === 'teams') { teamsOf(c.ids).forEach(t => t.forEach((i, k) => r.group[i] = (k % G) + 1)); c.ids.filter(i => !r.group[i]).forEach((i, k) => r.group[i] = (k % G) + 1); }
-  else { const per = Math.ceil(c.ids.length / G); c.ids.forEach((i, k) => r.group[i] = Math.min(G, Math.floor(k / per) + 1)); }
-}
+function autoGroups() { shuffleGroups(); }
 // After the format, teams or groups change: a game that no longer fits everyone moves into the first group it fits
 function fixGames() {
   const c = makeCtx();
@@ -2093,7 +2227,7 @@ function fixGames() {
 }
 // A player added mid-setup goes to the smallest team and group
 function placeNew(id) {
-  if (R().format === 'cup' && S.cup) { const n = t => Object.values(S.cup.side).filter(v => v === t).length; S.cup.side[id] ||= n(1) <= n(2) ? 1 : 2; return; }
+  if (R().event === 'cup' && S.cup) { const n = t => Object.values(S.cup.side).filter(v => v === t).length; S.cup.side[id] ||= n(1) <= n(2) ? 1 : 2; return; }
   const r = R(), ids = makeCtx().ids.filter(i => i !== id), small = (n, of) => Array.from({ length: n }, (_, k) => k + 1).sort((a, b) => ids.filter(i => of(i) === a).length - ids.filter(i => of(i) === b).length)[0];
   if (r.teamMode === 'teams') (r.team ||= {})[id] = small(r.teamN || 2, teamOf);
   if (isMulti()) (r.group ||= {})[id] = small(r.groupN || 2, groupOf);
@@ -2404,7 +2538,7 @@ async function ensureLive() {
     const { data, error } = await cloud.sb.from('live_rounds').insert({ host: cloud.user.id, course: R().courseName, state: liveState() }).select('*').single();
     if (error) throw error;
     R().liveId = data.id; R().shareCode = data.share_code || null;
-    R().codes = { view: data.share_code, score: data.score_code, edit: data.edit_code };
+    R().codes = { view: data.share_code, score: data.score_code, edit: data.edit_code, join: data.join_code };
     S.liveSync = { id: data.id, rev: data.setup_rev || 0 };
     S.updatedAt = Date.now(); saveLocal(); save();
     rtRounds();
@@ -2511,7 +2645,7 @@ async function fetchLive() {
 const shared = { role: 'view', rev: 0, pend: {}, chain: Promise.resolve(), setupPending: 0, hole: null, mode: 'enter', editing: false, msg: '' };
 const hostSync = { pend: {} };            // the host's own score cells still on their way up
 let inShared = null;                      // 'score' or 'edit' while drawing or changing someone else's round
-const sharedRole = () => live.code && live.data && live.data.status === 'live' && live.data.state?.round?.started ? shared.role : 'view';
+const sharedRole = () => live.code && live.data && live.data.status === 'live' && live.data.state?.round?.started && ['score', 'edit'].includes(shared.role) ? shared.role : 'view';
 function withShared(fn) {
   if (inShared) return fn();             // already drawing the shared round
   const saved = S, se = editing, sm = roundMode, si = inShared, st = live.data.state;
@@ -2596,10 +2730,10 @@ function sendSetup() {
 // The host's app taking in what score-keepers and editors did
 async function pullHostRound() {
   const id = R().liveId; if (!cloud.user || !id) return;
-  const { data, error } = await cloud.sb.from('live_rounds').select('state, setup_rev, share_code, score_code, edit_code').eq('id', id).maybeSingle();
+  const { data, error } = await cloud.sb.from('live_rounds').select('state, setup_rev, share_code, score_code, edit_code, join_code').eq('id', id).maybeSingle();
   if (error || !data || R().liveId !== id) return;
   const r = R(), rs = data.state?.round || {}, before = JSON.stringify([S.players, r]);
-  r.codes = { view: data.share_code, score: data.score_code, edit: data.edit_code };
+  r.codes = { view: data.share_code, score: data.score_code, edit: data.edit_code, join: data.join_code };
   const known = S.liveSync?.id === id ? S.liveSync.rev : -1;
   if (data.setup_rev > known && rs.pars) {   // an editor changed players, games or the course
     const keep = { scores: r.scores, wolf: r.wolf, picks: r.picks, hole: r.hole, liveId: r.liveId, shareCode: r.shareCode, codes: r.codes, started: r.started };
@@ -2613,6 +2747,14 @@ async function pullHostRound() {
   const w = {}; Object.entries(rs.wolf || {}).forEach(([h, v]) => w[h] = v); r.wolf = w;
   r.picks = { ...(rs.picks || {}) };
   overlayPending(hostSync, r);
+  // People who added themselves with the invite link
+  for (const j of data.state?.joins || []) {
+    if ((r.joinSeen ||= []).includes(j.id)) continue;
+    r.joinSeen.push(j.id);
+    if (j.friendId && S.players.some(p => p.friendId === j.friendId)) { const p = S.players.find(x => x.friendId === j.friendId); if (!r.playing.includes(p.id)) { r.playing.push(p.id); r.scores[p.id] ||= HOLES.map(() => null); placeNew(p.id); } continue; }
+    S.players.push({ id: j.id, name: j.name, index: j.index ?? 18, venmo: j.venmo || '', friendId: j.friendId || undefined });
+    r.playing.push(j.id); r.scores[j.id] = HOLES.map(() => null); placeNew(j.id);
+  }
   if (JSON.stringify([S.players, r]) !== before) { S.updatedAt = Date.now(); saveLocal(); if (cloud.user) pushUp(); if (['round', 'home', 'results'].includes(route())) render(); }
 }
 
@@ -2693,10 +2835,11 @@ const links = { ref: null, refName: '' };
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } },
   set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
 function readLinks() {
-  const q = new URLSearchParams(location.search), watch = (q.get('watch') || '').trim(), ref = (q.get('ref') || '').trim().replace(/^@/, '').toLowerCase();
+  const q = new URLSearchParams(location.search), watch = (q.get('watch') || q.get('join') || '').trim(), ref = (q.get('ref') || '').trim().replace(/^@/, '').toLowerCase();
   if (ref && /^[a-z0-9_]{3,20}$/.test(ref)) { links.ref = ref; store.set('strokes-ref', ref); cloud.mode = 'signup'; }
   else links.ref = store.get('strokes-ref');
   if (watch) { live.code = watch; live.mode = 'card'; }
+  if (q.get('join')) shared.role = 'join';
   if (watch || ref) history.replaceState(null, '', location.pathname + (watch ? '#live' : ref ? '#account' : location.hash));
 }
 const appUrl = () => location.origin + location.pathname.replace(/index\.html$/, '');
@@ -2720,7 +2863,8 @@ async function shareRoundLink(btn, kind = 'view') {
     if (!code) throw new Error('Round links need a one-time database update (run supabase/social.sql).');
     publishLive();
     const url = `${appUrl()}?watch=${code}`, where = R().courseName;
-    const text = kind === 'edit' ? `Help run our round at ${where} on Strokes. This link lets you enter scores and change players, games and the course: ${url}`
+    const text = kind === 'join' ? `Join my round${where ? ' at ' + where : ''} on Strokes. Tap to add yourself: ${appUrl()}?join=${code}`
+      : kind === 'edit' ? `Help run our round at ${where} on Strokes. This link lets you enter scores and change players, games and the course: ${url}`
       : kind === 'score' ? `Help keep score for our round at ${where} on Strokes. This link lets you enter scores: ${url}`
       : `Follow our round at ${where} live on Strokes: scorecard, games and who owes what. ${url}`;
     await shareOrCopy(btn, 'Strokes round', text, 'Link copied. Paste it in a text');
@@ -2759,7 +2903,7 @@ function viewLive() {
   const mine = cloud.user && R().liveId && R().liveId === live.data.id;
   const member = cloud.user && social.live.some(l => l.id === live.data.id && l.my === 'joined');
   const fin = live.data.status === 'finished' && st.round ? `<button class="venmo" data-act="liveSummary">See who owes what</button>` : '';
-  const joinCard = !live.code || mine ? (fin ? `<section class="card row"><div style="flex:1 1 200px"><h3>Round's over</h3></div>${fin}</section>` : '')
+  const joinCard = shared.role === 'join' ? '' : !live.code || mine ? (fin ? `<section class="card row"><div style="flex:1 1 200px"><h3>Round's over</h3></div>${fin}</section>` : '')
     : `<section class="card row"><div style="flex:1 1 220px">${member
         ? `<h3>You're in this round</h3><p class="hint" style="margin:2px 0 0">You'll get the final summary and Venmo links when it's done.</p>`
         : cloud.user ? `<h3>Playing in this round?</h3><p class="hint" style="margin:2px 0 0">Join it and the final summary with Venmo links lands in your notifications.</p>`
@@ -2850,6 +2994,7 @@ setInterval(() => {   // keep notifications fresh, and refresh a live round you'
   if (document.visibilityState !== 'visible') return;
   if (route() === 'live' && live.code) return fetchLive();
   if (!cloud.user) return;
+  if (R().liveId && !isStarted() && route() === 'round') pullHostRound();
   if (route() === 'live') fetchLive(); else if (Date.now() - cloud.lastPull > 25000) loadSocial();
 }, 8000);
 document.addEventListener('visibilitychange', () => {
@@ -3076,7 +3221,8 @@ async function loadCourses() {
 loadCourses().then(() => {
   S = loadLocal() || freshState();
   applyProfileToMe();
-  if (R().format === 'cup' && S.cup) setupStep = S.cup.rounds.some(x => x.result) || S.cup.status === 'live' ? 'pairings' : 'cup';
+  if (R().format === 'cup') { R().event = 'cup'; R().format = S.cup && cupPlayers().length > 5 ? 'multi' : 'four'; }   // older saves
+  if (R().event === 'cup' && S.cup) setupStep = S.cup.rounds.some(x => x.result) || S.cup.status === 'live' ? 'pairings' : 'cup';
   setTimeout(syncGhin, 1500);   // official index from GHIN (once the USGA connection is live)
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncGhin(); });
   readLinks();          // ?watch=CODE (follow a round) and ?ref=username (invite link)

@@ -387,6 +387,10 @@ end $$;
 alter table public.live_rounds add column if not exists score_code text;
 alter table public.live_rounds add column if not exists edit_code text;
 alter table public.live_rounds add column if not exists setup_rev integer not null default 0;
+alter table public.live_rounds add column if not exists join_code text;
+update public.live_rounds set join_code = substr(md5(gen_random_uuid()::text), 1, 13) where join_code is null;
+alter table public.live_rounds alter column join_code set default substr(md5(gen_random_uuid()::text), 1, 13);
+create unique index if not exists live_rounds_join_code on public.live_rounds (join_code);
 update public.live_rounds set score_code = substr(md5(gen_random_uuid()::text), 1, 14) where score_code is null;
 update public.live_rounds set edit_code  = substr(md5(gen_random_uuid()::text), 1, 16) where edit_code is null;
 alter table public.live_rounds alter column score_code set default substr(md5(gen_random_uuid()::text), 1, 14);
@@ -400,10 +404,10 @@ create function public.round_by_code(code text)
 returns table (id uuid, course text, state jsonb, status text, updated_at timestamptz, role text, setup_rev integer)
 language sql stable security definer set search_path = public as $$
   select r.id, r.course, r.state, r.status, r.updated_at,
-         case when r.edit_code = code then 'edit' when r.score_code = code then 'score' else 'view' end,
+         case when r.edit_code = code then 'edit' when r.score_code = code then 'score' when r.join_code = code then 'join' else 'view' end,
          r.setup_rev
   from public.live_rounds r
-  where length(coalesce(code, '')) >= 10 and code in (r.share_code, r.score_code, r.edit_code)
+  where length(coalesce(code, '')) >= 10 and code in (r.share_code, r.score_code, r.edit_code, r.join_code)
 $$;
 revoke execute on function public.round_by_code(text) from public;
 grant execute on function public.round_by_code(text) to anon, authenticated;
@@ -446,10 +450,11 @@ language sql immutable set search_path = public as $$
            coalesce(new_state -> 'round' -> 'scores', '{}'::jsonb) || coalesce(old_state -> 'round' -> 'scores', '{}'::jsonb)),
          '{round,wolf}', coalesce(old_state -> 'round' -> 'wolf', '{}'::jsonb)),
          '{round,picks}', coalesce(old_state -> 'round' -> 'picks', '{}'::jsonb))
+         || jsonb_build_object('joins', coalesce(old_state -> 'joins', '[]'::jsonb))
 $$;
 create or replace function public.round_setup_part(s jsonb) returns jsonb
 language sql immutable set search_path = public as $$
-  select s #- '{round,scores}' #- '{round,wolf}' #- '{round,picks}' #- '{round,hole}' #- '{round,liveId}' #- '{round,shareCode}' #- '{round,codes}'
+  select s #- '{joins}' #- '{round,scores}' #- '{round,wolf}' #- '{round,picks}' #- '{round,hole}' #- '{round,liveId}' #- '{round,shareCode}' #- '{round,codes}'
 $$;
 
 -- Editors (edit link)
@@ -509,4 +514,34 @@ begin
 end $$;
 revoke execute on function public.round_pick(text, text, text) from public;
 grant execute on function public.round_pick(text, text, text) to anon, authenticated;
+
+
+-- 15) Invite links: people add themselves to a round's player list (the host's app picks them up)
+create or replace function public.round_add_player(code text, pname text, pindex numeric, pvenmo text) returns text
+language plpgsql security definer set search_path = public as $$
+declare r public.live_rounds; pid text; me uuid := auth.uid(); j jsonb; nm text := left(trim(coalesce(pname, '')), 30);
+begin
+  select * into r from public.live_rounds where length(coalesce(code, '')) >= 10 and join_code = code and status = 'live';
+  if r.id is null then raise exception 'This invite link isn''t valid anymore'; end if;
+  if nm = '' then raise exception 'Add your name'; end if;
+  if pindex is not null and (pindex < -10 or pindex > 54) then raise exception 'Handicap index should be between +10 and 54'; end if;
+  j := coalesce(r.state -> 'joins', '[]'::jsonb);
+  if jsonb_array_length(j) >= 24 then raise exception 'This round is full'; end if;
+  if me is not null then
+    select x ->> 'id' into pid from jsonb_array_elements(j) x where x ->> 'friendId' = me::text limit 1;
+    if pid is not null then return pid; end if;
+  end if;
+  pid := 'j' || substr(md5(gen_random_uuid()::text), 1, 8);
+  update public.live_rounds
+    set state = jsonb_set(state, '{joins}', j || jsonb_build_array(jsonb_build_object('id', pid, 'name', nm, 'index', pindex,
+                'venmo', left(coalesce(pvenmo, ''), 40), 'friendId', me))), updated_at = now()
+    where id = r.id;
+  if me is not null and me <> r.host then
+    insert into public.round_members (round_id, user_id, status) values (r.id, me, 'joined')
+    on conflict (round_id, user_id) do update set status = 'joined';
+  end if;
+  return pid;
+end $$;
+revoke execute on function public.round_add_player(text, text, numeric, text) from public;
+grant execute on function public.round_add_player(text, text, numeric, text) to anon, authenticated;
 
