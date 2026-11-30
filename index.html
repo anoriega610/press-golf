@@ -112,6 +112,17 @@ sup{color:var(--green);font-size:10px}
 .pchip{padding:6px 10px;border-radius:999px;font-size:14px;opacity:.55}.pchip.on{opacity:1;background:var(--green);color:var(--on-green)}
 .who{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
 .grpseg{margin:0 0 10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fmt2{grid-template-columns:1fr 1fr;margin-top:6px}
+.cupscore{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.cupscore>div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:6px}
+.cupscore b{margin-left:auto;font-size:28px}
+.cuprounds{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:14px}
+.cuprounds li{display:flex;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)}.cuprounds li.next{color:var(--green)}.cuprounds li.done{color:var(--mute)}
+.match{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
+.mside{display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex:1 1 150px}.mside select{flex:1 1 120px;width:auto}
+.vs{color:var(--mute);font-weight:700}
+.seg5{grid-template-columns:repeat(5,minmax(0,1fr))}
 .links{display:grid;gap:8px}
 .links>div{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
 .links>div .hint{grid-column:1;margin:0}
@@ -389,13 +400,13 @@ const R = () => S.round;
 const P = id => S.players.find(p => p.id === id);
 const gross = (pid, h) => { const a = R().scores[pid]; return a && a[h] != null ? a[h] : null; };
 function makeCtx() {
-  const r = R(), ids = r.playing.filter(P);
+  const r = R(), ids = r.playing.filter(P).filter(i => !(r.silent || []).includes(i));
   const ph = {}; ids.forEach(i => ph[i] = playingHcp(i));
   const low = ids.length ? Math.min(...ids.map(i => ph[i])) : 0;
   const hcp = {}; ids.forEach(i => hcp[i] = r.offLow ? ph[i] - low : ph[i]);
   return {
     r, ids, ph, hcp, gross,
-    name: id => P(id)?.name || '?',
+    name: id => (r.alias || {})[id] || P(id)?.name || '?',
     done: h => ids.length > 0 && ids.every(i => gross(i, h) != null),
     net: (i, h) => gross(i, h) - strokesOn(hcp[i], r.si[h]),
   };
@@ -746,7 +757,7 @@ const GAMES = {
     }
   },
   ryder: {
-    name: 'Team matches (Ryder Cup)', stake: 20, unit: '$ per player, winning team vs losing team', min: 2, max: 16, col: 'Points', teams: 'two', team: true,
+    name: 'Team matches (one round)', hidden: true, stake: 20, unit: '$ per player, winning team vs losing team', min: 2, max: 16, col: 'Points', teams: 'two', team: true,
     blurb: 'Two teams. In each group, players from each team are paired off in singles match play (net). A match win is 1 point, a halve ½. The team with more points wins.',
     opts: [{ k:'net', label:'Use handicap strokes', def:true }],
     run(c, g) {
@@ -762,6 +773,65 @@ const GAMES = {
       return { money, log, line: !pairs.length ? 'No matches paired yet' : `${teamName(A)} ${pts(pa)} – ${pts(pb)} ${teamName(B)}${open ? ` · ${open} match${open > 1 ? 'es' : ''} still going` : pa === pb ? ' · tied' : ` · ${teamName(pa > pb ? A : B)} win`}`,
         rows: [[A, pa], [B, pb]].sort((x, y) => y[1] - x[1]).map(([t, v]) => ({ id: t[0], label: `${teamName(t)} (${t.map(i => short(c.name(i))).join(', ')})`, disp: pts(v) })) };
     }
+  }
+};
+/* ---------- Ryder Cup: a team event over several rounds ----------
+   S.cup = { name, names:[team 1, team 2], side:{playerId: 1|2}, rounds:[{ fmt, size, win, halve, allow, matches:[{a:[ids], b:[ids]}], result }] }
+   Each round is played as a normal round with one "cup" game; finishing it records the points. */
+const CUP_FORMATS = {
+  singles:    { name: 'Singles match play', size: 1, allow: 100, how: 'One on one, net match play. The higher handicap gets the difference in strokes.' },
+  fourball:   { name: 'Four-ball (best ball)', size: 2, allow: 90, how: '2 v 2. Everyone plays their own ball; the better net score of each pair counts on each hole. Strokes are given off the lowest player in the match.' },
+  foursomes:  { name: 'Foursomes (alternate shot)', size: 2, allow: 50, one: true, how: '2 v 2 with one ball per pair; partners take turns hitting. The pair\'s handicap is a share of their combined handicaps (50% is standard). One score per pair.' },
+  scramble:   { name: 'Scramble', size: 2, allow: null, one: true, how: '2 v 2. Both hit, pick the best shot, both play from there. Pair handicap: 35% of the low player plus 15% of the high (USGA guidance). One score per pair.' },
+  stableford: { name: 'Stableford', size: 1, allow: 100, pts: true, how: 'Each side scores net Stableford points (bogey 1, par 2, birdie 3, eagle 4). Most points over 18 wins the match. As pairs, the better score on each hole counts.' },
+  modstable:  { name: 'Modified Stableford', size: 1, allow: 100, pts: true, mod: true, how: 'PGA Tour points (eagle 5, birdie 2, par 0, bogey −1, double bogey or worse −3), net. Most points over 18 wins the match. As pairs, the better score on each hole counts.' },
+};
+const ptsTxt = v => { const w = Math.floor(v), h = v - w; return h ? (w ? w : '') + (Math.abs(h - .5) < 1e-9 ? '½' : '.' + String(h).slice(2, 4)) : String(w); };
+// One match: per-hole side scores, then match play (or a points total for Stableford formats)
+function cupMatch(c, m, o) {
+  const F = CUP_FORMATS[o.fmt], pct = (o.allow ?? F.allow ?? 100) / 100, si = c.r.si, par = c.r.pars;
+  const hc = i => playingHcp(i), all = [...m.a, ...m.b], g = (i, h) => gross(i, h);
+  let side;
+  if (F.one) {
+    const sh = s => { const v = s.map(hc).sort((x, y) => x - y); return Math.round(o.fmt === 'scramble' && o.allow == null ? .35 * v[0] + .15 * (v[1] ?? v[0]) : pct * sum(v)); };
+    const H = { a: sh(m.a), b: sh(m.b) }, lo = Math.min(H.a, H.b);
+    side = (k, h) => { const x = g(m[k][0], h); return x == null ? null : x - strokesOn(H[k] - lo, si[h]); };
+  } else {
+    const ph = Object.fromEntries(all.map(i => [i, Math.round(pct * hc(i))])), lo = Math.min(...Object.values(ph));
+    side = (k, h) => { const v = m[k].map(i => g(i, h)); if (v.some(x => x == null)) return null;
+      return F.pts ? Math.max(...m[k].map(i => stbPts(g(i, h) - strokesOn(ph[i], si[h]), par[h], F.mod)))
+                   : Math.min(...m[k].map(i => g(i, h) - strokesOn(ph[i] - lo, si[h]))); };
+  }
+  const nm = k => m[k].map(i => short(P(i)?.name || '?')).join(' & ');
+  let up = 0, played = 0, closed = '', ta = 0, tb = 0;
+  for (const h of HOLES) {
+    const x = side('a', h), y = side('b', h); if (x == null || y == null) continue;
+    if (F.pts) { ta += x; tb += y; played++; continue; }
+    if (closed) continue;
+    up += x < y ? 1 : x > y ? -1 : 0; played++;
+    if (Math.abs(up) > 18 - played) closed = `${Math.abs(up)} & ${18 - played}`;
+  }
+  const over = F.pts ? played === 18 : !!closed || played === 18;
+  if (F.pts) { const lead = ta > tb ? 'a' : tb > ta ? 'b' : null;
+    return { over, played, winner: over ? lead : null, halved: over && !lead,
+      status: !played ? `${nm('a')} v ${nm('b')}: not started` : `${nm('a')} ${ta} – ${tb} ${nm('b')}${over ? (lead ? ` · ${nm(lead)} win` : ' · halved') : ` thru ${played}`}` }; }
+  const lead = up > 0 ? 'a' : up < 0 ? 'b' : null;
+  return { over, played, winner: over ? lead : null, halved: over && !lead,
+    status: !played ? `${nm('a')} v ${nm('b')}: not started` : !up ? `${nm('a')} v ${nm('b')}: ${over ? 'halved' : 'all square thru ' + played}`
+      : `${nm(lead)} ${over ? 'win ' + (closed || Math.abs(up) + ' up') : Math.abs(up) + ' up thru ' + played} (v ${nm(lead === 'a' ? 'b' : 'a')})` };
+}
+GAMES.cup = {
+  name: 'Ryder Cup round', stake: 0, unit: 'points', min: 1, max: 16, col: 'Points', team: true, hidden: true,
+  blurb: 'A round of your Ryder Cup. Set it up from Play → Ryder Cup.', opts: [],
+  run(c, g) {
+    const o = g.opts, log = []; let pa = 0, pb = 0, open = 0;
+    for (const m of o.matches || []) { const x = cupMatch(c, m, o); log.push(x.status);
+      if (!x.over) { open++; continue; } if (x.halved) { pa += o.halve; pb += o.halve; } else if (x.winner === 'a') pa += o.win; else pb += o.win; }
+    const [n1, n2] = o.names || ['Team 1', 'Team 2'], pr = o.prior || { a: 0, b: 0 };
+    const cup = `${o.cupName || 'Cup'}: ${n1} ${ptsTxt(pr.a + pa)} – ${ptsTxt(pr.b + pb)} ${n2}`;
+    return { money: zero(c.ids), log, cupPts: { a: pa, b: pb, open },
+      line: `${CUP_FORMATS[o.fmt].name} · ${n1} ${ptsTxt(pa)} – ${ptsTxt(pb)} ${n2}${open ? ` (${open} match${open > 1 ? 'es' : ''} going)` : ''} · ${cup}`,
+      rows: [[n1, pa, 1], [n2, pb, 2]].map(([n, v, t]) => ({ id: c.ids.find(i => teamOf(i) === t) || c.ids[0], label: n, disp: ptsTxt(v) })) };
   }
 };
 const BBB = ['bingo', 'bango', 'bongo'];
@@ -908,17 +978,21 @@ function viewSetup() {
   </section>
 
   </section>`;
-  const step = STEPS.some(x => x[0] === setupStep) ? setupStep : 'format', idx = STEPS.findIndex(x => x[0] === step);
+  const STEPS = steps(), step = STEPS.some(x => x[0] === setupStep) ? setupStep : 'format', idx = STEPS.findIndex(x => x[0] === step);
   const pills = `<nav class="steps" aria-label="Setup steps">${STEPS.map(([k, l], i) =>
     `<button data-act="step" data-s="${k}" class="${k === step ? 'on' : i < idx ? 'done' : ''}" ${k === step ? 'aria-current="step"' : ''}>${i + 1}. ${l}</button>`).join('')}</nav>`;
   const next = STEPS[idx + 1], prev = STEPS[idx - 1];
   const nav = `<div class="row stepnav">${prev ? `<button data-act="step" data-s="${prev[0]}">← ${prev[1]}</button>` : ''}
     ${next && step !== 'format' ? `<button class="pri end" data-act="step" data-s="${next[0]}">Next: ${next[1]} →</button>` : ''}</div>`;
-  const body = { format: formatCard, course: () => courseCard, players: () => playersCard, teams: () => teamsCard(c), games: () => gamesCard(c) }[step]();
-  return `${pills}${body}${nav}${step === 'games' || isStarted() ? startBar(c) : ''}`;
+  const body = { format: formatCard, course: () => courseCard, players: () => playersCard, teams: () => teamsCard(c), games: () => gamesCard(c),
+    cup: () => cupSetupCard(), pairings: () => cupPairingsCard() }[step]();
+  const cupTop = R().format === 'cup' && S.cup && step !== 'format' ? cupStandingsCard(true) : '';
+  return `${pills}${cupTop}${body}${nav}${R().format !== 'cup' && (step === 'games' || isStarted()) ? startBar(c) : ''}`;
 }
 /* ---------- Play setup, one step at a time: Format → Course → Players → Teams → Games ---------- */
-const STEPS = [['format', 'Format'], ['course', 'Course'], ['players', 'Players'], ['teams', 'Teams'], ['games', 'Games']];
+const STEPS_PLAY = [['format', 'Format'], ['course', 'Course'], ['players', 'Players'], ['teams', 'Singles/Teams'], ['games', 'Games']];
+const STEPS_CUP = [['format', 'Format'], ['players', 'Players'], ['cup', 'Ryder Cup'], ['course', 'Course'], ['pairings', 'Pairings']];
+const steps = () => R().format === 'cup' ? STEPS_CUP : STEPS_PLAY;
 let setupStep = 'format';
 function formatCard() {
   const m = isMulti();
@@ -927,8 +1001,11 @@ function formatCard() {
       <button data-act="pickFormat" data-f="four" class="${m ? '' : 'on'}"><b>Foursome</b>
         <span>One group of 2 to 5. Skins, Nassau, Wolf, Vegas, Nines, match play and more.</span></button>
       <button data-act="pickFormat" data-f="multi" class="${m ? 'on' : ''}"><b>Multi-group</b>
-        <span>A golf trip or outing: up to 16 players in 2 to 4 groups, with up to 4 teams. Team best ball, Ryder Cup matches and one leaderboard, plus games inside each group.</span></button>
-    </div></section>`;
+        <span>A golf trip or outing: up to 16 players in 2 to 4 groups. Play as singles (one leaderboard across every group) or in up to 4 teams, plus games inside each group.</span></button>
+      <button data-act="pickFormat" data-f="cup" class="${R().format === 'cup' ? 'on' : ''}"><b>Ryder Cup</b>
+        <span>Two teams over 1 to 5 rounds. Pick each round's format (four-ball, foursomes, scramble, singles, Stableford or Modified Stableford), the points and the pairings. Standings carry over from round to round.</span></button>
+    </div>
+    ${S.cup && S.cup.status !== 'done' && R().format !== 'cup' ? `<p class="hint">You have a Ryder Cup in progress (${esc(S.cup.name)}). Pick Ryder Cup to continue it.</p>` : ''}</section>`;
 }
 function teamsCard(c) {
   const r = R(), tm = r.teamMode === 'teams', N = r.teamN || 2, Gn = r.groupN || 2, m = isMulti(), ids = c.ids;
@@ -939,8 +1016,11 @@ function teamsCard(c) {
     if (ids.some(i => !teamOf(i))) warn.push('Some players aren\'t on a team yet.'); }
   if (m) groups.forEach((g, k) => { if (g.length > 5) warn.push(`Group ${k + 1} has ${g.length} players. Most courses allow 4 (sometimes 5).`); if (!g.length) warn.push(`Group ${k + 1} is empty.`); });
   if (!m && ids.length > 5) warn.push(`${ids.length} players is more than one group. Switch to Multi-group in step 1 to split them up.`);
-  return `<section class="card"><h2>Teams${m ? ' &amp; groups' : ''}</h2>
-    <label class="f">How is everyone playing?${seg('teamMode', tm ? 'teams' : 'singles', [['singles', 'Singles'], ['teams', 'Teams']])}</label>
+  return `<section class="card"><h2>Singles or teams${m ? ' &amp; groups' : ''}</h2>
+    <div class="fmt fmt2">
+      <button data-act="teamMode" data-v="singles" class="${tm ? '' : 'on'}" aria-pressed="${!tm}"><b>Singles</b><span>Everyone plays for themselves${m ? ', with one leaderboard across all groups' : ''}.</span></button>
+      <button data-act="teamMode" data-v="teams" class="${tm ? 'on' : ''}" aria-pressed="${tm}"><b>Teams</b><span>2 to 4 teams of up to ${MAX_TEAM}. Opens up team games.</span></button>
+    </div>
     ${tm ? `<div class="row" style="margin-top:10px"><label class="f" style="flex:1 1 200px">Number of teams${seg('teamN', N, [[2, '2'], [3, '3'], [4, '4']])}</label>
       <button class="ghost end" data-act="autoTeams">Even out by handicap</button></div>` : ''}
     ${m ? `<div class="row" style="margin-top:10px"><label class="f" style="flex:1 1 200px">Number of groups (tee times)${seg('groupN', Gn, [[2, '2'], [3, '3'], [4, '4']])}</label>
@@ -980,7 +1060,7 @@ function defaultWho(type) {
   return ok.length === all.length ? [] : [...ok];
 }
 function gamesCard(c) {
-  const list = Object.entries(GAMES).map(([k, G]) => ({ k, G, why: whyNot(k) }));
+  const list = Object.entries(GAMES).filter(([, G]) => !G.hidden).map(([k, G]) => ({ k, G, why: whyNot(k) }));
   const ok = list.filter(x => !x.why), no = list.filter(x => x.why);
   const first = t => t.split(/(?<=\.) /)[0];
   return `<section class="card">
@@ -1066,7 +1146,7 @@ function playParts() {
       `<button role="tab" data-act="grp" data-v="${k}" class="${vg === k ? 'on' : ''}" aria-selected="${vg === k}">${k === 'all' ? 'All' : 'Group ' + k}</button>`).join('')}</div>` : ''}
     <div class="dots">${HOLES.map(x => `<button data-act="go" data-h="${x}" class="${x === h ? 'cur' : visDone(x) ? 'done' : ''}" aria-label="Hole ${x + 1}">${x + 1}</button>`).join('')}</div>
     ${vis.map(i => { const st = strokesOn(c.hcp[i], si), g = gross(i, h), t = teeOf(i); return `<div class="prow">
-      <div><b>${teamOf(i) ? `<span class="tdot t${teamOf(i)}" title="Team ${teamOf(i)}"></span>` : ''}${esc(c.name(i))}</b><small>${t.holes ? `${esc(t.name.replace(/ \((M|W)\)$/, ''))} ${t.holes[h]} yds · ` : ''}${st > 0 ? `<span class="strk">${'●'.repeat(st)}</span> gets ${st}` : st < 0 ? 'gives 1' : 'no stroke'}${g != null && st ? ` · net ${g - st}` : ''}</small></div>
+      <div><b>${teamOf(i) ? `<span class="tdot t${teamOf(i)}" title="Team ${teamOf(i)}"></span>` : ''}${esc(c.name(i))}</b><small>${rowNote(i, t, h, st, g)}</small></div>
       <button class="step" data-act="sc" data-p="${i}" data-d="-1" aria-label="${esc(c.name(i))} minus one">−</button>
       <output aria-live="polite">${g ?? '–'}</output>
       <button class="step" data-act="sc" data-p="${i}" data-d="1" aria-label="${esc(c.name(i))} plus one">+</button></div>`; }).join('')}
@@ -1102,6 +1182,13 @@ function playParts() {
   return { entry, live, card };
 }
 
+// The small line under each name on the scoring screen: tee and yards, strokes, net score (or "one ball" for a pair)
+function rowNote(i, t, h, st, g) {
+  const yds = t.holes ? `${esc(t.name.replace(/ \((M|W)\)$/, ''))} ${t.holes[h]} yds` : '';
+  if ((R().alias || {})[i]) return ['One ball for the pair', yds].filter(Boolean).join(' · ');
+  const strokes = st > 0 ? `<span class="strk">${'●'.repeat(st)}</span> gets ${st}` : st < 0 ? 'gives 1' : 'no stroke';
+  return [yds, strokes].filter(Boolean).join(' · ') + (g != null && st ? ` · net ${g - st}` : '');
+}
 /* ---------- Play tab: set up, then score ---------- */
 let roundMode = 'enter', editing = false, viewGroup = null;
 // Which group's scores this phone shows: your own group by default
@@ -1120,7 +1207,7 @@ function viewRound() {
   <section class="card">
     <div class="rhead"><div><h2 style="margin:0">${esc(r.courseName)}</h2>
       <p class="hint" style="margin:2px 0 0">${esc(dt.name)} · ${c.ids.length} players${isMulti() ? ` · ${R().groupN || 2} groups` : ''}${R().teamMode === 'teams' ? ` · ${teamsOf(c.ids).length} teams` : ''} · ${done === 18 ? 'all 18 in' : done ? 'thru ' + done : 'not started'}</p></div>
-      ${inShared === 'score' ? '' : '<button class="ghost" data-act="editSetup">Edit setup</button>'}</div>
+      ${inShared === 'score' || r.cup ? '' : '<button class="ghost" data-act="editSetup">Edit setup</button>'}</div>
     <div class="seg" role="tablist" aria-label="Round view">${seg.map(([k, l]) =>
       `<button role="tab" aria-selected="${roundMode === k}" class="${roundMode === k ? 'on' : ''}" data-act="rmode" data-m="${k}">${l}</button>`).join('')}</div>
   </section>
@@ -1460,7 +1547,8 @@ function viewHome() {
   const myMoney = me && c.ids.includes(me.id) ? totals[me.id] : null;
   const myTee = me ? teeOf(me.id) : null;
   const myStrokes = me && myTee ? courseHcp(me.index, myTee, r.pars) : null;
-  const roundCard = started ? `<section class="card live-round">
+  const cupHome = S.cup && (S.cup.status !== 'done' || cupNext() < 0 && S.cup.rounds.some(x => x.result && x.result.date === today())) ? cupStandingsCard(false) : '';
+  const roundCard = cupHome + (started ? `<section class="card live-round">
       <div class="row"><h2 style="margin:0">Round in progress</h2>${S.sample ? '<span class="chip end">Sample</span>' : ''}</div>
       <p class="hint" style="margin:2px 0 12px">${esc(r.courseName)} · ${c.ids.length} players · ${r.games.length} game${r.games.length === 1 ? '' : 's'}</p>
       <div class="row" style="align-items:flex-end;gap:22px">
@@ -1471,7 +1559,7 @@ function viewHome() {
     </section>`
     : `<section class="card live-round"><h2>Ready for a round?</h2>
       <p class="hint" style="margin:0 0 12px">${esc(r.courseName)}${myTee ? ' · ' + esc(myTee.name) : ''}${myStrokes != null ? ` · you get <b style="color:var(--ink)">${myStrokes}</b> strokes` : ''}</p>
-      <div class="row"><a class="btn pri" href="#round">Set up a round</a></div></section>`;
+      <div class="row"><a class="btn pri" href="#round">Set up a round</a></div></section>`);
 
   // stats from posted scores
   const yr = String(new Date().getFullYear()), scores = hist.map(x => x.score);
@@ -1621,9 +1709,17 @@ function commit() { if (inShared) return renderSoon();   // shared round: change
 document.addEventListener('change', e => sharedWrap(e, onChange));
 function onChange(e) {
   const el = e.target, d = el.dataset, r = R(), v = el.type === 'checkbox' ? el.checked : el.value;
-  if (d.f) r[d.f] = ['rating', 'slope', 'allowance'].includes(d.f) ? (+v || 0) : v;
+  if (d.cupr) { const cr = S.cup.rounds[+d.cupr];
+    if (d.cf === 'fmt') { cr.fmt = el.value; cr.size = CUP_FORMATS[el.value].size; cr.allow = CUP_FORMATS[el.value].allow; cr.matches = []; }
+    else if (d.cf === 'size') { cr.size = +el.value; cr.matches = []; }
+    else if (d.cf === 'allow') cr.allow = el.value === '' ? null : Math.max(0, Math.min(100, +el.value));
+    else cr[d.cf] = Math.max(0, +el.value || 0); }
+  else if (d.f) r[d.f] = ['rating', 'slope', 'allowance'].includes(d.f) ? (+v || 0) : v;
   else if (d.arr) r[d.arr][+d.i] = Math.max(+el.min, Math.min(+el.max, Math.round(+v) || +el.min));
-  else if (d.play) { r.playing = S.players.map(p => p.id).filter(id => id === d.play ? v : r.playing.includes(id)); if (v) placeNew(d.play); }
+  else if (d.cupf) { const v2 = el.value.trim().slice(0, 30); if (d.cupf === 'name') S.cup.name = v2 || 'Ryder Cup'; else S.cup.names[d.cupf === 'n1' ? 0 : 1] = v2 || (d.cupf === 'n1' ? 'Team 1' : 'Team 2'); }
+
+  else if (d.cupm) { const m = S.cup.rounds[cupNext()].matches[+d.cupm]; m[d.side][+d.slot] = el.value; }
+  else if (d.play) { r.playing = S.players.map(p => p.id).filter(id => id === d.play ? v : r.playing.includes(id)); if (v) placeNew(d.play); else if (r.format === 'cup' && S.cup) delete S.cup.side[d.play]; }
   else if (d.p) { const p = P(d.p);
     if (d.k === 'index') { const n = parseFloat(String(v).replace('+', '')); p.index = isNaN(n) ? 0 : Math.min(54, String(v).trim().startsWith('+') ? -Math.abs(n) : n); }
     else if (d.k === 'venmo') p.venmo = String(v).replace(/^@/, '').replace(/\s/g, '');
@@ -1705,10 +1801,23 @@ function onClick(e) {
   switch (d.act) {
     case 'addPlayer': { const id = uid(); S.players.push({ id, name: 'Player ' + (S.players.length + 1), index: 18, venmo: '' }); r.playing.push(id); r.scores[id] = HOLES.map(() => null); placeNew(id); break; }
     case 'delPlayer': S.players = S.players.filter(p => p.id !== d.id); r.playing = r.playing.filter(i => i !== d.id); delete r.scores[d.id];
-      if (r.team) delete r.team[d.id]; if (r.group) delete r.group[d.id]; r.games.forEach(g => { if (g.who) g.who = g.who.filter(i => i !== d.id); }); break;
+      if (r.team) delete r.team[d.id]; if (r.group) delete r.group[d.id]; if (S.cup) delete S.cup.side[d.id]; r.games.forEach(g => { if (g.who) g.who = g.who.filter(i => i !== d.id); }); break;
     case 'addGame': { const g = newGame(d.t || $('#addType')?.value); const w = defaultWho(g.type); if (w.length) g.who = w; r.games.push(g); break; }
     case 'step': setupStep = d.s; window.scrollTo(0, 0); render(); return;
-    case 'pickFormat': r.format = d.f === 'multi' ? 'multi' : 'four';
+    case 'cupSide': S.cup.side[d.p] = +d.v; S.cup.rounds.forEach(x => { if (!x.result) x.matches = []; }); break;
+    case 'cupAutoSides': { const c = makeCtx(); S.cup.side = {}; [...cupPlayers()].sort((a, b) => playingHcp(a) - playingHcp(b)).forEach((i, k) => S.cup.side[i] = [1, 2, 2, 1][k % 4]); S.cup.rounds.forEach(x => { if (!x.result) x.matches = []; }); break; }
+    case 'cupRounds': { const n = +d.v, cur = S.cup.rounds; const keep = cur.filter((x, k) => k < n || x.result);
+      while (keep.length < n) { const f = ['fourball', 'foursomes', 'singles', 'scramble', 'modstable'][keep.length % 5]; keep.push({ id: uid(), fmt: f, size: CUP_FORMATS[f].size, win: 1, halve: 0.5, allow: CUP_FORMATS[f].allow, matches: [], result: null }); }
+      S.cup.rounds = keep; break; }
+    case 'cupAddMatch': { const cr = S.cup.rounds[cupNext()], n = cr.size || 1; cr.matches.push({ a: Array(n).fill(''), b: Array(n).fill('') }); break; }
+    case 'cupDelMatch': S.cup.rounds[cupNext()].matches.splice(+d.v, 1); break;
+    case 'cupAutoPair': cupAutoPair(cupNext()); break;
+    case 'cupStart': if (!startCupRound()) return; editing = false; window.scrollTo(0, 0); break;
+    case 'cupNew': r.playing = S.players.map(p => p.id).filter(i => r.playing.includes(i) || (S.cup && S.cup.side[i])); S.cup = newCup(); r.format = 'cup'; setupStep = 'players'; location.hash = '#round'; break;
+    case 'cupGo': if (!isStarted()) { r.format = 'cup'; setupStep = 'pairings'; } location.hash = '#round'; break;
+    case 'pickFormat':
+      if (d.f === 'cup') { r.format = 'cup'; if (!S.cup || S.cup.status === 'done') S.cup = newCup(); else { r.playing = cupPlayers(); r.playing.forEach(i => r.scores[i] ||= HOLES.map(() => null)); } setupStep = S.cup.rounds.some(x => x.result) ? 'pairings' : 'players'; window.scrollTo(0, 0); break; }
+      r.format = d.f === 'multi' ? 'multi' : 'four';
       if (r.format === 'multi') { r.groupN ||= 2; r.group ||= {}; if (!makeCtx().ids.some(i => r.group[i])) autoGroups(); }
       fixGames(); setupStep = 'course'; window.scrollTo(0, 0); break;
     case 'teamMode': r.teamMode = d.v; if (d.v === 'teams') { r.teamN ||= 2; r.team ||= {}; const ids = makeCtx().ids; if (ids.some(i => !r.team[i])) autoTeams(); } break;
@@ -1759,7 +1868,8 @@ function onClick(e) {
     case 'rmode': roundMode = d.m; render(); return;
     case 'discardRound':
       if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Tap again to discard'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Discard round'; } }, 3000); return; }
-      closeLive('cancelled'); r.scores = {}; r.wolf = {}; r.picks = {}; r.hole = 0; r.started = false; editing = false; setupStep = 'format'; window.scrollTo(0, 0); break;
+      closeLive('cancelled'); if (r.cup) endCupRound(false); else setupStep = 'format';
+      r.scores = {}; r.wolf = {}; r.picks = {}; r.hole = 0; r.started = false; editing = false; window.scrollTo(0, 0); break;
     case 'go': r.hole = Math.max(0, Math.min(17, +d.h)); break;
     case 'sc': { const a = r.scores[d.p] ||= HOLES.map(() => null), cur = a[r.hole];
       let n = cur == null ? r.pars[r.hole] + (+d.d < 0 ? -1 : 0) : cur + +d.d;
@@ -1830,6 +1940,139 @@ function migrate(s) {
   if (s?.round && s.round.started === undefined) s.round.started = Object.values(s.round.scores || {}).some(a => a && a.some(v => v != null));
   return s;
 }
+// ---------- Ryder Cup setup ----------
+function newCup() {
+  const c = makeCtx(), side = {};
+  [...c.ids].sort((a, b) => c.hcp[a] - c.hcp[b]).forEach((i, k) => side[i] = [1, 2, 2, 1][k % 4]);
+  const rd = fmt => ({ id: uid(), fmt, size: CUP_FORMATS[fmt].size, win: 1, halve: 0.5, allow: CUP_FORMATS[fmt].allow, matches: [], result: null });
+  return { id: uid(), name: 'Ryder Cup', names: ['Team 1', 'Team 2'], side, rounds: [rd('fourball'), rd('foursomes'), rd('singles')], status: 'setup' };
+}
+const cupPlayers = () => S.players.map(p => p.id).filter(i => S.cup && S.cup.side[i]);
+const cupSideOf = (i, t) => (S.cup.side || {})[i] === t;
+const cupNext = () => S.cup ? S.cup.rounds.findIndex(x => !x.result) : -1;
+const cupMatchCount = cr => cr.matches.filter(m => m.a.length && m.b.length).length
+  || Math.floor(Math.min(...[1, 2].map(t => cupPlayers().filter(i => cupSideOf(i, t)).length)) / (cr.size || 1));
+function cupPoints(upto = Infinity) {
+  const p = { a: 0, b: 0 }; S.cup.rounds.forEach((x, k) => { if (k < upto && x.result) { p.a += x.result.a; p.b += x.result.b; } }); return p;
+}
+function cupTarget() {
+  const avail = sum(S.cup.rounds.map(x => x.result ? (x.result.avail ?? cupMatchCount(x) * x.win) : cupMatchCount(x) * x.win));
+  const step = Math.min(...S.cup.rounds.map(x => x.halve || x.win).filter(v => v > 0)) || 0.5;
+  return { avail, win: Math.floor(avail / 2 / step) * step + step };
+}
+function cupStandingsCard(compact) {
+  const cup = S.cup; if (!cup) return '';
+  const p = cupPoints(), t = cupTarget(), nx = cupNext(), [n1, n2] = cup.names;
+  const won = p.a >= t.win ? n1 : p.b >= t.win ? n2 : null, fin = nx < 0;
+  return `<section class="card cupcard">
+    <div class="row"><h2 style="margin:0">${esc(cup.name)}</h2><span class="hint end" style="margin:0">${ptsTxt(t.win)} points to win · ${ptsTxt(t.avail)} available</span></div>
+    <div class="cupscore"><div><span class="tdot t1"></span>${esc(n1)}<b>${ptsTxt(p.a)}</b></div><div><span class="tdot t2"></span>${esc(n2)}<b>${ptsTxt(p.b)}</b></div></div>
+    ${won ? `<p class="chip good">${esc(won)} ${fin ? 'win' : 'have clinched'} the ${esc(cup.name)}</p>` : fin ? `<p class="chip">${p.a === p.b ? 'Tied' : esc(p.a > p.b ? n1 : n2) + ' win'}</p>` : ''}
+    <ol class="cuprounds">${cup.rounds.map((x, k) => `<li class="${x.result ? 'done' : k === nx ? 'next' : ''}"><b>Round ${k + 1}</b> · ${CUP_FORMATS[x.fmt].name}${x.size === 2 && CUP_FORMATS[x.fmt].pts ? ' (pairs)' : ''}
+      <span class="end">${x.result ? `${esc(n1)} ${ptsTxt(x.result.a)} – ${ptsTxt(x.result.b)} ${esc(n2)}` : k === nx ? 'Up next' : ''}</span></li>`).join('')}</ol>
+    ${compact ? '' : `<div class="row" style="margin-top:10px">${fin ? '<button data-act="cupNew">Start a new Cup</button>' : `<a class="btn pri" href="#round" data-act="cupGo">${isStarted() && R().cup ? 'Back to scoring' : `Set up round ${nx + 1}`}</a>`}</div>`}
+  </section>`;
+}
+function cupSetupCard() {
+  const cup = S.cup, ids = cupPlayers(), [n1, n2] = cup.names;
+  const side = t => ids.filter(i => cupSideOf(i, t));
+  const warn = [];
+  if (ids.some(i => !cup.side[i])) warn.push('Some players aren\'t on a team yet.');
+  if (side(1).length !== side(2).length) warn.push(`The teams are uneven (${side(1).length} v ${side(2).length}). Extra players sit out each round.`);
+  return `<section class="card">
+    <h2>Teams</h2>
+    <div class="grid2">
+      <label class="f">Cup name<input data-cupf="name" value="${esc(cup.name)}"></label>
+      <span></span>
+      <label class="f"><span><span class="tdot t1"></span>Team 1 name</span><input data-cupf="n1" value="${esc(n1)}"></label>
+      <label class="f"><span><span class="tdot t2"></span>Team 2 name</span><input data-cupf="n2" value="${esc(n2)}"></label>
+    </div>
+    <div class="teams" style="margin-top:12px">${ids.map(i => `<div class="trow2"><div><b>${esc(P(i).name)}</b><small class="hint" style="margin:0;display:block">Index ${esc(showIdx(P(i).index))}</small></div>
+      <div class="seg seg2">${[1, 2].map(t => `<button type="button" class="t${t} ${cup.side[i] === t ? 'on' : ''}" data-act="cupSide" data-p="${i}" data-v="${t}" aria-pressed="${cup.side[i] === t}">${esc(short(cup.names[t - 1]))}</button>`).join('')}</div></div>`).join('') || '<p class="hint">Add players in the Players step.</p>'}</div>
+    <div class="row" style="margin-top:8px"><button class="ghost" data-act="cupAutoSides">Even out by handicap</button></div>
+    ${warn.map(w => `<p class="warn">${esc(w)}</p>`).join('')}
+  </section>
+  <section class="card">
+    <h2>Rounds &amp; scoring</h2>
+    <label class="f">How many rounds?<div class="seg seg5">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-act="cupRounds" data-v="${n}" class="${cup.rounds.length === n ? 'on' : ''}">${n}</button>`).join('')}</div></label>
+    ${cup.rounds.map((x, k) => { const F = CUP_FORMATS[x.fmt], lock = !!x.result; return `<div class="game cupround">
+      <div class="row"><h3 style="margin:0">Round ${k + 1}</h3>${lock ? `<span class="chip good end">Played: ${esc(n1)} ${ptsTxt(x.result.a)} – ${ptsTxt(x.result.b)} ${esc(n2)}</span>` : ''}</div>
+      <div class="grid2" style="margin-top:8px">
+        <label class="f" style="grid-column:1/-1">Format<select data-cupr="${k}" data-cf="fmt" ${lock ? 'disabled' : ''}>${Object.entries(CUP_FORMATS).map(([v, f]) => `<option value="${v}" ${v === x.fmt ? 'selected' : ''}>${f.name}</option>`).join('')}</select></label>
+        ${F.pts ? `<label class="f">Played as<select data-cupr="${k}" data-cf="size" ${lock ? 'disabled' : ''}><option value="1" ${x.size === 1 ? 'selected' : ''}>Singles (1 v 1)</option><option value="2" ${x.size === 2 ? 'selected' : ''}>Pairs (2 v 2, better ball)</option></select></label>` : ''}
+        <label class="f">Points for a win<input type="number" min="0" step="0.5" inputmode="decimal" data-cupr="${k}" data-cf="win" value="${x.win}" ${lock ? 'disabled' : ''}></label>
+        <label class="f">Points for a halve<input type="number" min="0" step="0.5" inputmode="decimal" data-cupr="${k}" data-cf="halve" value="${x.halve}" ${lock ? 'disabled' : ''}></label>
+        <label class="f">Handicap allowance %<input type="number" min="0" max="100" inputmode="numeric" data-cupr="${k}" data-cf="allow" value="${x.allow ?? ''}" placeholder="${x.fmt === 'scramble' ? '35% low + 15% high' : F.allow}" ${lock ? 'disabled' : ''}></label>
+      </div>
+      <p class="hint">${esc(F.how)} ${cupMatchCount(x)} match${cupMatchCount(x) === 1 ? '' : 'es'}: ${ptsTxt(cupMatchCount(x) * x.win)} point${cupMatchCount(x) * x.win === 1 ? '' : 's'} up for grabs.</p>
+    </div>`; }).join('')}
+    <p class="hint">${ptsTxt(cupTarget().win)} points wins the Cup (${ptsTxt(cupTarget().avail)} available).</p>
+  </section>`;
+}
+function cupAutoPair(k) {
+  const cup = S.cup, cr = cup.rounds[k], n = cr.size || 1, h = i => playingHcp(i);
+  const [A, B] = [1, 2].map(t => cupPlayers().filter(i => cupSideOf(i, t)).sort((x, y) => h(x) - h(y)));
+  cr.matches = [];
+  for (let j = 0; j + n <= Math.min(A.length, B.length); j += n) cr.matches.push({ a: A.slice(j, j + n), b: B.slice(j, j + n) });
+}
+function cupPairingsCard() {
+  const cup = S.cup, k = cupNext();
+  if (k < 0) return `<section class="card"><h2>All rounds played</h2><p class="hint">The ${esc(cup.name)} is over. Start a new Cup from the standings above, or pick another format.</p>
+    <button data-act="cupNew">Start a new Cup</button></section>`;
+  const cr = cup.rounds[k], F = CUP_FORMATS[cr.fmt], n = cr.size || 1, [n1, n2] = cup.names;
+  if (!cr.matches.length) cupAutoPair(k);
+  const used = cr.matches.flatMap(m => [...m.a, ...m.b]), out = cupPlayers().filter(i => !used.includes(i));
+  const dup = used.filter((i, j) => used.indexOf(i) !== j);
+  const pick = (j, sd, slot, t) => `<select data-cupm="${j}" data-side="${sd}" data-slot="${slot}"><option value="">–</option>${cupPlayers().filter(i => cupSideOf(i, t)).map(i =>
+    `<option value="${i}" ${cr.matches[j][sd][slot] === i ? 'selected' : ''}>${esc(P(i).name)}</option>`).join('')}</select>`;
+  const dt = R().tees[R().teeIdx] || R().tees[0];
+  return `<section class="card">
+    <h2>Round ${k + 1} pairings</h2>
+    <p class="hint" style="margin-top:2px"><b>${F.name}${F.pts ? (n === 2 ? ' (pairs)' : ' (singles)') : ''}</b> · win ${ptsTxt(cr.win)}, halve ${ptsTxt(cr.halve)} · ${esc(F.how)}</p>
+    ${cr.matches.map((m, j) => `<div class="match">
+      <div class="mside"><span class="tdot t1"></span>${Array.from({ length: n }, (_, s) => pick(j, 'a', s, 1)).join('')}</div>
+      <span class="vs">v</span>
+      <div class="mside"><span class="tdot t2"></span>${Array.from({ length: n }, (_, s) => pick(j, 'b', s, 2)).join('')}</div>
+      <button class="ghost" data-act="cupDelMatch" data-v="${j}" aria-label="Remove match ${j + 1}">✕</button></div>`).join('')}
+    <div class="row" style="margin-top:8px"><button class="ghost" data-act="cupAddMatch">+ Add match</button><button class="ghost" data-act="cupAutoPair">Pair by handicap</button></div>
+    ${out.length ? `<p class="hint">Sitting out: ${out.map(i => esc(P(i).name)).join(', ')}</p>` : ''}
+    ${dup.length ? `<p class="warn">${[...new Set(dup)].map(i => esc(P(i).name)).join(', ')} ${new Set(dup).size > 1 ? 'are' : 'is'} in more than one match.</p>` : ''}
+  </section>
+  <section class="card startbar">
+    <div style="flex:1 1 200px"><b>${esc(R().courseName)} · ${esc(dt.name)}</b>
+      <div class="hint" style="margin:2px 0 0">Round ${k + 1} of ${cup.rounds.length} · ${cr.matches.filter(m => m.a.filter(Boolean).length === n && m.b.filter(Boolean).length === n).length} matches ready${n === 2 ? ' · each match plays as its own group' : ' · 2 matches per group'}</div></div>
+    <button class="pri" data-act="cupStart" ${dup.length ? 'disabled' : ''}>Start round ${k + 1} →</button>
+  </section>`;
+}
+// Turn a Cup round into a normal round: players, teams, groups and one "cup" game
+function startCupRound() {
+  const cup = S.cup, k = cupNext(), cr = cup.rounds[k], F = CUP_FORMATS[cr.fmt], n = cr.size || 1, r = R();
+  const ms = cr.matches.map(m => ({ a: m.a.filter(Boolean), b: m.b.filter(Boolean) })).filter(m => m.a.length === n && m.b.length === n);
+  if (!ms.length) { alert('Add at least one full match first.'); return false; }
+  const players = [...new Set(ms.flatMap(m => [...m.a, ...m.b]))], per = n === 2 ? 1 : 2;
+  r.playing = players; r.scores = {}; players.forEach(i => r.scores[i] = HOLES.map(() => null));
+  r.teamMode = 'teams'; r.teamN = 2; r.team = Object.fromEntries(players.map(i => [i, cup.side[i]]));
+  r.groupN = Math.ceil(ms.length / per); r.group = {}; ms.forEach((m, j) => [...m.a, ...m.b].forEach(i => r.group[i] = Math.floor(j / per) + 1));
+  r.silent = F.one ? ms.flatMap(m => [...m.a.slice(1), ...m.b.slice(1)]) : [];
+  r.alias = F.one ? Object.fromEntries(ms.flatMap(m => [m.a, m.b]).map(sd => [sd[0], sd.map(i => short(P(i).name)).join(' & ')])) : {};
+  r.allowance = 100; r.offLow = false; r.wolf = {}; r.picks = {}; r.hole = 0;
+  r.games = [{ id: uid(), type: 'cup', stake: 0, opts: { fmt: cr.fmt, size: n, win: cr.win, halve: cr.halve, allow: cr.allow, matches: ms,
+    names: cup.names, prior: cupPoints(k), cupName: cup.name, label: `Round ${k + 1} of ${cup.rounds.length}` } }];
+  r.cup = { id: cup.id, idx: k }; r.format = r.groupN > 1 ? 'multi' : 'four'; r.started = true; cup.status = 'live'; viewGroup = null;
+  return true;
+}
+// Record a finished Cup round, then put the round back into Cup setup
+function endCupRound(record) {
+  const r = R(), cup = S.cup;
+  if (record && cup && r.cup && cup.id === r.cup.id) {
+    const res = runAll(makeCtx()).results.find(x => x.g.type === 'cup');
+    if (res && !res.bad) cup.rounds[r.cup.idx].result = { a: res.cupPts.a, b: res.cupPts.b, avail: res.g.opts.matches.length * res.g.opts.win, lines: res.log, date: today(), course: r.courseName };
+    if (cupNext() < 0) cup.status = 'done';
+  }
+  r.silent = []; r.alias = {}; r.cup = null; r.games = []; r.format = 'cup'; r.allowance = 100;
+  if (cup) { r.playing = cupPlayers(); r.playing.forEach(i => r.scores[i] ||= HOLES.map(() => null)); }
+  setupStep = cup && cupNext() >= 0 ? 'pairings' : 'cup';
+}
 // Snake draft by playing handicap so teams come out even
 function autoTeams() {
   const r = R(), c = makeCtx(), N = r.teamN || 2; r.team = {};
@@ -1850,14 +2093,16 @@ function fixGames() {
 }
 // A player added mid-setup goes to the smallest team and group
 function placeNew(id) {
+  if (R().format === 'cup' && S.cup) { const n = t => Object.values(S.cup.side).filter(v => v === t).length; S.cup.side[id] ||= n(1) <= n(2) ? 1 : 2; return; }
   const r = R(), ids = makeCtx().ids.filter(i => i !== id), small = (n, of) => Array.from({ length: n }, (_, k) => k + 1).sort((a, b) => ids.filter(i => of(i) === a).length - ids.filter(i => of(i) === b).length)[0];
   if (r.teamMode === 'teams') (r.team ||= {})[id] = small(r.teamN || 2, teamOf);
   if (isMulti()) (r.group ||= {})[id] = small(r.groupN || 2, groupOf);
 }
 function finishRoundNow() {
-  const r = R();
+  const r = R(), wasCup = !!r.cup;
   S.lastSummary = { date: today(), state: JSON.parse(JSON.stringify({ players: S.players.filter(p => r.playing.includes(p.id)), round: r })) }; summary.kind = 'local'; payQ = null;
-  closeLive('finished'); archiveRound(); r.scores = {}; r.wolf = {}; r.picks = {}; r.hole = 0; r.started = false; editing = false; setupStep = 'format'; location.hash = '#summary';
+  closeLive('finished'); archiveRound(); if (wasCup) endCupRound(true);
+  r.scores = {}; r.wolf = {}; r.picks = {}; r.hole = 0; r.started = false; editing = false; if (!wasCup) setupStep = 'format'; location.hash = '#summary';
 }
 function valid(s) { s = migrate(s); return s && s.v === 2 && Array.isArray(s.players) && s.round && Array.isArray(s.round.tees) && Array.isArray(s.history) ? s : null; }
 let lsOk = true, saveTimer;
@@ -2831,6 +3076,7 @@ async function loadCourses() {
 loadCourses().then(() => {
   S = loadLocal() || freshState();
   applyProfileToMe();
+  if (R().format === 'cup' && S.cup) setupStep = S.cup.rounds.some(x => x.result) || S.cup.status === 'live' ? 'pairings' : 'cup';
   setTimeout(syncGhin, 1500);   // official index from GHIN (once the USGA connection is live)
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncGhin(); });
   readLinks();          // ?watch=CODE (follow a round) and ?ref=username (invite link)
