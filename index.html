@@ -345,6 +345,24 @@ details ul{font-size:14px;padding-left:18px}
 <main id="view"></main>
 
 <script src="/config.js"></script>
+<script>
+// Usage stats: Vercel Web Analytics counts page views without cookies (switched on in Vercel's Analytics tab)
+window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+// Error reports: Sentry, when config.js has a sentryLoader address. Uncaught errors are sent with the page and
+// browser; no passwords, form contents or IP addresses.
+(function () {
+  var src = (window.STROKES_CONFIG || {}).sentryLoader; if (!src) return;
+  var scrub = function (u) { return String(u).replace(/([?&](join|watch|ref|group|c)=)[^&#]+/g, '$1…'); };
+  window.sentryOnLoad = function () {
+    Sentry.init({ environment: location.hostname, sendDefaultPii: false, tracesSampleRate: 0,
+      // round, invite and group codes work like keys, so they're blanked out of anything sent
+      beforeSend: function (e) { if (e.request) { delete e.request.cookies; if (e.request.url) e.request.url = scrub(e.request.url); } return e; },
+      beforeBreadcrumb: function (b) { if (b.data) { if (b.data.url) b.data.url = scrub(b.data.url); if (b.data.to) b.data.to = scrub(b.data.to); if (b.data.from) b.data.from = scrub(b.data.from); } return b; } });
+  };
+  var sc = document.createElement('script'); sc.src = src; sc.crossOrigin = 'anonymous'; document.head.appendChild(sc);
+})();
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
 <script src="/vendor/supabase-2.119.0.js"></script>
 <script>
 {
@@ -2078,6 +2096,9 @@ function hookChart() {
 /* =========================================================
    8. RENDER + ROUTING – tabs live in the URL hash (#play etc.)
    ========================================================= */
+// Errors the app catches and logs are reported too (uncaught ones are reported automatically)
+(function () { const orig = console.error.bind(console);
+  console.error = (...a) => { orig(...a); try { const err = a.find(x => x instanceof Error); if (err && window.Sentry?.captureException) Sentry.captureException(err); } catch {} }; })();
 // Legal pages. LEGAL.updated changes whenever the wording does. Set LEGAL.email to a support address before launch.
 const LEGAL = { app: 'Strokes', updated: 'December 1, 2026', email: 'strokesgolfgames@gmail.com' };
 const legalContact = () => LEGAL.email ? `email <a href="mailto:${LEGAL.email}">${LEGAL.email}</a>` : 'use the contact link on this site';
@@ -2098,7 +2119,7 @@ function viewPrivacy() {
     <li>Anyone with a round's link can see that round's players, scores and games while the link is active. Share links only with people you trust.</li>
     <li>We don't make your information public or searchable, except that people can find you by your exact username, email or phone number to send a friend request.</li></ul>
   <h2>Services We Use</h2>
-  <p>We use a few providers to run ${A}, and they handle data only to provide their service: Supabase (database and sign-in), Vercel (hosting), Twilio (texting sign-in codes), OpenGolfAPI (course search; it receives only your search words), and Apple, Google or Mozilla (delivering phone alerts). Venmo and the USGA's GHIN site open in their own apps or sites under their own privacy policies.</p>
+  <p>We use a few providers to run ${A}, and they handle data only to provide their service: Supabase (database and sign-in), Vercel (hosting, and anonymous page-view counts with no cookies), Sentry (error reports: when the app breaks, the error, the page and your browser type, without passwords or what you typed), Brevo (sending sign-up and password emails), Twilio (texting sign-in codes), OpenGolfAPI (course search; it receives only your search words), and Apple, Google or Mozilla (delivering phone alerts). Venmo and the USGA's GHIN site open in their own apps or sites under their own privacy policies.</p>
   <h2>Money</h2>
   <p>${A} never holds, sends or receives money. It tracks who owes whom and links to Venmo, where you pay each other directly.</p>
   <h2>Keeping and Deleting Your Data</h2>
