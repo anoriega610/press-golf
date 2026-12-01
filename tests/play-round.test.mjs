@@ -4,7 +4,7 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url)), SHOTS = (process.env
 const html=fs.readFileSync(ROOT+'index.html','utf8');
 const courses=fs.readFileSync(ROOT+'courses.json','utf8');
 const errs=[];
-const dom=new JSDOM(html,{runScripts:'dangerously',url:'https://strokes.test/#round',beforeParse(w){
+const dom=new JSDOM(html,{runScripts:'dangerously',url:'https://strokes.test/?demo=1#round',beforeParse(w){
  w.ResizeObserver=class{observe(){}disconnect(){}}; w.fetch=async()=>({ok:true,json:async()=>JSON.parse(courses)}); w.matchMedia=()=>({matches:false}); w.scrollTo=()=>{};
  w.addEventListener('error',e=>errs.push(e.message));}});
 const w=dom.window,d=w.document,wait=ms=>new Promise(r=>setTimeout(r,ms));

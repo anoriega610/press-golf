@@ -25,6 +25,7 @@ const EXPECT = {
     /tees table: true \| next disabled: false/, /saved under new name: true \| old name used: false/, /old save loaded: true \| moved to new name: true \| old name cleared: true/],
   'home-social': [/home index: 11\.7 \| GHIN Index · #1234567/, /home order: index > leaderboard > round buttons > Your Stats/,
     /leaderboard: 1 Sam3\.2 \| 2 Nick8\.4 \| 3 Alex You11\.7 \| 4 Dan15\.1/, /social order: Profile > Friends > Groups > Feed/],
+  'fresh-start': [/round in progress: false \| greeting: Good afternoon \| set up button: true/, /play starts at: What Are You Playing\?/, /demo shows sample: true/, /old sample cleared: true \| no Alex: true/, /leftover sample cleared: true \| name kept: Good afternoon, Jake \| sample players gone: Jake$/m],
   'legal-pages': [/privacy: Privacy Policy \| sections: \d+/, /terms: Terms of Service \| sections: \d+/],
 };
 const only = process.argv[2] || '';

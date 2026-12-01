@@ -390,7 +390,34 @@ const BLANK_COURSE = { id: null, name: 'Sample Course', city: '',
   si:  [15,7,11,5,9,17,3,1,13, 4,10,18,2,8,16,12,6,14],
   tees: [{ name: 'White (M)', rating: 69.5, slope: 122, yards: 6100, holes: null }] };
 
-function freshState() {
+// The old sample round, untouched: Alex/Nick/Jordan/Chris with the sample's first 7 holes and nothing more
+const SAMPLE_HOLES = [[5,3,6,5,4,4,5],[4,3,5,4,5,3,4],[6,4,6,5,5,4,5],[5,4,5,5,4,3,5]];
+function isLeftoverSample(st) {
+  const r = st?.round; if (!r || !r.started || (st.rounds || []).length) return false;
+  const ids = ['p1', 'p2', 'p3', 'p4'];
+  if (r.playing.length !== 4 || !ids.every(i => r.playing.includes(i))) return false;
+  const names = { p2: 'Nick', p3: 'Jordan', p4: 'Chris' };
+  if (!Object.entries(names).every(([i, n]) => { const pl = st.players.find(x => x.id === i); return pl && pl.name === n && !pl.friendId; })) return false;
+  return ids.every((i, k) => HOLES.every(h => (r.scores[i]?.[h] ?? null) === (SAMPLE_HOLES[k][h] ?? null)));
+}
+function clearLeftoverSample(st) {
+  const fresh = freshState(false);
+  st.players = st.players.filter(p => !['p2', 'p3', 'p4'].includes(p.id));
+  st.round = fresh.round; st.sample = false;
+  if (st.profile && st.profile.name === 'Alex' && st.profile.index === 12.4 && !st.profile.updatedAt) st.profile = fresh.profile;
+  const me = st.players.find(p => p.id === st.meId); if (me && me.name === 'Alex' && !st.profile?.name) me.name = 'You';
+  st.updatedAt = Date.now();
+}
+// A new person starts empty: just them, no round, no course. (A demo with a sample round in progress
+// opens with ?demo=1 in the address, handy for showing the app off.)
+function freshState(demo) {
+  if (!demo) {
+    const round = { playing: ['p1'], allowance: 100, offLow: true, games: [newGame('skins'), newGame('nassau')], scores: { p1: HOLES.map(() => null) }, wolf: {}, hole: 0, started: false };
+    applyCourse(round, findCourse('153d9fce') || BLANK_COURSE); round.noCourse = true;
+    return { v: 2, meId: 'p1', sample: false, myCourses: [], rounds: [],
+      profile: { name: '', username: '', venmo: '', ghin: '', index: null, updatedAt: 0 },
+      players: [{ id: 'p1', name: 'You', index: 18, venmo: '' }], round, history: [] };
+  }
   const ids = ['p1','p2','p3','p4'];
   const sample = [[5,3,6,5,4,4,5],[4,3,5,4,5,3,4],[6,4,6,5,5,4,5],[5,4,5,5,4,3,5]];
   const scores = {}; ids.forEach((id, n) => scores[id] = HOLES.map(h => sample[n][h] ?? null));
@@ -1986,7 +2013,7 @@ function viewHome() {
   return `<div class="home">
     <section class="card hero wide">
       <div>
-        <p class="hello">${greet}, ${esc(name)}</p>
+        <p class="hello">${greet}${prof().name ? ', ' + esc(prof().name) : ''}</p>
         <div class="idx">${pf.index == null ? '–' : showIdx(pf.index)}</div>
         <div class="row" style="gap:8px;margin-top:8px"><span class="hint" style="margin:0">GHIN Index${pf.ghin ? ` · #${esc(pf.ghin)}` : ''}</span>${pf.ghinAt ? `<span class="chip">Updated ${esc(ago(pf.ghinAt))}</span>` : ''}</div>
         ${pf.index == null ? '<p class="hint">Add your GHIN Index in Account so games give the right strokes.</p>' : ''}
@@ -2852,7 +2879,9 @@ async function syncDown() {
   if (error) { console.error(error); pill('Sync problem: ' + localLabel().toLowerCase()); return; }
   const remote = data && valid(data.data);
   if (remote && (S.sample || (remote.updatedAt || 0) > (S.updatedAt || 0))) {
-    S = remote; saveLocal(); bgRender(); pill('Synced');
+    S = remote;
+    if (isLeftoverSample(S)) { clearLeftoverSample(S); pushUp(); }   // an account that saved the old sample round
+    saveLocal(); bgRender(); pill('Synced');
   } else if (!S.sample) await pushUp();
   else pill('Synced');
   loadSocial();
@@ -4078,7 +4107,12 @@ async function loadCourses() {
   } catch (e) { COURSES = []; }      // page still works; you can type courses in
 }
 loadCourses().then(() => {
-  S = loadLocal() || freshState();
+  const demo = /[?&]demo=1\b/.test(location.search);
+  S = loadLocal() || freshState(demo);
+  // anyone still holding the untouched sample round (it's replaced on their first change) starts clean
+  if (S.sample && !demo) S = freshState(false);
+  // …including people who saved their profile while it was still showing (it then looked like their own round)
+  if (!demo && isLeftoverSample(S)) { clearLeftoverSample(S); saveLocal(); }
   applyProfileToMe();
   if (R().format === 'cup') { R().event = 'cup'; R().format = S.cup && cupPlayers().length > 5 ? 'multi' : 'four'; }   // older saves
   if (R().event === 'cup' && S.cup) setupStep = S.cup.rounds.some(x => x.result) || S.cup.status === 'live' ? 'pairings' : 'cup';

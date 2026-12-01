@@ -6,7 +6,7 @@ const errs=[], shared=[], wait=ms=>new Promise(r=>setTimeout(r,ms));
 const srv=makeServer(); srv.db.autoConfirm=true; srv.addUser('alex@example.com','Alex'); srv.addUser('nick@example.com','Nick'); srv.addUser('dan@example.com','Dan');
 srv.db.profiles.find(p=>p.id==='u-nick').handicap_index=8.4; srv.db.profiles.find(p=>p.id==='u-dan').handicap_index=15.1;
 srv.db.friendships.push({id:'f1',requester:'u-alex',addressee:'u-nick',status:'accepted'});
-function device(nm,url){ const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:url||'https://s.test/#account',beforeParse(w){
+function device(nm,url){ const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:url||'https://s.test/?demo=1#account',beforeParse(w){
   w.ResizeObserver=class{observe(){}disconnect(){}}; w.fetch=async()=>({ok:true,json:async()=>JSON.parse(courses)}); w.matchMedia=()=>({matches:false}); w.scrollTo=()=>{}; w.CSS={escape:s=>s}; w.open=()=>{};
   Object.defineProperty(w.navigator,'share',{value:async o=>shared.push(o.text)});
   w.STROKES_CONFIG={supabaseUrl:'x',supabaseAnonKey:'y'}; w.supabase={createClient:()=>srv.client()};

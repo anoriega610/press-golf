@@ -4,7 +4,7 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url)), SHOTS = (process.env
 const html=fs.readFileSync(ROOT+'index.html','utf8'), courses=fs.readFileSync(ROOT+'courses.json','utf8');
 const errs=[], shared=[], wait=ms=>new Promise(r=>setTimeout(r,ms));
 const srv=makeServer(); srv.db.autoConfirm=true; srv.addUser('alex@example.com','Alex');
-const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://s.test/#account',beforeParse(w){
+const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://s.test/?demo=1#account',beforeParse(w){
   w.ResizeObserver=class{observe(){}disconnect(){}}; w.fetch=async()=>({ok:true,json:async()=>JSON.parse(courses)}); w.matchMedia=()=>({matches:false}); w.scrollTo=()=>{}; w.CSS={escape:s=>s};
   Object.defineProperty(w.navigator,'share',{value:async o=>shared.push(o.text)});
   w.STROKES_CONFIG={supabaseUrl:'x',supabaseAnonKey:'y'}; w.supabase={createClient:()=>srv.client()};

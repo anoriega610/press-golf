@@ -7,7 +7,7 @@ const errs = [], wait = ms => new Promise(r => setTimeout(r, ms));
 const srv = makeServer(); srv.db.autoConfirm = true;
 for (const [e, n, i] of [['alex@example.com', 'Alex', null], ['nick@example.com', 'Nick', 8.4], ['dan@example.com', 'Dan', 15.1], ['sam@example.com', 'Sam', 3.2]]) { srv.addUser(e, n); srv.db.profiles.find(p => p.display_name === n).handicap_index = i; }
 ['u-nick', 'u-dan', 'u-sam'].forEach((f, k) => srv.db.friendships.push({ id: 'f' + k, requester: 'u-alex', addressee: f, status: 'accepted' }));
-const dom = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://s.test/#account', beforeParse(w) {
+const dom = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://s.test/?demo=1#account', beforeParse(w) {
   w.ResizeObserver = class { observe() {} disconnect() {} }; w.fetch = async () => ({ ok: true, json: async () => JSON.parse(courses) }); w.matchMedia = () => ({ matches: false }); w.scrollTo = () => {}; w.CSS = { escape: s => s };
   w.STROKES_CONFIG = { supabaseUrl: 'x', supabaseAnonKey: 'y' }; w.supabase = { createClient: () => srv.client() };
   w.addEventListener('error', e => errs.push(e.message)); w.console.error = (...a) => errs.push(a.map(x => x?.message || String(x)).join(' ')); } });
