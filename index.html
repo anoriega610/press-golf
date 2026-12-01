@@ -152,6 +152,7 @@ sup{color:var(--green);font-size:10px}
 .grow.invited{display:flex;align-items:center;gap:12px;padding:12px;background:var(--bg);border-radius:12px;border:0;margin:6px 0}
 .gbody{padding:0 0 14px}.gadd summary{cursor:pointer;color:var(--green);font-weight:600;padding:6px 0}
 .grouppick{margin-top:10px;gap:8px}.grouppick small{color:var(--mute);margin-left:4px}
+.linkish.danger{color:var(--red);margin-top:4px}
 .orline{display:flex;align-items:center;gap:10px;margin:16px 0 10px;color:var(--mute);font-size:13px}.orline::before,.orline::after{content:'';flex:1;border-top:1px solid var(--line)}
 .getapp{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .frow.me{border-bottom:0;margin-bottom:6px}
@@ -1784,11 +1785,11 @@ function viewSummary() {
 }
 
 /* ---------- Round history: a short summary of each finished round ---------- */
-function archiveRound() {
+function archiveRound(liveId) {
   const c = makeCtx(), played = HOLES.filter(c.done).length;
   if (!played || S.sample) return;
   const { totals } = runAll(c);
-  const entry = { id: uid(), date: today(), course: R().courseName, holes: played,
+  const entry = { id: uid(), date: today(), course: R().courseName, holes: played, liveId: liveId || null,
     games: R().games.filter(g => fits(g, c)).map(g => GAMES[g.type].name),
     players: c.ids.map(i => ({ id: i, name: c.name(i),
       gross: sum(HOLES.map(h => gross(i, h))), money: Math.round((totals[i] || 0) * 100) / 100 })) };
@@ -1796,6 +1797,24 @@ function archiveRound() {
   createPost(entry);
 }
 
+// Delete a finished round everywhere: your money totals, the feed post, the shared live round
+// (with its notifications) and the handicap score you posted from it
+async function deleteRound(id) {
+  const e = (S.rounds || []).find(x => x.id === id); if (!e) return;
+  S.rounds = S.rounds.filter(x => x.id !== id);
+  const fromRound = h => h.date === e.date && String(h.course).startsWith(e.course + ' · ');
+  S.history = S.history.filter(h => !fromRound(h));
+  if (S.lastSummary?.date === e.date && S.lastSummary.state?.round?.courseName === e.course) S.lastSummary = null;
+  S.updatedAt = Date.now(); save(); render();
+  if (!cloud.user) return;
+  try {
+    if (e.postId) await cloud.sb.from('posts').delete().eq('id', e.postId);
+    else await cloud.sb.from('posts').delete().eq('user_id', cloud.user.id).eq('played_on', e.date).eq('course', e.course);
+    if (e.liveId) await cloud.sb.from('live_rounds').delete().eq('id', e.liveId);
+    loadSocial();
+  } catch (err) { console.error(err); }
+}
+let seasonAll = false;
 /* ---------- Home ---------- */
 const sortedHistory = () => [...S.history].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
 function sparkline(vals) {
@@ -1879,8 +1898,11 @@ function viewHome() {
       <h2>Season money</h2>
       ${mine.length ? `<div class="row" style="align-items:flex-end;gap:18px"><div class="idx ${cls(season)}" style="font:700 52px/1 var(--serif)">${fmt(season)}</div>
           <span class="hint" style="margin:0 0 6px">${mine.length} round${mine.length === 1 ? '' : 's'} in ${yr} · up in ${up}</span></div>
-        <ul class="list" style="margin-top:8px">${mine.slice(0, 3).map(o => `<li><div><b>${esc(o.x.course)}</b><div class="sub">${esc(o.x.date)} · shot ${o.p.gross}${o.x.games.length ? ' · ' + esc(o.x.games.join(', ')) : ''}</div></div>
-          <div class="val ${cls(o.p.money)}">${fmt(o.p.money)}</div></li>`).join('')}</ul>`
+        <ul class="list" style="margin-top:8px">${(seasonAll ? mine : mine.slice(0, 3)).map(o => `<li><div><b>${esc(o.x.course)}</b><div class="sub">${esc(o.x.date)} · shot ${o.p.gross}${o.x.games.length ? ' · ' + esc(o.x.games.join(', ')) : ''}</div>
+            ${seasonAll ? `<button class="linkish danger" data-act="delRound" data-id="${esc(o.x.id)}">Delete round</button>` : ''}</div>
+          <div class="val ${cls(o.p.money)}">${fmt(o.p.money)}</div></li>`).join('')}</ul>
+        <div class="row" style="margin-top:6px"><button class="ghost" data-act="seasonAll">${seasonAll ? 'Done' : mine.length > 3 ? `All ${mine.length} rounds · delete` : 'Manage rounds'}</button></div>
+        ${seasonAll ? '<p class="hint">Deleting a round removes it from your money totals, the feed, its shared scorecard and any handicap score you posted from it. It can\'t be undone.</p>' : ''}`
         : '<p class="hint">Your winnings and losses add up here after each round you finish.</p>'}
     </section>
 
@@ -2118,6 +2140,9 @@ function onClick(e) {
   if (d.act === 'frRequest') return socialAction('request', d.id);
   if (d.act === 'react') return feedAction('react', d.id, d.k);
   if (d.act === 'delComment') return feedAction('delComment', d.id);
+  if (d.act === 'seasonAll') { seasonAll = !seasonAll; return render(); }
+  if (d.act === 'delRound') { if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Tap again to delete everywhere'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Delete round'; } }, 4000); return; }
+    return deleteRound(d.id); }
   if (d.act === 'delPost') {
     if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Tap again'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Delete'; } }, 3000); return; }
     return feedAction('delPost', d.id); }
@@ -2578,7 +2603,7 @@ function freshAfterRound() {
 function finishRoundNow() {
   const r = R(), wasCup = !!r.cup;
   S.lastSummary = { date: today(), state: JSON.parse(JSON.stringify({ players: S.players.filter(p => r.playing.includes(p.id)), round: r })) }; summary.kind = 'local'; payQ = null;
-  closeLive('finished'); archiveRound(); if (wasCup) endCupRound(true);
+  const lid = r.liveId; closeLive('finished'); archiveRound(lid); if (wasCup) endCupRound(true);
   r.scores = {}; r.wolf = {}; r.picks = {}; r.hole = 0; r.started = false; editing = false; if (!wasCup) { setupStep = 'format'; freshAfterRound(); } location.hash = '#summary';
 }
 function valid(s) { s = migrate(s); return s && s.v === 2 && Array.isArray(s.players) && s.round && Array.isArray(s.round.tees) && Array.isArray(s.history) ? s : null; }
@@ -3013,8 +3038,8 @@ async function createPost(entry) {
   if (!cloud.user || S.shareRounds === false) return;
   const me = entry.players.find(p => p.id === S.meId);
   const summary = { holes: entry.holes, games: entry.games, players: entry.players.map(p => ({ name: p.name, gross: p.gross, money: p.money, me: p.id === S.meId })) };
-  const { error } = await cloud.sb.from('posts').insert({ user_id: cloud.user.id, played_on: entry.date, course: entry.course, score: me ? me.gross : null, summary });
-  if (error) console.error(error); else loadSocial();
+  const { data, error } = await cloud.sb.from('posts').insert({ user_id: cloud.user.id, played_on: entry.date, course: entry.course, score: me ? me.gross : null, summary }).select('id').maybeSingle();
+  if (error) console.error(error); else { const e = (S.rounds || []).find(x => x.id === entry.id); if (e && data?.id) { e.postId = data.id; S.updatedAt = Date.now(); save(); } loadSocial(); }
 }
 async function feedAction(kind, a, b) {
   const uid = cloud.user?.id; if (!uid) return;
