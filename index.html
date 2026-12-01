@@ -2558,6 +2558,9 @@ document.addEventListener('submit', e => {
   commit();
 });
 let lastRoute = '';
+// Visiting #sentry-test sends one deliberate error, to check error reports reach Sentry
+function sentryTest() { if (location.hash === '#sentry-test') { location.hash = '#home'; setTimeout(() => { throw new Error('Strokes test error: Sentry is connected'); }, 1500); } }
+window.addEventListener('hashchange', sentryTest); window.addEventListener('load', sentryTest);
 window.addEventListener('hashchange', () => { const t = route(); if (t !== lastRoute) window.scrollTo(0, 0); lastRoute = t; render(); });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'cq') { e.preventDefault(); runSearch(e.target.value); } });
 
