@@ -1,7 +1,7 @@
 // GET /api/ics?c=CODE  →  a calendar invite (.ics) for a scheduled round
 //
 // Works with Apple Calendar, Google Calendar and Outlook. The event has the tee time,
-// course, who's playing, a link back to the round, and an alert 30 minutes before
+// course, who's playing, a link back to the round, and alerts 24 hours and 12 hours before
 // ("Your round starts soon, open Strokes to start it").
 // CODE is any of the round's link codes (invite or follow). The round is read through the
 // same public round_by_code function the app uses, with the app's public key.
@@ -37,7 +37,8 @@ export default async function handler(req, res) {
     const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Strokes//Golf rounds//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
       'BEGIN:VEVENT', `UID:${row.id}@strokes`, `DTSTAMP:${utc(new Date())}`, `DTSTART:${utc(start)}`, `DTEND:${utc(end)}`,
       `SUMMARY:${esc('Golf at ' + course)}`, `LOCATION:${esc(course)}`, `DESCRIPTION:${esc(desc)}`, `URL:${esc(link)}`,
-      'BEGIN:VALARM', 'TRIGGER:-PT30M', 'ACTION:DISPLAY', `DESCRIPTION:${esc(`Your round at ${course} starts soon. Open Strokes to start it.`)}`, 'END:VALARM',
+      'BEGIN:VALARM', 'TRIGGER:-PT24H', 'ACTION:DISPLAY', `DESCRIPTION:${esc(`Golf tomorrow at ${course}.`)}`, 'END:VALARM',
+      'BEGIN:VALARM', 'TRIGGER:-PT12H', 'ACTION:DISPLAY', `DESCRIPTION:${esc(`Your round at ${course} is in 12 hours.`)}`, 'END:VALARM',
       'END:VEVENT', 'END:VCALENDAR'];
     res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
     res.setHeader('Content-Disposition', `inline; filename="strokes-round.ics"`);

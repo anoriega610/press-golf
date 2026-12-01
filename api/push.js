@@ -1,7 +1,7 @@
 // POST /api/push  →  sends phone notifications that are due
 //
 // The database calls this every minute when something is due (see supabase/push.sql):
-// a new notification, or a tee time 30 minutes away. Anyone can call it; it only ever
+// a new notification, or a tee time 24 or 12 hours away. Anyone can call it; it only ever
 // sends what the database says is due, and each message goes out once.
 //
 // Needs two settings in Vercel → Project → Settings → Environment Variables:

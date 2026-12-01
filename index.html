@@ -1176,7 +1176,7 @@ function calLinks(code, sc, course, host) {
   const g = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('Golf at ' + (course || 'the course'))}&dates=${z(d)}/${z(end)}&location=${encodeURIComponent(course || '')}&details=${encodeURIComponent(`Round on Strokes: ${appUrl()}?watch=${code}`)}`;
   return `<div class="row cal"><a class="btn" href="${appUrl()}api/ics?c=${encodeURIComponent(code)}${host ? '&host=1' : ''}">📅 Add to calendar</a><a class="btn ghost" href="${g}" target="_blank" rel="noopener">Google Calendar</a></div>`;
 }
-const whenSummary = sc => sc?.date && sc?.time ? `<b>${esc(fmtWhen(schedAt(sc)))}</b><span>Everyone gets a calendar reminder 30 minutes before.</span>` : '<span>Pick a date and tee time.</span>';
+const whenSummary = sc => sc?.date && sc?.time ? `<b>${esc(fmtWhen(schedAt(sc)))}</b><span>Everyone gets reminders 24 hours and 12 hours before.</span>` : '<span>Pick a date and tee time.</span>';
 function whenCard() {
   const sc = R().sched || {};
   return `<section class="card when">
@@ -1226,7 +1226,7 @@ function upcomingCard() {
     .sort((a, b) => (schedAt(a.round.sched)?.getTime() || 0) - (schedAt(b.round.sched)?.getTime() || 0));
   if (!list.length) return '';
   if (cloud.user && (!pullPlans.at || Date.now() - pullPlans.at > 20000)) setTimeout(pullPlans, 0);
-  const nudge = cloud.user && pushState() === 'off' ? `<p class="hint" style="margin:0 0 10px">Want a heads-up 30 minutes before tee time? <button class="linkish" data-act="pushOn">Turn on phone alerts</button></p>`
+  const nudge = cloud.user && pushState() === 'off' ? `<p class="hint" style="margin:0 0 10px">Want a heads-up 24 and 12 hours before tee time? <button class="linkish" data-act="pushOn">Turn on phone alerts</button></p>`
     : cloud.user && pushState() === 'ios' ? '<p class="hint" style="margin:0 0 10px">Add Strokes to your home screen to get a phone alert before tee time.</p>' : '';
   return `<section class="card wide upcoming"><h2>Upcoming rounds</h2>${nudge}
     ${list.map(({ id, round: r }) => { const d = schedAt(r.sched), names = r.playing.map(P).filter(Boolean).map(p => short(p.name)), outs = (r.outs || []).length;
@@ -3669,7 +3669,7 @@ function alertsCard() {
     : st === 'ios' ? '<p>On iPhone, alerts work once Strokes is on your home screen (see Get the app). Open it from there and turn them on here.</p>'
     : '<p>This browser can\'t show alerts. Try Chrome or Safari, or Strokes from your home screen.</p>';
   return `<section class="card" id="alerts"><h2>Phone alerts</h2>
-    <p class="hint" style="margin:0 0 10px">Get a notification 30 minutes before a scheduled tee time, when someone joins or can't make your round, for friend requests and when round results are in.</p>
+    <p class="hint" style="margin:0 0 10px">Get a notification 24 hours and 12 hours before a scheduled tee time, when someone joins or can't make your round, for friend requests and when round results are in.</p>
     ${body}${m}</section>`;
 }
 function viewAccount() {

@@ -4,7 +4,7 @@
 -- How it works:
 --   1. Each phone or browser that turns on alerts saves a "push subscription" in push_subs.
 --   2. Every minute, a scheduled job in the database checks whether anything is due
---      (a new notification, or a tee time 30 minutes away).
+--      (a new notification, or a tee time 24 or 12 hours away).
 --   3. If something is due it calls Strokes' /api/push, which signs the messages with the
 --      VAPID private key (kept in Vercel, never in the code) and sends them.
 
@@ -38,7 +38,8 @@ grant execute on function public.push_save(text, text, text) to authenticated;
 
 -- 2) What has already been sent
 alter table public.notifications add column if not exists pushed_at timestamptz;
-alter table public.live_rounds  add column if not exists reminded_at timestamptz;
+alter table public.live_rounds  add column if not exists reminded_at timestamptz;   -- 12-hour reminder sent
+alter table public.live_rounds  add column if not exists reminded_24 timestamptz;   -- 24-hour reminder sent
 -- Don't send alerts for anything that happened before this feature existed
 update public.notifications set pushed_at = created_at where pushed_at is null and created_at < now() - interval '10 minutes';
 
@@ -57,8 +58,9 @@ language sql stable security definer set search_path = public as $$
     or exists (
       select 1 from public.live_rounds r
       where r.status = 'live' and r.reminded_at is null
-        and public.push_tee(r.state) between now() - interval '15 minutes' and now() + interval '30 minutes'
-        and coalesce((r.state -> 'round' ->> 'started')::boolean, false) = false)
+        and coalesce((r.state -> 'round' ->> 'started')::boolean, false) = false
+        and (public.push_tee(r.state) between now() - interval '15 minutes' and now() + interval '12 hours'
+          or (r.reminded_24 is null and public.push_tee(r.state) > now() + interval '12 hours' and public.push_tee(r.state) <= now() + interval '24 hours')))
 $$;
 revoke execute on function public.push_pending() from public, anon, authenticated;
 
@@ -105,19 +107,31 @@ begin
       from public.push_subs s where s.user_id = n.user_id;
   end loop;
 
-  -- Tee times 30 minutes away (or just passed, if the job was late)
+  -- Tee time reminders: 24 hours before, then 12 hours before
+  -- (a round scheduled less than 12 hours out gets just the second one)
   for r in
-    update public.live_rounds x set reminded_at = now()
-    where x.status = 'live' and x.reminded_at is null
-      and public.push_tee(x.state) between now() - interval '15 minutes' and now() + interval '30 minutes'
-      and coalesce((x.state -> 'round' ->> 'started')::boolean, false) = false
-    returning x.id, x.host, x.course, x.state
+    with day as (
+      update public.live_rounds x set reminded_24 = now()
+      where x.status = 'live' and x.reminded_24 is null and x.reminded_at is null
+        and coalesce((x.state -> 'round' ->> 'started')::boolean, false) = false
+        and public.push_tee(x.state) > now() + interval '12 hours' and public.push_tee(x.state) <= now() + interval '24 hours'
+      returning x.id, x.host, x.course, x.state, 24 as hrs),
+    half as (
+      update public.live_rounds x set reminded_at = now(), reminded_24 = coalesce(x.reminded_24, now())
+      where x.status = 'live' and x.reminded_at is null
+        and coalesce((x.state -> 'round' ->> 'started')::boolean, false) = false
+        and public.push_tee(x.state) between now() - interval '15 minutes' and now() + interval '12 hours'
+      returning x.id, x.host, x.course, x.state, 12 as hrs)
+    select * from day union all select * from half
   loop
     return query
-      select s.endpoint, s.p256dh, s.auth, 'Tee time soon',
-        'Your round' || coalesce(' at ' || nullif(r.course, ''), '') || ' tees off at '
-          || trim(to_char(public.push_tee(r.state) at time zone coalesce(nullif(r.state -> 'round' -> 'sched' ->> 'tz', ''), 'America/Los_Angeles'), 'FMHH12:MI AM'))
-          || case when u.uid = r.host then '. Open Strokes to start it.' else '. The scorecard opens when it starts.' end,
+      select s.endpoint, s.p256dh, s.auth,
+        case when r.hrs = 24 then 'Golf tomorrow' else 'Tee time coming up' end,
+        'Your round' || coalesce(' at ' || nullif(r.course, ''), '') || ' tees off '
+          || trim(to_char(public.push_tee(r.state) at time zone coalesce(nullif(r.state -> 'round' -> 'sched' ->> 'tz', ''), 'America/Los_Angeles'), 'FMDy "at" FMHH12:MI AM')) || '.'
+          || case when u.uid <> r.host then ' See who''s in.'
+                  when coalesce((r.state -> 'round' -> 'sched' ->> 'ready')::boolean, false) then ' Tap Start round when you get there.'
+                  else ' Set up tees and games before you go.' end,
         case when u.uid = r.host then '/#home' else '/#social' end
       from (select r.host as uid
             union select m.user_id from public.round_members m where m.round_id = r.id and m.status = 'joined') u
