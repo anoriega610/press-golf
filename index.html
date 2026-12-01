@@ -170,6 +170,9 @@ body.modal-open{overflow:hidden}
 .danger-zone{gap:16px}
 .resend{margin-top:8px;padding:12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
 .cfbox{margin-top:12px;min-height:0}
+.lboard{list-style:none;margin:10px 0 0;padding:0}.lboard li{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:10px;padding:9px 6px;border-bottom:1px solid var(--line)}
+.lboard li:last-child{border-bottom:0}.lboard .lrank{font-weight:700;color:var(--mute);text-align:center}.lboard .lname small{color:var(--mute);font-size:12px;margin-left:4px}
+.lboard .lidx{font:700 20px/1 var(--serif);font-variant-numeric:tabular-nums}.lboard li.me{background:var(--bg);border-radius:10px;border-bottom-color:transparent}.lboard li.me .lrank{color:var(--green)}
 .orline{display:flex;align-items:center;gap:10px;margin:16px 0 10px;color:var(--mute);font-size:13px}.orline::before,.orline::after{content:'';flex:1;border-top:1px solid var(--line)}
 .getapp{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .frow.me{border-bottom:0;margin-bottom:6px}
@@ -1024,7 +1027,7 @@ function viewSetup() {
         <td><input id="ty-${i}" data-tee="${i}" data-k="yards" type="number" value="${t.yards ?? ''}" aria-label="Yards"></td>
         <td>${r.tees.length > 1 ? `<button class="ghost" data-act="delTee" data-i="${i}" aria-label="Remove tee">Remove</button>` : ''}</td></tr>`).join('')}
       </tbody></table>
-      <div class="row" style="margin-top:8px"><button data-act="addTee">+ Add tee</button></div>
+      <div class="row" style="margin-top:8px"><button data-act="addTee">+ Add Tee</button></div>
     </details>
 
     <div class="scroll" style="margin-top:14px"><table class="holes">
@@ -1035,7 +1038,7 @@ function viewSetup() {
     ${siOk ? '' : '<p class="warn">SI (stroke index) should use each number from 1 to 18 exactly once. 1 is the hardest hole.</p>'}
     ${inShared ? '' : `<div class="row" style="margin-top:12px">
       <button data-act="saveCourse">${isMine ? 'Update in My courses' : 'Save to My courses'}</button>
-      ${isMine ? '<button class="ghost" data-act="forgetCourse">Remove from My courses</button>' : ''}
+      ${isMine ? '<button class="ghost" data-act="forgetCourse">Remove from My Courses</button>' : ''}
     </div>`}`}
     <p class="hint">${COURSES.length ? `${COURSES.length} San Diego-area courses built in. ` : ''}Course list from <a href="https://opengolfapi.org" target="_blank" rel="noopener">OpenGolfAPI</a>, course data © OpenStreetMap contributors (ODbL). It's community data, so check it against the scorecard. Not found? Choose "Not listed" and type it in, then save it to My courses.</p>
   </section>`;
@@ -1054,7 +1057,7 @@ function viewSetup() {
     </table>
     <div class="row" style="margin-top:12px">
       ${friendPicker()}
-      <button data-act="addPlayer">+ Add player</button>
+      <button data-act="addPlayer">+ Add Player</button>
     </div>
     <p class="hint">Enter each player's handicap index from the GHIN app, <a href="https://www.ghin.com/" target="_blank" rel="noopener">ghin.com</a> or 18Birdies. Use + for plus handicaps.</p>
     ${ghinNote && route() === 'round' ? `<p class="hint">${ghinNote}</p>` : ''}
@@ -1096,8 +1099,8 @@ const steps = () => R().sched ? (planSetup() ? ['format', 'course', 'players', '
   : R().event === 'cup' ? ['format', 'event', 'course', 'players', 'cup', 'pairings']
   : ['format', 'event', 'course', 'players', 'teams', 'games', ...(isMulti() ? ['pairings'] : [])];
 let setupStep = 'format';
-const stepTitle = k => ({ when: 'When is your tee time?', invite: 'Invite your group', format: 'What are you playing?', event: 'One round or several?', players: 'Who\'s playing?', teams: 'Singles or teams?',
-  games: 'Pick your games', cup: 'Set up the Ryder Cup', course: 'Where are you playing?', pairings: R().event === 'cup' ? 'Pairings for every round' : 'Groups' })[k];
+const stepTitle = k => ({ when: 'When Is Your Tee Time?', invite: 'Invite Your Group', format: 'What Are You Playing?', event: 'One Round or Several?', players: 'Who\'s Playing?', teams: 'Singles or Teams?',
+  games: 'Pick Your Games', cup: 'Set Up the Ryder Cup', course: 'Where Are You Playing?', pairings: R().event === 'cup' ? 'Pairings for every round' : 'Groups' })[k];
 const stepSub = k => ({ when: 'Enter the tee time you booked. Next you pick the course, then send the invite and add it to your calendar. You set up tees and games later.',
   invite: 'Text the invite link. Everyone who taps "I\'m in" is added, and they load straight into the round when you set it up.',
   course: 'Search or pick a course. Every set of tees shows its yardage, course rating and slope.',
@@ -1193,7 +1196,7 @@ function calLinks(code, sc, course, host) {
   const d = schedAt(sc); if (!d || !code) return '';
   const end = new Date(d.getTime() + 4.5 * 3600e3), z = x => x.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const g = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('Golf at ' + (course || 'the course'))}&dates=${z(d)}/${z(end)}&location=${encodeURIComponent(course || '')}&details=${encodeURIComponent(`Round on Strokes: ${appUrl()}?watch=${code}`)}`;
-  return `<div class="row cal"><a class="btn" href="${appUrl()}api/ics?c=${encodeURIComponent(code)}${host ? '&host=1' : ''}">📅 Add to calendar</a><a class="btn ghost" href="${g}" target="_blank" rel="noopener">Google Calendar</a></div>`;
+  return `<div class="row cal"><a class="btn" href="${appUrl()}api/ics?c=${encodeURIComponent(code)}${host ? '&host=1' : ''}">📅 Add to Calendar</a><a class="btn ghost" href="${g}" target="_blank" rel="noopener">Google Calendar</a></div>`;
 }
 const whenSummary = sc => sc?.date && sc?.time ? `<b>${esc(fmtWhen(schedAt(sc)))}</b><span>Everyone gets reminders 24 hours and 12 hours before.</span>` : '<span>Pick a date and tee time.</span>';
 function whenCard() {
@@ -1212,10 +1215,10 @@ function inviteStepCard() {
   if (cloud.user && !r.liveId && d && !inviteStepCard.busy) { inviteStepCard.busy = true; ensureLive().then(() => pullHostRound()).catch(console.error).finally(() => { inviteStepCard.busy = false; commit(); }); }
   const going = r.playing.map(P).filter(Boolean), outs = (r.outs || []);
   return `<section class="card"><h2>${esc(fmtWhen(d))}</h2><p class="hint" style="margin:2px 0 12px">${esc(r.courseName)}${sc.notes ? ` · ${esc(sc.notes)}` : ''}</p>
-    ${cloud.user ? `<div class="grid2"><button class="pri" data-act="shareLink" data-k="join">Text the invite link</button>
-      ${code ? `<a class="btn" href="${appUrl()}api/ics?c=${encodeURIComponent(code)}&host=1">📅 Apple Calendar</a>` : '<button disabled>📅 Making the invite…</button>'}</div>
+    ${cloud.user ? `<div class="grid2"><button class="pri" data-act="shareLink" data-k="join">Text the Invite Link</button>
+      ${code ? `<a class="btn" href="${appUrl()}api/ics?c=${encodeURIComponent(code)}&host=1">📅 Apple Calendar</a>` : '<button disabled>📅 Making the Invite…</button>'}</div>
       ${code ? `<p class="hint" style="margin:6px 0 0">The calendar file works with Apple Calendar and Outlook (<a href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('Golf at ' + r.courseName)}&dates=${d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}/${new Date(d.getTime() + 4.5 * 3600e3).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}&location=${encodeURIComponent(r.courseName)}" target="_blank" rel="noopener">Google Calendar instead</a>). People who join get their own calendar button.</p>` : ''}`
-    : '<p>Sign in to send an invite link and make the calendar invite.</p><a class="btn pri" href="#account">Sign in</a>'}
+    : '<p>Sign in to send an invite link and make the calendar invite.</p><a class="btn pri" href="#account">Sign In</a>'}
     <h3 style="margin:18px 0 6px">Going (${going.length})</h3>
     <ul class="list">${going.map(p => `<li class="frow"><span class="mono" aria-hidden="true">${esc((p.name || '?')[0].toUpperCase())}</span><div class="fname">${esc(p.name)}${p.id === S.meId ? '<small>you</small>' : ''}</div><div class="fidx">${esc(showIdx(p.index))}<small>index</small></div></li>`).join('')}</ul>
     ${outs.length ? `<p class="hint">Can't make it: ${outs.map(o => esc(o.name || 'Someone')).join(', ')}</p>` : ''}
@@ -1235,8 +1238,8 @@ function planBar(c) {
     <div style="flex:1 1 220px"><b>${esc(fmtWhen(d))} · ${esc(r.courseName)}</b>
       <div class="hint" style="margin:2px 0 0">${c.ids.length} in${(r.outs || []).length ? ` · ${r.outs.length} can't make it` : ''}. Start round opens on Home 3 hours before tee time.</div>
       ${code ? calLinks(code, sc, r.courseName, true) : ''}</div>
-    <div class="row">${cloud.user ? `<button data-act="shareLink" data-k="join">Invite players</button>${code ? '' : '<button data-act="planCal">📅 Add to calendar</button>'}` : ''}
-      ${canStartPlan(sc) ? '<button class="pri" data-act="startRound">Start round</button>' : '<button class="pri" data-act="planDone">Save setup</button>'}</div>
+    <div class="row">${cloud.user ? `<button data-act="shareLink" data-k="join">Invite Players</button>${code ? '' : '<button data-act="planCal">📅 Add to Calendar</button>'}` : ''}
+      ${canStartPlan(sc) ? '<button class="pri" data-act="startRound">Start Round</button>' : '<button class="pri" data-act="planDone">Save Setup</button>'}</div>
   </section>`;
 }
 // Home: your scheduled rounds
@@ -1245,20 +1248,20 @@ function upcomingCard() {
     .sort((a, b) => (schedAt(a.round.sched)?.getTime() || 0) - (schedAt(b.round.sched)?.getTime() || 0));
   if (!list.length) return '';
   if (cloud.user && (!pullPlans.at || Date.now() - pullPlans.at > 20000)) setTimeout(pullPlans, 0);
-  const nudge = cloud.user && pushState() === 'off' ? `<p class="hint" style="margin:0 0 10px">Want a heads-up 24 and 12 hours before tee time? <button class="linkish" data-act="pushOn">Turn on phone alerts</button></p>`
+  const nudge = cloud.user && pushState() === 'off' ? `<p class="hint" style="margin:0 0 10px">Want a heads-up 24 and 12 hours before tee time? <button class="linkish" data-act="pushOn">Turn On Phone Alerts</button></p>`
     : cloud.user && pushState() === 'ios' ? '<p class="hint" style="margin:0 0 10px">Add Strokes to your home screen to get a phone alert before tee time.</p>' : '';
-  return `<section class="card wide upcoming"><h2>Upcoming rounds</h2>${nudge}
+  return `<section class="card wide upcoming"><h2>Upcoming Rounds</h2>${nudge}
     ${list.map(({ id, round: r }) => { const d = schedAt(r.sched), names = r.playing.map(P).filter(Boolean).map(p => short(p.name)), outs = (r.outs || []).length;
       return `<div class="plan-row">
         <div class="pwhen">${d ? `<span>${d.toLocaleDateString(undefined, { weekday: 'short' })}</span><b>${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</b><span>${fmtTime(d)}</span>` : '<b>–</b>'}</div>
         <div class="pinfo"><b>${esc(r.courseName)}</b><div class="hint" style="margin:2px 0 0">${names.length} in: ${names.slice(0, 4).join(', ')}${names.length > 4 ? ` +${names.length - 4}` : ''}${outs ? ` · ${outs} out` : ''}${r.format === 'multi' ? ` · ${r.groupN || 2} groups` : ''}</div>
           ${r.sched.notes ? `<div class="hint" style="margin:2px 0 0">${esc(r.sched.notes)}</div>` : ''}
-          <div class="row" style="margin-top:8px">${r.sched.ready ? `${canStartPlan(r.sched) ? `<button class="pri" data-act="planStart" data-id="${id}">Start round</button>` : ''}<button data-act="planSetup" data-id="${id}">Edit setup</button>`
-              : `<button class="pri" data-act="planSetup" data-id="${id}">Set up round</button>`}
-            <button data-act="planOpen" data-id="${id}">Edit invite</button>
+          <div class="row" style="margin-top:8px">${r.sched.ready ? `${canStartPlan(r.sched) ? `<button class="pri" data-act="planStart" data-id="${id}">Start Round</button>` : ''}<button data-act="planSetup" data-id="${id}">Edit Setup</button>`
+              : `<button class="pri" data-act="planSetup" data-id="${id}">Set Up Round</button>`}
+            <button data-act="planOpen" data-id="${id}">Edit Invite</button>
             ${cloud.user ? `<button data-act="planShare" data-id="${id}">Invite</button>` : ''}
             ${r.codes?.view || r.codes?.join ? `<a class="btn ghost" href="${appUrl()}api/ics?c=${encodeURIComponent(r.codes.view || r.codes.join)}&host=1">📅 Calendar</a>` : ''}
-            <button class="linkish" data-act="planCancel" data-id="${id}">Cancel round</button></div></div>
+            <button class="linkish" data-act="planCancel" data-id="${id}">Cancel Round</button></div></div>
       </div>`; }).join('')}
   </section>`;
 }
@@ -1274,14 +1277,14 @@ function eventCard() {
 }
 function inviteCard() {
   const r = R(), joined = (r.joinSeen || []).map(P).filter(Boolean);
-  return `<section class="card"><h3>Invite with a link</h3>
+  return `<section class="card"><h3>Invite with a Link</h3>
     <p class="hint" style="margin:2px 0 10px">Opens in any browser, no app needed.</p>
     ${cloud.user ? `<div class="links">
       <div><b>Invite players</b><span class="hint">They add their name and handicap and show up in your list</span><button data-act="shareLink" data-k="join">Share</button></div>
       <div><b>Follow along</b><span class="hint">Watch the scorecard and game scores live</span><button data-act="shareLink" data-k="view">Share</button></div>
     </div>${joined.length ? `<p class="hint" style="margin:8px 0 0">Joined from your link: ${joined.map(p => esc(p.name)).join(', ')}</p>` : ''}
-    ${r.liveId ? '<p class="hint" style="margin:6px 0 0">Link went to the wrong people? <button class="linkish" data-act="resetLinks">Reset links</button></p>' : ''}
-    ${roundLinkErr ? `<p class="warn">${esc(roundLinkErr)}</p>` : ''}` : '<a class="btn pri" href="#account">Sign in to send links</a>'}
+    ${r.liveId ? '<p class="hint" style="margin:6px 0 0">Link went to the wrong people? <button class="linkish" data-act="resetLinks">Reset Links</button></p>' : ''}
+    ${roundLinkErr ? `<p class="warn">${esc(roundLinkErr)}</p>` : ''}` : '<a class="btn pri" href="#account">Sign In to Send Links</a>'}
   </section>`;
 }
 function formatCard() {
@@ -1306,7 +1309,7 @@ function teamsCard(c) {
       <button data-act="teamMode" data-v="teams" class="${tm ? 'on' : ''}" aria-pressed="${tm}"><b>Teams</b><span>2 to 4 teams of up to ${MAX_TEAM}, evened out by handicap.</span></button>
     </div>
     ${tm ? `<div class="row" style="margin-top:12px"><label class="f" style="flex:1 1 200px">Number of teams<div class="seg seg3">${[2, 3, 4].map(v => `<button type="button" data-act="teamN" data-v="${v}" class="${N === v ? 'on' : ''}" aria-pressed="${N === v}">${v}</button>`).join('')}</div></label>
-      <button class="ghost end" data-act="autoTeams">Even out again</button></div>
+      <button class="ghost end" data-act="autoTeams">Even Out Again</button></div>
       <div class="teams" style="margin-top:14px">${ids.map(i => `<div class="trow2">
         <div><b>${esc(c.name(i))}</b><small class="hint" style="margin:0;display:block">Index ${esc(showIdx(P(i).index))}</small></div>
         <div class="seg seg${N}" aria-label="Team for ${esc(c.name(i))}">${Array.from({ length: N }, (_, k) => `<button type="button" class="t${k + 1} ${teamOf(i) === k + 1 ? 'on' : ''}" data-act="setTeamP" data-p="${i}" data-v="${k + 1}" aria-pressed="${teamOf(i) === k + 1}">T${k + 1}</button>`).join('')}</div>
@@ -1322,7 +1325,7 @@ function groupsCard(c) {
   return `<section class="card">
     <div class="row"><label class="f" style="flex:1 1 200px">Number of groups<div class="seg seg3">${[2, 3, 4].map(v => `<button type="button" data-act="groupN" data-v="${v}" class="${Gn === v ? 'on' : ''}" aria-pressed="${Gn === v}">${v}</button>`).join('')}</div></label>
       ${r.sched ? `<label class="f" style="width:150px">Minutes apart<input type="number" min="5" max="20" step="1" inputmode="numeric" data-sched="gap" value="${esc(r.sched.gap ?? 10)}"></label>` : ''}
-      <button class="pri end" data-act="shuffleGroups">🔀 Shuffle groups</button></div>
+      <button class="pri end" data-act="shuffleGroups">🔀 Shuffle Groups</button></div>
     <div class="groups">${groups.map((g, k) => `<div class="gbox"><h3>Group ${k + 1}${r.sched && groupTee(r.sched, k + 1) ? ` · ${esc(fmtTime(groupTee(r.sched, k + 1)))}` : ''} <span class="hint" style="margin:0">(${g.length})</span></h3>
       ${g.map(i => `<div class="trow2"><div>${teamOf(i) ? `<span class="tdot t${teamOf(i)}"></span>` : ''}<b>${esc(c.name(i))}</b></div>
         <div class="seg seg${Gn}" aria-label="Group for ${esc(c.name(i))}">${Array.from({ length: Gn }, (_, x) => `<button type="button" class="${groupOf(i) === x + 1 ? 'on' : ''}" data-act="setGroup" data-p="${i}" data-v="${x + 1}" aria-pressed="${groupOf(i) === x + 1}">G${x + 1}</button>`).join('')}</div></div>`).join('') || '<p class="hint">Empty</p>'}</div>`).join('')}</div>
@@ -1358,11 +1361,11 @@ function gamesCard(c) {
   const ok = list.filter(x => !x.why), no = list.filter(x => x.why);
   const first = t => t.split(/(?<=\.) /)[0];
   return `<section class="card">
-    <h2>Games &amp; stakes</h2>
+    <h2>Games &amp; Stakes</h2>
     ${R().games.length ? R().games.map(g => gameSetup(g, c)).join('') : '<p class="hint">No games yet. Pick from the games that fit your setup below.</p>'}
   </section>
   <section class="card">
-    <h3>Add a game</h3>
+    <h3>Add a Game</h3>
     <div class="gpick">${ok.map(x => { const have = R().games.some(g => g.type === x.k); return `<button data-act="addGame" data-t="${x.k}" ${have ? 'disabled aria-disabled="true"' : ''}><b>${have ? '✓ ' : ''}${x.G.name}${x.G.team ? ' <span class="chip">Team</span>' : ''}</b><span>${have ? 'Added above' : esc(first(x.G.blurb))}</span></button>`; }).join('')}</div>
     ${no.length ? `<details style="margin-top:10px"><summary>Other games (need a different setup)</summary><ul class="live">${no.map(x => `<li><b>${x.G.name}:</b> ${esc(x.why)}</li>`).join('')}</ul></details>` : ''}
   </section>`;
@@ -1370,10 +1373,10 @@ function gamesCard(c) {
 function friendPicker() {
   if (inShared || !cloud.user || !social.ready) return '';
   const r = R(), avail = social.friends.filter(f => { const p = S.players.find(x => x.friendId === f.id); return !p || !r.playing.includes(p.id); });
-  if (!social.friends.length) return '<a class="btn ghost" href="#social">+ Find friends</a>';
+  if (!social.friends.length) return '<a class="btn ghost" href="#social">+ Find Friends</a>';
   if (!avail.length) return '';
   return `<select id="friendPick" style="width:auto" aria-label="Friend to add">${avail.map(f => `<option value="${esc(f.id)}">${esc(f.display_name || f.username)}${f.handicap_index != null ? ' (' + esc(showIdx(+f.handicap_index)) + ')' : ''}</option>`).join('')}</select>
-    <button class="pri" data-act="addFriend">+ Add friend to game</button>`
+    <button class="pri" data-act="addFriend">+ Add Friend to Game</button>`
     + ((social.groups || []).some(g => g.mine === 'joined') ? `<div class="row grouppick"><span class="hint" style="margin:0">Add a group:</span>${social.groups.filter(g => g.mine === 'joined').map(g => `<button data-act="grAddPlay" data-g="${g.id}">+ ${esc(g.name)} <small>${g.members.filter(m => m.status === 'joined').length}</small></button>`).join('')}</div>` : '');
 }
 // Pinned bar at the bottom of setup: Start round (or Back to scoring when editing mid-round)
@@ -1383,8 +1386,8 @@ function startBar(c) {
   return `<section class="card startbar">
     <div style="flex:1 1 200px"><b>${esc(r.courseName)} · ${esc(dt.name)}</b>
       <div class="hint" style="margin:2px 0 0">${c.ids.length} player${c.ids.length === 1 ? '' : 's'} · ${okGames} game${okGames === 1 ? '' : 's'} ready${okGames < r.games.length ? ` · ${r.games.length - okGames} need a different number of players` : ''}</div></div>
-    ${live ? '<button class="pri" data-act="backToScoring">Back to scoring →</button>'
-      : `<button class="pri" data-act="startRound" ${c.ids.length ? '' : 'disabled'}>Start round →</button>`}
+    ${live ? '<button class="pri" data-act="backToScoring">Back to Scoring →</button>'
+      : `<button class="pri" data-act="startRound" ${c.ids.length ? '' : 'disabled'}>Start Round →</button>`}
   </section>`;
 }
 function gameSetup(g, c) {
@@ -1448,13 +1451,13 @@ function playParts() {
     ${wolves.map(x => { const ids = x.gc.ids, wolf = ids[h % 4], pick = wolfPick(x.g, h); return `<div class="wolf"><b>${esc(c.name(wolf))} is the Wolf.</b> Pick a partner or go alone:
       <div class="row" style="margin-top:8px">${ids.filter(i => i !== wolf).map(i =>
         `<button data-act="wolf" data-g="${x.g.id}" data-pick="${i}" class="${pick === i ? 'on' : ''}">${esc(c.name(i))}</button>`).join('')}
-        <button data-act="wolf" data-g="${x.g.id}" data-pick="lone" class="${pick === 'lone' ? 'on' : ''}">Lone wolf (×2)</button></div></div>`; }).join('')}
+        <button data-act="wolf" data-g="${x.g.id}" data-pick="lone" class="${pick === 'lone' ? 'on' : ''}">Lone Wolf (×2)</button></div></div>`; }).join('')}
     ${bbbs.map(x => `<div class="wolf"><b>Bingo Bango Bongo</b>${BBB.map(k => { const cur = pickOf(`b:${x.g.id}:${h}:${k}`); return `
       <div style="margin-top:8px"><span class="hint" style="margin:0">${BBB_LABEL[k]}</span>
       <div class="row" style="margin-top:4px">${x.gc.ids.map(i => `<button data-act="bbb" data-g="${x.g.id}" data-k="${k}" data-pick="${i}" class="${cur === i ? 'on' : ''}">${esc(short(c.name(i)))}</button>`).join('')}</div></div>`; }).join('')}</div>`).join('')}
     <div class="row" style="margin-top:14px">
-      ${h > 0 ? `<button data-act="go" data-h="${h - 1}">← Last hole</button>` : ''}
-      ${h < 17 ? `<button class="pri end" data-act="go" data-h="${h + 1}">Next hole →</button>` : `<a class="btn pri end" href="#results">See results &amp; pay →</a>`}
+      ${h > 0 ? `<button data-act="go" data-h="${h - 1}">← Last Hole</button>` : ''}
+      ${h < 17 ? `<button class="pri end" data-act="go" data-h="${h + 1}">Next Hole →</button>` : `<a class="btn pri end" href="#results">See Results &amp; Pay →</a>`}
     </div>
   </section>`;
   const live = `
@@ -1493,7 +1496,7 @@ const isStarted = () => R().started ?? anyScores();
 function viewRound() {
   const r = R(), c = makeCtx();
   if (inShared && !isStarted()) return `<section class="card"><h2>${esc(r.courseName)}</h2><p class="hint">The host hasn't started the round yet.</p></section>`;
-  if (!isStarted() || editing) return (editing ? `<section class="card row"><div><h3>Editing the round in progress</h3><p class="hint" style="margin:2px 0 0">Changes apply to the live round. Scores are kept.</p></div></section>` : '') + viewSetup();
+  if (!isStarted() || editing) return (editing ? `<section class="card row"><div><h3>Editing the Round in Progress</h3><p class="hint" style="margin:2px 0 0">Changes apply to the live round. Scores are kept.</p></div></section>` : '') + viewSetup();
   if (!c.ids.length) { editing = true; return viewSetup(); }
   const parts = playParts(), done = HOLES.filter(c.done).length, dt = r.tees[r.teeIdx] || r.tees[0];
   const seg = [['enter', 'Scores'], ['card', 'Card'], ['games', 'Games'], ['strokes', 'Strokes']];
@@ -1502,27 +1505,27 @@ function viewRound() {
   <section class="card">
     <div class="rhead"><div><h2 style="margin:0">${esc(r.courseName)}</h2>
       <p class="hint" style="margin:2px 0 0">${esc(dt.name)} · ${c.ids.length} players${isMulti() ? ` · ${R().groupN || 2} groups` : ''}${R().teamMode === 'teams' ? ` · ${teamsOf(c.ids).length} teams` : ''} · ${done === 18 ? 'all 18 in' : done ? 'thru ' + done : 'not started'}</p></div>
-      ${inShared === 'score' || r.cup ? '' : '<button class="ghost" data-act="editSetup">Edit setup</button>'}</div>
+      ${inShared === 'score' || r.cup ? '' : '<button class="ghost" data-act="editSetup">Edit Setup</button>'}</div>
     <div class="seg" role="tablist" aria-label="Round view">${seg.map(([k, l]) =>
       `<button role="tab" aria-selected="${roundMode === k}" class="${roundMode === k ? 'on' : ''}" data-act="rmode" data-m="${k}">${l}</button>`).join('')}</div>
   </section>
   ${body}
   ${inShared ? '' : `<section class="card">
-    <h3>Share this round</h3>
+    <h3>Share This Round</h3>
     <p class="hint" style="margin:2px 0 10px">Text a link. It opens in any browser, no app or account needed, and updates the moment a score goes in.</p>
     ${roundLinkErr ? `<p class="warn" style="margin:0 0 8px">${esc(roundLinkErr)}</p>` : ''}
     ${cloud.user ? `<div class="links">
       <div><b>Viewer</b><span class="hint">Watch the scorecard and games</span><button data-act="shareLink" data-k="view">Share</button></div>
       <div><b>Score keeper</b><span class="hint">Can enter scores</span><button data-act="shareLink" data-k="score">Share</button></div>
       <div><b>Editor</b><span class="hint">Scores, plus players, games and course</span><button data-act="shareLink" data-k="edit">Share</button></div>
-    </div><p class="hint" style="margin:8px 0 0">Anyone with a link can do what it allows, so send each one only to your group.${R().liveId ? ' <button class="linkish" data-act="resetLinks">Reset links</button>' : ''}</p>`
-    : '<a class="btn pri" href="#account">Sign in to share links</a>'}
+    </div><p class="hint" style="margin:8px 0 0">Anyone with a link can do what it allows, so send each one only to your group.${R().liveId ? ' <button class="linkish" data-act="resetLinks">Reset Links</button>' : ''}</p>`
+    : '<a class="btn pri" href="#account">Sign In to Share Links</a>'}
   </section>`}
   ${inShared ? '' : `<section class="card row">
-    <div style="flex:1 1 220px"><h3>Done playing?</h3><p class="hint" style="margin:2px 0 0">Finish saves the round to your history and season money. Discard throws the scores away.</p></div>
+    <div style="flex:1 1 220px"><h3>Done Playing?</h3><p class="hint" style="margin:2px 0 0">Finish saves the round to your history and season money. Discard throws the scores away.</p></div>
     <div class="row end">
-      <button data-act="discardRound">Discard round</button>
-      ${done ? '<button class="pri" data-act="finishRound">Finish &amp; save round</button>' : ''}
+      <button data-act="discardRound">Discard Round</button>
+      ${done ? '<button class="pri" data-act="finishRound">Finish &amp; Save Round</button>' : ''}
     </div>
   </section>`}`;
 }
@@ -1650,7 +1653,7 @@ const SHEETS = {
 };
 function gameSheets(c) {
   const games = R().games;
-  if (!games.length) return `<section class="card"><h2>No games yet</h2><p class="hint">Tap Edit setup to add Skins, Nassau, Wolf and more.</p></section>`;
+  if (!games.length) return `<section class="card"><h2>No Games Yet</h2><p class="hint">Tap Edit setup to add Skins, Nassau, Wolf and more.</p></section>`;
   return games.filter(g => GAMES[g.type]).map(g => {
     const G = GAMES[g.type], gc = gameCtx(c, g), need = gameNeed(g, gc);
     if (need) return `<section class="card"><h2>${G.name}</h2><p class="warn">${esc(need)}</p></section>`;
@@ -1696,16 +1699,16 @@ function strokesView(c, setup) {
       <div style="text-align:right"><div class="val">${c.hcp[i] < 0 ? '+' + Math.abs(c.hcp[i]) : c.hcp[i]}</div><div class="sub">${c.hcp[i] < 0 ? 'gives' : 'strokes'}</div></div></li>`).join('')}</ul>
     <p class="hint">Total strokes given this round: <b style="color:var(--ink)">${sum(c.ids.map(i => Math.max(0, c.hcp[i])))}</b></p>
   </section>
-  ${pairs.length ? `<section class="card"><h2>Nassau matches</h2><p class="hint" style="margin:0 0 6px">Each match uses the difference between the two players' handicaps.</p><ul class="list">${pairs.join('')}</ul></section>` : ''}`;
+  ${pairs.length ? `<section class="card"><h2>Nassau Matches</h2><p class="hint" style="margin:0 0 6px">Each match uses the difference between the two players' handicaps.</p><ul class="list">${pairs.join('')}</ul></section>` : ''}`;
 }
 
 function viewResults() {
   const c = makeCtx(), r = R();
-  if (!c.ids.length) return `<section class="card"><h2>No round yet</h2><p>Add players on the <a href="#round">Play</a> tab.</p></section>`;
+  if (!c.ids.length) return `<section class="card"><h2>No Round Yet</h2><p>Add players on the <a href="#round">Play</a> tab.</p></section>`;
   if (!isStarted() && !anyScores()) return `<section class="card"><h2>Pay</h2>
     <p>Nothing to settle yet. Start a round on the <a href="#round">Play</a> tab and each game's money shows up here as scores go in.</p>
-    <div class="row">${S.lastSummary ? '<a class="btn pri" href="#summary">Last round\'s summary</a>' : ''}<a class="btn ghost" href="#rounds">Past rounds</a></div></section>`;
-  if (!anyScores() && S.lastSummary) return `<section class="card row"><div><h2 style="margin:0">No round in progress</h2><p class="hint" style="margin:4px 0 0">Your last round's totals and Venmo links are in its summary. Every past round is on the <a href="#rounds">Rounds</a> page.</p></div><a class="btn pri end" href="#summary" data-act="showLastSummary">See last round</a></section>`;
+    <div class="row">${S.lastSummary ? '<a class="btn pri" href="#summary">Last Round\'s Summary</a>' : ''}<a class="btn ghost" href="#rounds">Past Rounds</a></div></section>`;
+  if (!anyScores() && S.lastSummary) return `<section class="card row"><div><h2 style="margin:0">No Round in Progress</h2><p class="hint" style="margin:4px 0 0">Your last round's totals and Venmo links are in its summary. Every past round is on the <a href="#rounds">Rounds</a> page.</p></div><a class="btn pri end" href="#summary" data-act="showLastSummary">See Last Round</a></section>`;
   const { results, totals } = runAll(c), tx = settle(totals);
   const maxAbs = Math.max(1, ...Object.values(totals).map(Math.abs));
   const holesDone = HOLES.filter(c.done).length, me = P(S.meId);
@@ -1713,7 +1716,7 @@ function viewResults() {
   const canPost = me && c.ids.includes(me.id) && HOLES.every(h => gross(me.id, h) != null);
   return `${payQueueCard()}
   <section class="card">
-    <h2>Settle up</h2>
+    <h2>Settle Up</h2>
     <p class="hint" style="margin:0 0 6px">${holesDone === 18 ? 'Final, all 18 holes in.' : `Through ${holesDone} hole${holesDone === 1 ? '' : 's'}. Amounts are what's settled so far.`}</p>
     ${c.ids.map(i => { const v = totals[i], w = Math.abs(v) / maxAbs * 50; return `<div class="mbar"><b>${esc(c.name(i))}</b>
       <div class="track"><i style="${v >= 0 ? `left:50%;width:${w}%;background:var(--pos)` : `right:50%;width:${w}%;background:var(--red)`}"></i></div>
@@ -1722,10 +1725,10 @@ function viewResults() {
       <span><b>${esc(from.name)}</b> pays <b>${esc(to.name)}</b></span><span class="amt">${usd(t.amt)}</span>
       <span class="row end">
         ${to.venmo ? `<button class="venmo" data-act="venmo" data-u="${esc(to.venmo)}" data-t="pay" data-a="${t.amt}" data-n="${esc(note)}">Pay ${esc(to.name)} in Venmo</button>` : ''}
-        ${from.venmo ? `<a class="btn" href="${venmoLink(from.venmo, 'charge', t.amt, note)}" target="_blank" rel="noopener">Request from ${esc(from.name)}</a>` : ''}
+        ${from.venmo ? `<a class="btn" href="${venmoLink(from.venmo, 'charge', t.amt, note)}" target="_blank" rel="noopener">Request From ${esc(from.name)}</a>` : ''}
         ${!to.venmo && !from.venmo ? '<span class="hint" style="margin:0">Add Venmo usernames on the Players step for one-tap pay</span>' : ''}
       </span></div>`; }).join('') : '<p>Nobody owes anything yet.</p>'}</div>
-    <div class="row" style="margin-top:12px">${tx.filter(t => t.from === S.meId && P(t.to).venmo).length > 1 ? '<button class="venmo" data-act="payAll" data-src="results">Pay everyone I owe</button>' : ''}<button data-act="copy" id="copyBtn">Copy summary for the group chat</button></div>
+    <div class="row" style="margin-top:12px">${tx.filter(t => t.from === S.meId && P(t.to).venmo).length > 1 ? '<button class="venmo" data-act="payAll" data-src="results">Pay Everyone I Owe</button>' : ''}<button data-act="copy" id="copyBtn">Copy Summary for the Group Chat</button></div>
   </section>
 
   ${results.map(x => { const G = GAMES[x.g.type]; return `<section class="card">
@@ -1738,13 +1741,13 @@ function viewResults() {
     ${x.log.length ? `<details><summary>Hole by hole</summary><ul>${x.log.map(l => `<li>${esc(l)}</li>`).join('')}</ul></details>` : ''}`}
   </section>`; }).join('')}
 
-  ${canPost ? `<section class="card row"><div><h3>Post ${esc(me.name)}'s round to your handicap</h3>
+  ${canPost ? `<section class="card row"><div><h3>Post ${esc(me.name)}'s Round to Your Handicap</h3>
     <p class="hint" style="margin:2px 0 0">Applies net double bogey caps, then adds the score to My handicap.</p></div>
-    <button class="pri end" data-act="postRound">Post round</button></section>` : ''}
+    <button class="pri end" data-act="postRound">Post Round</button></section>` : ''}
 
-  ${holesDone === 18 && !S.sample ? `<section class="card row"><div><h3>Finish round</h3>
+  ${holesDone === 18 && !S.sample ? `<section class="card row"><div><h3>Finish Round</h3>
     <p class="hint" style="margin:2px 0 0">Saves the results to your round history and season money, then clears the card for next time.</p></div>
-    <button class="end" data-act="finishRound">Finish &amp; save round</button></section>` : ''}`;
+    <button class="end" data-act="finishRound">Finish &amp; Save Round</button></section>` : ''}`;
 }
 
 /* ---------- Round summary: who owes whom, with Venmo buttons ---------- */
@@ -1776,11 +1779,11 @@ function summaryText(sm, date) {
 function viewSummary() {
   let sm, date, mine;
   if (summary.kind === 'live') {
-    if (summary.err) return `<section class="card"><h2>Round unavailable</h2><p class="hint">${esc(summary.err)}</p><a class="btn" href="#social">Back</a></section>`;
-    if (!summary.data) return `<section class="card"><h2>Loading summary…</h2></section>`;
+    if (summary.err) return `<section class="card"><h2>Round Unavailable</h2><p class="hint">${esc(summary.err)}</p><a class="btn" href="#social">Back</a></section>`;
+    if (!summary.data) return `<section class="card"><h2>Loading Summary…</h2></section>`;
     sm = summarize(summary.data.state); date = summary.data.date; mine = sm.players.find(p => p.friendId === cloud.user?.id)?.id;
   } else {
-    if (!S.lastSummary) return `<section class="card"><h2>No finished round yet</h2><p class="hint">Finish a round and its summary shows up here.</p><a class="btn" href="#round">Go to Play</a></section>`;
+    if (!S.lastSummary) return `<section class="card"><h2>No Finished Round Yet</h2><p class="hint">Finish a round and its summary shows up here.</p><a class="btn" href="#round">Go to Play</a></section>`;
     sm = summarize(S.lastSummary.state); date = S.lastSummary.date; mine = S.lastSummary.state.round && S.meId;
   }
   const note = `Strokes · ${sm.course} · ${date}`, d = new Date(date + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
@@ -1788,21 +1791,21 @@ function viewSummary() {
   const friendsSent = summary.kind !== 'live' && cloud.user && (S.lastSummary?.state.players || []).some(p => p.friendId);
   return `${payQueueCard()}
   <section class="card">
-    <h2>Round summary</h2>
+    <h2>Round Summary</h2>
     <p class="hint" style="margin:0 0 10px">${esc(sm.course)} · ${esc(d)}${sm.games.length ? ' · ' + esc(sm.games.join(', ')) : ''}</p>
     <ul class="list">${[...sm.players].sort((a, b) => b.net - a.net).map(p => `<li>
       <div><b>${esc(p.name)}</b>${p.id === mine ? ' <span class="chip good">You</span>' : ''}<div class="sub">Shot ${esc(p.gross)}</div></div>
       <div style="text-align:right"><div class="val ${cls(p.net)}">${fmt(p.net)}</div><div class="sub">${p.net > 0.004 ? 'is owed' : p.net < -0.004 ? 'owes' : 'even'}</div></div></li>`).join('')}</ul>
   </section>
   <section class="card">
-    <div class="rhead"><h2 style="margin:0">Settle up</h2>${iOwe.length > 1 ? `<button class="venmo" data-act="payAll" data-src="summary">Pay everyone I owe (${iOwe.length})</button>` : ''}</div>
+    <div class="rhead"><h2 style="margin:0">Settle Up</h2>${iOwe.length > 1 ? `<button class="venmo" data-act="payAll" data-src="summary">Pay Everyone I Owe (${iOwe.length})</button>` : ''}</div>
     ${sm.tx.length ? sm.tx.map(t => `<div class="tx ${t.from.id === mine || t.to.id === mine ? 'mine' : ''}">
       <span><b>${esc(t.from.name)}</b> pays <b>${esc(t.to.name)}</b></span><span class="amt">${usd(t.amt)}</span>
       <span class="row end">${t.to.venmo ? `<button class="venmo" data-act="venmo" data-u="${esc(t.to.venmo)}" data-t="pay" data-a="${t.amt}" data-n="${esc(note)}">Pay ${esc(t.to.name)} in Venmo</button>` : '<span class="hint" style="margin:0">No Venmo username for ' + esc(t.to.name) + '</span>'}</span></div>`).join('') : '<p>Everyone came out even.</p>'}
   </section>
   <section class="card row">
-    <div style="flex:1 1 220px"><h3>Send to the group</h3><p class="hint" style="margin:2px 0 0">${friendsSent ? 'Friends in this round with Strokes already got this summary. ' : ''}Text everyone the totals and a Venmo link for each payment.</p></div>
-    <button class="pri end" data-act="shareSummary" id="shareBtn">Text to group</button>
+    <div style="flex:1 1 220px"><h3>Send to the Group</h3><p class="hint" style="margin:2px 0 0">${friendsSent ? 'Friends in this round with Strokes already got this summary. ' : ''}Text everyone the totals and a Venmo link for each payment.</p></div>
+    <button class="pri end" data-act="shareSummary" id="shareBtn">Text to Group</button>
   </section>
   ${summary.kind === 'live' ? '<a class="btn ghost" href="#social">Back to Social</a>' : '<a class="btn ghost" href="#home">Done</a>'}`;
 }
@@ -1885,7 +1888,7 @@ function viewRounds() {
   const row = x => {
     if (x.k === 'score') { const h = x.h;
       return `<li class="rrow"><div class="pwhen">${day(h.date)}</div><div class="rinfo"><b>${esc(h.course)}</b><div class="sub">Handicap score only · differential ${differential(h).toFixed(1)}</div>
-        <button class="linkish danger" data-act="rdDelScore" data-id="${esc(h.id)}">Delete score</button></div><div class="val">${h.score}</div></li>`; }
+        <button class="linkish danger" data-act="rdDelScore" data-id="${esc(h.id)}">Delete Score</button></div><div class="val">${h.score}</div></li>`; }
     const e = x.e, me = myOf(e), sc = hist.find(h => roundScoreOf(e, h)), open = roundsOpen === e.id;
     return `<li class="rrow ${open ? 'open' : ''}"><div class="pwhen">${day(e.date)}</div>
       <div class="rinfo"><button class="rhead" data-act="rdOpen" data-id="${esc(e.id)}" aria-expanded="${open}"><b>${esc(e.course)}</b>
@@ -1893,7 +1896,7 @@ function viewRounds() {
         <div class="rtags">${me ? `<span class="chip">Shot ${me.gross}</span>` : ''}${sc ? `<span class="chip">Handicap score ${sc.score}</span>` : ''}${e.postId ? '<span class="chip">In feed</span>' : ''}</div>
         ${open ? `<table class="rtable"><thead><tr><th>Player</th><th class="num">Gross</th><th class="num">Money</th></tr></thead><tbody>
             ${e.players.map(p => `<tr><td>${esc(p.name)}</td><td class="num">${p.gross}</td><td class="num ${cls(p.money)}">${fmt(p.money)}</td></tr>`).join('')}</tbody></table>
-          <button class="linkish danger" data-act="rdDelRound" data-id="${esc(e.id)}">Delete round</button>` : ''}
+          <button class="linkish danger" data-act="rdDelRound" data-id="${esc(e.id)}">Delete Round</button>` : ''}
       </div><div class="val ${me ? cls(me.money) : ''}">${me ? fmt(me.money) : '–'}</div></li>`;
   };
   return `<section class="card"><div class="rhead2"><h2 style="margin:0">Rounds</h2>
@@ -1923,62 +1926,72 @@ function viewHome() {
   const me = P(S.meId), name = me?.name || 'golfer', r = R();
   const hr = new Date().getHours(), greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
   const hist = sortedHistory(), calc = calcIndex(hist);
-  const series = hist.map((x, i) => calcIndex(hist.slice(0, i + 1)).index).filter(v => v != null);
-  const back = Math.min(5, series.length - 1), change = series.length > 1 ? Math.round((series.at(-1) - series.at(-1 - back)) * 10) / 10 : null;
-  const chip = change == null ? '' : change < 0 ? `<span class="chip good">▼ ${Math.abs(change).toFixed(1)} last ${back} rounds</span>`
-    : change > 0 ? `<span class="chip bad">▲ ${change.toFixed(1)} last ${back} rounds</span>` : `<span class="chip">No change, last ${back} rounds</span>`;
 
   // round in progress
   const c = makeCtx(), done = HOLES.filter(c.done).length, started = isStarted() && c.ids.length > 0;
   const { totals } = runAll(c), nextHole = HOLES.find(h => !c.done(h)) ?? 17;
   const myMoney = me && c.ids.includes(me.id) ? totals[me.id] : null;
   const roundCard = (started ? `<section class="card live-round">
-      <div class="row"><h2 style="margin:0">Round in progress</h2>${S.sample ? '<span class="chip end">Sample</span>' : ''}</div>
+      <div class="row"><h2 style="margin:0">Round in Progress</h2>${S.sample ? '<span class="chip end">Sample</span>' : ''}</div>
       <p class="hint" style="margin:2px 0 12px">${esc(r.courseName)} · ${c.ids.length} players · ${r.games.length} game${r.games.length === 1 ? '' : 's'}</p>
       <div class="row" style="align-items:flex-end;gap:22px">
         <div><div class="hole">${done === 18 ? 'Done' : 'Hole ' + (nextHole + 1)}</div><span class="hint" style="margin:0">${done === 18 ? 'All 18 in' : 'Thru ' + done}</span></div>
         ${myMoney != null ? `<div><div class="hole ${cls(myMoney)}">${fmt(myMoney)}</div><span class="hint" style="margin:0">${esc(name)} so far</span></div>` : ''}
       </div>
-      <div class="row" style="margin-top:14px">${done === 18 ? '<a class="btn pri" href="#results">Settle up</a>' : '<a class="btn pri" href="#round">Continue scoring</a>'}<a class="btn" href="#results">Standings</a></div>
+      <div class="row" style="margin-top:14px">${done === 18 ? '<a class="btn pri" href="#results">Settle Up</a>' : '<a class="btn pri" href="#round">Continue Scoring</a>'}<a class="btn" href="#results">Standings</a></div>
     </section>`
-    : `<section class="card live-round"><div class="grid2"><button class="pri tall" data-act="newDraft">Set up a round</button><button class="tall" data-act="newPlan">Schedule a round</button></div></section>`) + upcomingCard();
+    : `<section class="card live-round"><div class="grid2"><button class="pri tall" data-act="newDraft">Set Up a Round</button><button class="tall" data-act="newPlan">Schedule a Round</button></div></section>`) + upcomingCard();
 
   // stats from posted scores
   const yr = String(new Date().getFullYear()), scores = hist.map(x => x.score);
   const last10 = scores.slice(-10), avg = last10.length ? (sum(last10) / last10.length).toFixed(1) : '–';
   const best = scores.length ? Math.min(...scores) : '–';
-  const lowDiff = hist.length ? Math.min(...hist.map(differential)).toFixed(1) : '–';
   const thisYear = hist.filter(x => String(x.date).startsWith(yr)).length;
 
   // season money from finished rounds
   const mine = (S.rounds || []).filter(x => String(x.date).startsWith(yr)).map(x => ({ x, p: x.players.find(p => p.id === S.meId) })).filter(o => o.p);
   const season = sum(mine.map(o => o.p.money)), up = mine.filter(o => o.p.money > 0).length;
-  const used = new Set(calc.used);
+  const used = new Set(calc.used), pf = prof();
+  // most-played games across your finished rounds
+  const gameCount = {}; (S.rounds || []).forEach(x => (x.games || []).forEach(g => { gameCount[g] = (gameCount[g] || 0) + 1; }));
+  const topGames = Object.entries(gameCount).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  // friends' GHIN indexes, lowest first, with you in the list
+  const meRow = { id: 'me', name: pf.name || name, idx: pf.index, me: true };
+  const board = [meRow, ...(social.friends || []).map(f => ({ id: f.id, name: f.display_name || f.username || 'Friend', idx: f.handicap_index == null ? null : +f.handicap_index }))]
+    .sort((a, b) => (a.idx == null) - (b.idx == null) || (a.idx ?? 0) - (b.idx ?? 0));
+  const leaderCard = cloud.user ? `<section class="card leader wide">
+      <div class="row"><h2 style="margin:0">Friends Leaderboard</h2><a class="btn ghost end" href="#social">Friends</a></div>
+      ${board.length > 1 ? `<ol class="lboard">${board.map((x, i) => `<li class="${x.me ? 'me' : ''}"><span class="lrank">${x.idx == null ? '–' : i + 1}</span>
+          <span class="lname">${esc(x.name)}${x.me ? ' <small>You</small>' : ''}</span><span class="lidx">${x.idx == null ? '–' : esc(showIdx(x.idx))}</span></li>`).join('')}</ol>`
+        : '<p class="hint">Add friends on the Social tab and their GHIN indexes show up here next to yours.</p>'}
+    </section>` : '';
   return `<div class="home">
     <section class="card hero wide">
       <div>
         <p class="hello">${greet}, ${esc(name)}</p>
-        <div class="idx">${showIdx(calc.index)}</div>
-        <div class="row" style="gap:8px;margin-top:8px"><span class="hint" style="margin:0">Handicap index</span>${chip}</div>
-        ${calc.index == null ? `<p class="hint">Post ${3 - calc.n} more round${3 - calc.n === 1 ? '' : 's'} to get your index.</p>` : ''}
+        <div class="idx">${pf.index == null ? '–' : showIdx(pf.index)}</div>
+        <div class="row" style="gap:8px;margin-top:8px"><span class="hint" style="margin:0">GHIN Index${pf.ghin ? ` · #${esc(pf.ghin)}` : ''}</span>${pf.ghinAt ? `<span class="chip">Updated ${esc(ago(pf.ghinAt))}</span>` : ''}</div>
+        ${pf.index == null ? '<p class="hint">Add your GHIN Index in Account so games give the right strokes.</p>' : ''}
       </div>
-      <div>${series.length > 1 ? sparkline(series) : `<div class="row" style="justify-content:flex-end"><a class="btn" href="#handicap">Post a score</a>${hist.length ? '' : '<button class="ghost" data-act="sampleHist">Try sample rounds</button>'}</div>`}</div>
+      <div class="row" style="justify-content:flex-end;align-self:end">${pf.ghin ? `<button class="ghost" data-act="checkGhin" data-g="${esc(pf.ghin)}">Check on GHIN</button>` : ''}<a class="btn" href="#account">${pf.index == null ? 'Add My Index' : 'Update'}</a></div>
     </section>
+
+    ${leaderCard}
 
     ${roundCard}
 
     <section class="card">
-      <h2>Your stats</h2>
+      <h2>Your Stats</h2>
       <div class="tiles">
         <div class="tile"><b>${avg}</b><span>Scoring average${last10.length ? ', last ' + last10.length : ''}</span></div>
         <div class="tile"><b>${best}</b><span>Best round</span></div>
-        <div class="tile"><b>${lowDiff}</b><span>Lowest differential</span></div>
+        <div class="tile"><b>${topGames.length ? esc(topGames[0][0]) : '–'}</b><span>${topGames.length ? `Top game · ${topGames[0][1]} round${topGames[0][1] === 1 ? '' : 's'}${topGames.length > 1 ? `<br>Then ${topGames.slice(1).map(([g, k]) => `${esc(g)} (${k})`).join(', ')}` : ''}` : 'Top games show up after you finish rounds'}</span></div>
         <div class="tile"><b>${thisYear}</b><span>Rounds in ${yr}</span></div>
       </div>
     </section>
 
     <section class="card">
-      <div class="row"><h2 style="margin:0">Recent scores</h2><a class="btn ghost end" href="#rounds">All rounds</a></div>
+      <div class="row"><h2 style="margin:0">Recent Scores</h2><a class="btn ghost end" href="#rounds">All Rounds</a></div>
       ${hist.length ? `<ul class="list">${[...hist].reverse().slice(0, 5).map(x => `<li>
           <div><b>${esc(x.course)}</b><div class="sub">${esc(x.date)} · diff ${differential(x).toFixed(1)}${used.has(x.id) ? ' · <span class="ok">counts</span>' : ''}</div></div>
           <div class="val">${x.score}</div></li>`).join('')}</ul>`
@@ -1986,20 +1999,20 @@ function viewHome() {
     </section>
 
     <section class="card">
-      <div class="row"><h2 style="margin:0">Season money</h2><a class="btn ghost end" href="#rounds">All rounds</a></div>
+      <div class="row"><h2 style="margin:0">Season Money</h2><a class="btn ghost end" href="#rounds">All Rounds</a></div>
       ${mine.length ? `<div class="row" style="align-items:flex-end;gap:18px"><div class="idx ${cls(season)}" style="font:700 52px/1 var(--serif)">${fmt(season)}</div>
           <span class="hint" style="margin:0 0 6px">${mine.length} round${mine.length === 1 ? '' : 's'} in ${yr} · up in ${up}</span></div>
         <ul class="list" style="margin-top:8px">${(seasonAll ? mine : mine.slice(0, 3)).map(o => `<li><div><b>${esc(o.x.course)}</b><div class="sub">${esc(o.x.date)} · shot ${o.p.gross}${o.x.games.length ? ' · ' + esc(o.x.games.join(', ')) : ''}</div>
-            ${seasonAll ? `<button class="linkish danger" data-act="delRound" data-id="${esc(o.x.id)}">Delete round</button>` : ''}</div>
+            ${seasonAll ? `<button class="linkish danger" data-act="delRound" data-id="${esc(o.x.id)}">Delete Round</button>` : ''}</div>
           <div class="val ${cls(o.p.money)}">${fmt(o.p.money)}</div></li>`).join('')}</ul>
         <div class="row" style="margin-top:6px"><button class="ghost" data-act="seasonAll">${seasonAll ? 'Done' : mine.length > 3 ? `All ${mine.length} rounds · delete` : 'Manage rounds'}</button></div>
 `
         : '<p class="hint">Your winnings and losses add up here after each round you finish.</p>'}
     </section>
 
-    ${social.live.filter(l => l.status === 'live' && l.my === 'invited').map(l => `<section class="card row wide"><div><h3>${esc(nameOf(l.host) || 'A friend')} invited you to play</h3><p class="hint" style="margin:2px 0 0">${esc(l.course)}</p></div><div class="row end"><button class="ghost" data-act="declineRound" data-id="${esc(l.id)}">Decline</button><button class="pri" data-act="joinRound" data-id="${esc(l.id)}">Join</button></div></section>`).join('')}
+    ${social.live.filter(l => l.status === 'live' && l.my === 'invited').map(l => `<section class="card row wide"><div><h3>${esc(nameOf(l.host) || 'A friend')} Invited You to Play</h3><p class="hint" style="margin:2px 0 0">${esc(l.course)}</p></div><div class="row end"><button class="ghost" data-act="declineRound" data-id="${esc(l.id)}">Decline</button><button class="pri" data-act="joinRound" data-id="${esc(l.id)}">Join</button></div></section>`).join('')}
     ${social.incoming.length ? `<section class="card row wide"><div><h3>${social.incoming.length} friend request${social.incoming.length === 1 ? '' : 's'}</h3><p class="hint" style="margin:2px 0 0">${social.incoming.map(x => esc(x.display_name)).join(', ')} want${social.incoming.length === 1 ? 's' : ''} to be friends.</p></div><a class="btn pri end" href="#social">Review</a></section>` : ''}
-    ${cloud.sb && !cloud.user ? `<section class="card row wide"><div><h3>Keep everything on every device</h3><p class="hint" style="margin:2px 0 0">Sign in and your rounds, players and handicap follow you from computer to phone.</p></div><a class="btn pri end" href="#account">Sign in</a></section>` : ''}
+    ${cloud.sb && !cloud.user ? `<section class="card row wide"><div><h3>Keep Everything on Every Device</h3><p class="hint" style="margin:2px 0 0">Sign in and your rounds, players and handicap follow you from computer to phone.</p></div><a class="btn pri end" href="#account">Sign In</a></section>` : ''}
   </div>`;
 }
 
@@ -2009,30 +2022,30 @@ function viewHandicap() {
   return `
   <section class="card">
     <div class="row">
-      <div><h2 style="margin:0">My handicap</h2><p class="hint" style="margin:2px 0 0">Calculated with the World Handicap System formula. Unofficial; GHIN remains the official record.</p></div><a class="btn ghost end" href="#rounds">All rounds</a>
+      <div><h2 style="margin:0">My Handicap</h2><p class="hint" style="margin:2px 0 0">Calculated with the World Handicap System formula. Unofficial; GHIN remains the official record.</p></div><a class="btn ghost end" href="#rounds">All Rounds</a>
       <label class="f end" style="width:180px">This is me<select id="meSel" data-me="1">${S.players.map(p => `<option value="${p.id}" ${p.id === S.meId ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
     </div>
     <div class="row" style="margin-top:14px;align-items:flex-end;gap:24px">
       <div><div class="big">${showIdx(calc.index)}</div><div class="hint" style="margin:0">${calc.index == null ? `Post ${3 - calc.n} more round${3 - calc.n === 1 ? '' : 's'} to get an index` : `Best ${calc.k} of your last ${calc.n} differentials`}</div></div>
-      ${calc.index != null && me ? `<button data-act="applyIdx">Use ${showIdx(calc.index)} as my index</button>` : ''}
+      ${calc.index != null && me ? `<button data-act="applyIdx">Use ${showIdx(calc.index)} as My Index</button>` : ''}
     </div>
     <div class="fig" style="margin-top:16px"><svg id="hchart" role="img" aria-label="Handicap index over time"></svg></div>
   </section>
 
   <section class="card">
-    <h2>Post a score</h2>
+    <h2>Post a Score</h2>
     <form id="histForm" class="grid4">
       <label class="f">Date<input id="h-date" name="date" type="date" value="${today()}" required></label>
       <label class="f">Course<input id="h-course" name="course" required placeholder="Course and tees" value="${esc(R().courseName + ' · ' + teeOf(S.meId).name)}"></label>
       <label class="f">Course rating<input id="h-rating" name="rating" type="number" step="0.1" required value="${teeOf(S.meId).rating}"></label>
       <label class="f">Slope<input id="h-slope" name="slope" type="number" min="55" max="155" required value="${teeOf(S.meId).slope}"></label>
       <label class="f">Adjusted gross score<input id="h-score" name="score" type="number" min="40" max="200" required></label>
-      <label class="f">&nbsp;<button class="pri" type="submit">Add round</button></label>
+      <label class="f">&nbsp;<button class="pri" type="submit">Add Round</button></label>
     </form>
   </section>
 
   <section class="card">
-    <div class="row"><h2 style="margin:0">Score history</h2>${hist.length ? '' : '<button class="end" data-act="sampleHist">Load sample rounds</button>'}</div>
+    <div class="row"><h2 style="margin:0">Score History</h2>${hist.length ? '' : '<button class="end" data-act="sampleHist">Load Sample Rounds</button>'}</div>
     ${hist.length ? `<div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>Date</th><th>Course</th><th class="num">Score</th><th class="num">Rating / slope</th><th class="num">Differential</th><th>Counts</th><th></th></tr></thead><tbody>
       ${[...hist].reverse().map(x => `<tr style="${recent.has(x.id) ? '' : 'opacity:.5'}"><td>${esc(x.date)}</td><td>${esc(x.course)}</td><td class="num">${x.score}</td><td class="num">${x.rating} / ${x.slope}</td>
         <td class="num">${differential(x).toFixed(1)}</td><td>${used.has(x.id) ? '<span class="ok">✓ counts</span>' : ''}</td>
@@ -2072,7 +2085,7 @@ function viewPrivacy() {
   const A = LEGAL.app;
   return `<section class="card legal"><h1>Privacy Policy</h1><p class="hint">Last updated ${LEGAL.updated}</p>
   <p>${A} is a golf scoring and side-games app. This policy explains what we collect, why, and the choices you have. We don't sell your information, and we don't show ads that track you.</p>
-  <h2>What we collect</h2>
+  <h2>What We Collect</h2>
   <ul><li><b>Account details:</b> your email address or phone number, used to sign you in.</li>
     <li><b>Profile:</b> the name, username, handicap index, GHIN number and Venmo username you choose to add.</li>
     <li><b>Golf activity:</b> the rounds you set up or join, scores, games, money totals, handicap scores you post, and the courses you search for.</li>
@@ -2080,42 +2093,42 @@ function viewPrivacy() {
     <li><b>Phone alerts:</b> if you turn them on, a notification address your browser creates for this device.</li>
     <li><b>On your device:</b> the app keeps a copy of your data in your browser so it works with weak signal at the course.</li></ul>
   <p>If you join a round as a guest, we store only what you type: your name, and optionally your handicap index, Venmo username and GHIN number.</p>
-  <h2>Who can see it</h2>
+  <h2>Who Can See It</h2>
   <ul><li>Your friends and people in your groups see your name, username, handicap index, GHIN number and Venmo username, and the rounds you share to the feed.</li>
     <li>Anyone with a round's link can see that round's players, scores and games while the link is active. Share links only with people you trust.</li>
     <li>We don't make your information public or searchable, except that people can find you by your exact username, email or phone number to send a friend request.</li></ul>
-  <h2>Services we use</h2>
+  <h2>Services We Use</h2>
   <p>We use a few providers to run ${A}, and they handle data only to provide their service: Supabase (database and sign-in), Vercel (hosting), Twilio (texting sign-in codes), OpenGolfAPI (course search; it receives only your search words), and Apple, Google or Mozilla (delivering phone alerts). Venmo and the USGA's GHIN site open in their own apps or sites under their own privacy policies.</p>
   <h2>Money</h2>
   <p>${A} never holds, sends or receives money. It tracks who owes whom and links to Venmo, where you pay each other directly.</p>
-  <h2>Keeping and deleting your data</h2>
+  <h2>Keeping and Deleting Your Data</h2>
   <p>We keep your data while you have an account. You can delete a round, a score or a feed post at any time. <b>Delete my account</b> on the Account page permanently removes your account and everything tied to it from our servers, and clears the copy on that device. Other players keep their own records of rounds you played together.</p>
   <h2>Security</h2>
   <p>Data is sent over encrypted connections, and database rules limit each person to what they're allowed to see. No system is perfectly secure, so please use a strong password.</p>
   <h2>Age</h2>
   <p>${A} includes golf betting games and is meant for adults 18 and older. It isn't directed to children, and we don't knowingly collect information from anyone under 13.</p>
-  <h2>Changes and contact</h2>
+  <h2>Changes and Contact</h2>
   <p>If we change this policy we'll update the date above, and tell you in the app for significant changes. Questions or requests: ${legalContact()}.</p></section>`;
 }
 function viewTerms() {
   const A = LEGAL.app;
   return `<section class="card legal"><h1>Terms of Service</h1><p class="hint">Last updated ${LEGAL.updated}</p>
   <p>By using ${A} you agree to these terms. If you don't agree, please don't use the app.</p>
-  <h2>What ${A} does</h2>
+  <h2>What ${A} Does</h2>
   <p>${A} keeps score, runs golf side games, and shows who owes whom so your group can settle up. It's for friendly games between people who know each other.</p>
-  <h2>No real-money gambling service</h2>
+  <h2>No Real-money Gambling Service</h2>
   <p>${A} never holds, transfers or guarantees money, and it isn't a betting or gambling service. Any money you settle is between you and the other players, paid through services like Venmo under their own terms. You're responsible for following the laws where you live and play, and you must be 18 or older to use ${A}.</p>
-  <h2>Handicaps and scores</h2>
+  <h2>Handicaps and Scores</h2>
   <p>Handicap figures in ${A} are estimates for friendly games. Your official Handicap Index comes from the USGA's GHIN system. Game results depend on the scores entered; check them with your group before settling up.</p>
-  <h2>Your account and content</h2>
+  <h2>Your Account and Content</h2>
   <p>Keep your sign-in details private; you're responsible for activity on your account. You own what you post. You give us permission to store and show it to the people you share it with, so the app can work. Don't post anything unlawful, harassing or that isn't yours to share, and don't misuse round or group links. We may remove content or suspend accounts that break these terms.</p>
-  <h2>Links you share</h2>
+  <h2>Links You Share</h2>
   <p>Round and group links let anyone who has them view, join, keep score or edit, depending on the link. Share them only with people you trust.</p>
-  <h2>The service</h2>
+  <h2>The Service</h2>
   <p>${A} is provided "as is", without warranties of any kind. We work to keep it running and accurate but can't promise it will always be available or error-free. To the fullest extent the law allows, we aren't liable for indirect or consequential losses, or for disputes between players, including money owed. We may change or stop features, and we'll update these terms when we do; continuing to use ${A} means you accept the updated terms.</p>
-  <h2>Ending your use</h2>
+  <h2>Ending Your Use</h2>
   <p>You can stop using ${A} and delete your account at any time from the Account page.</p>
-  <h2>Law and contact</h2>
+  <h2>Law and Contact</h2>
   <p>These terms are governed by the laws of the State of California. Questions: ${legalContact()}.</p></section>`;
 }
 const VIEWS = { home: viewHome, round: viewRound, social: viewSocialTab, results: viewResults, handicap: viewHandicap, account: viewAccount, rounds: viewRounds, privacy: viewPrivacy, terms: viewTerms,
@@ -2127,17 +2140,17 @@ function joinCardHtml() {
   const whenLine = when ? `<p class="jwhen"><b>${esc(fmtDay(when))}</b> · ${esc(fmtTime(when))} · ${esc(course)}</p>${sc.notes ? `<p class="hint" style="margin:0 0 8px">${esc(sc.notes)}</p>` : ''}` : '';
   if (done) return `<section class="card"><h2>You're in ✓</h2>${whenLine}<p class="hint" style="margin:2px 0 0">${host} can see you in the player list. This page shows the scorecard and games once the round starts.</p>
     ${when ? calLinks(live.code, sc, course) : ''}${getAppCard()}</section>`;
-  if (store.get('strokes-out-' + live.code)) return `<section class="card"><h2>Got it</h2>${whenLine}<p class="hint" style="margin:2px 0 0">${host} will see you can't make it. Changed your mind? <button class="linkish" data-act="joinUndoOut">Join after all</button></p></section>`;
+  if (store.get('strokes-out-' + live.code)) return `<section class="card"><h2>Got It</h2>${whenLine}<p class="hint" style="margin:2px 0 0">${host} will see you can't make it. Changed your mind? <button class="linkish" data-act="joinUndoOut">Join After All</button></p></section>`;
   if (live.data.status !== 'live' || st.round?.started) return '';
-  const head = `<section class="card"><h2>${host} invited you to play</h2>${whenLine || `<p class="hint" style="margin:2px 0 10px">${esc(course)}.</p>`}`;
+  const head = `<section class="card"><h2>${host} Invited You to Play</h2>${whenLine || `<p class="hint" style="margin:2px 0 10px">${esc(course)}.</p>`}`;
   const err = live.joinErr ? `<p class="warn">${esc(live.joinErr)}</p>` : '';
-  const out = when ? '<button type="button" class="linkish" data-act="joinDecline" style="margin-top:10px">Can\'t make it</button>' : '';
+  const out = when ? '<button type="button" class="linkish" data-act="joinDecline" style="margin-top:10px">Can\'t Make It</button>' : '';
   // Signed in: one tap, from your profile
   if (cloud.user && !live.guestForm) return `${head}
     <div class="frow me"><span class="mono" aria-hidden="true">${esc((pf.name || '?')[0].toUpperCase())}</span><div class="fname">${esc(pf.name || 'You')}${pf.username ? `<small>@${esc(pf.username)}</small>` : ''}</div>
       <div class="fidx">${esc(showIdx(pf.index))}<small>index</small></div><div class="fmeta">${pf.venmo ? 'Venmo @' + esc(pf.venmo) : 'Add Venmo in Account for one-tap payouts'}</div></div>
     <button class="pri tall" data-act="joinAsMe" ${live.joining ? 'disabled' : ''}>${live.joining ? 'Adding…' : when ? `I'm in` : 'Join the round'}</button>
-    <div class="row" style="margin-top:6px">${out}<button class="linkish" data-act="joinGuestForm">Not you? Join as a guest</button></div>${err}</section>`;
+    <div class="row" style="margin-top:6px">${out}<button class="linkish" data-act="joinGuestForm">Not You? Join as a Guest</button></div>${err}</section>`;
   return `${head}<p class="hint" style="margin:0 0 10px">Join as a guest:</p>
     <form id="joinForm" class="grid2">
       <label class="f" style="grid-column:1/-1">Your name<input id="jnName" value="${esc(cloud.user ? pf.name || '' : '')}" maxlength="30" autocomplete="name" required></label>
@@ -2149,16 +2162,16 @@ function joinCardHtml() {
     <p class="hint" style="margin:6px 0 0">By joining you agree to the <a href="${appUrl()}#terms" target="_blank" rel="noopener">Terms</a> and <a href="${appUrl()}#privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p>
     ${cloud.user ? '' : `<div class="orline"><span>or</span></div>
     <p class="hint" style="margin:0 0 8px">Use a free Strokes account: your handicap and Venmo fill in, the round shows up in your app, and you get the payout summary.</p>
-    <div class="grid2"><button data-act="joinWithAccount" data-m="signin">Sign in</button><button class="pri" data-act="joinWithAccount" data-m="signup">Create an account</button></div>`}</section>`;
+    <div class="grid2"><button data-act="joinWithAccount" data-m="signin">Sign In</button><button class="pri" data-act="joinWithAccount" data-m="signup">Create an Account</button></div>`}</section>`;
 }
 // "Add Strokes to your home screen" for people who just joined from a link
 function getAppCard() {
   if (isInstalled()) return '';
-  const how = installPrompt ? '<button class="pri" data-act="install">Add Strokes to your home screen</button>'
+  const how = installPrompt ? '<button class="pri" data-act="install">Add Strokes to Your Home Screen</button>'
     : isIOS() ? '<p class="hint" style="margin:4px 0 0">On iPhone: tap the <b>Share</b> button in Safari, then <b>Add to Home Screen</b>.</p>'
     : '<p class="hint" style="margin:4px 0 0">In your browser menu, choose <b>Install app</b> or <b>Add to Home screen</b>.</p>';
   return `<div class="getapp"><b>Get the app</b><p class="hint" style="margin:2px 0 6px">Strokes opens like an app from your home screen, scorecard and all.${cloud.user ? '' : ' Make a free account first so the round comes with you.'}</p>${how}
-    ${cloud.user ? '' : '<button class="linkish" data-act="joinWithAccount" data-m="signup" style="margin-top:6px">Create a free account</button>'}</div>`;
+    ${cloud.user ? '' : '<button class="linkish" data-act="joinWithAccount" data-m="signup" style="margin-top:6px">Create a Free Account</button>'}</div>`;
 }
 // Join from your own profile (signed in)
 async function joinAsMe() {
@@ -2578,7 +2591,7 @@ function cupStandingsCard(compact) {
     ${won ? `<p class="chip good">${esc(won)} ${fin ? 'win' : 'have clinched'} the ${esc(cup.name)}</p>` : fin ? `<p class="chip">${p.a === p.b ? 'Tied' : esc(p.a > p.b ? n1 : n2) + ' win'}</p>` : ''}
     <ol class="cuprounds">${cup.rounds.map((x, k) => `<li class="${x.result ? 'done' : k === nx ? 'next' : ''}"><b>Round ${k + 1}</b> · ${CUP_FORMATS[x.fmt].name}${x.size === 2 && CUP_FORMATS[x.fmt].pts ? ' (pairs)' : ''}
       <span class="end">${x.result ? `${esc(n1)} ${ptsTxt(x.result.a)} – ${ptsTxt(x.result.b)} ${esc(n2)}` : k === nx ? 'Up next' : ''}</span></li>`).join('')}</ol>
-    ${compact ? '' : `<div class="row" style="margin-top:10px">${fin ? '<button data-act="cupNew">Start a new Cup</button>' : `<a class="btn pri" href="#round" data-act="cupGo">${isStarted() && R().cup ? 'Back to scoring' : `Set up round ${nx + 1}`}</a>`}</div>`}
+    ${compact ? '' : `<div class="row" style="margin-top:10px">${fin ? '<button data-act="cupNew">Start a New Cup</button>' : `<a class="btn pri" href="#round" data-act="cupGo">${isStarted() && R().cup ? 'Back to scoring' : `Set up round ${nx + 1}`}</a>`}</div>`}
   </section>`;
 }
 function cupSetupCard() {
@@ -2597,11 +2610,11 @@ function cupSetupCard() {
     </div>
     <div class="teams" style="margin-top:12px">${ids.map(i => `<div class="trow2"><div><b>${esc(P(i).name)}</b><small class="hint" style="margin:0;display:block">Index ${esc(showIdx(P(i).index))}</small></div>
       <div class="seg seg2">${[1, 2].map(t => `<button type="button" class="t${t} ${cup.side[i] === t ? 'on' : ''}" data-act="cupSide" data-p="${i}" data-v="${t}" aria-pressed="${cup.side[i] === t}">${esc(short(cup.names[t - 1]))}</button>`).join('')}</div></div>`).join('') || '<p class="hint">Add players in the Players step.</p>'}</div>
-    <div class="row" style="margin-top:8px"><button class="ghost" data-act="cupAutoSides">Even out by handicap</button></div>
+    <div class="row" style="margin-top:8px"><button class="ghost" data-act="cupAutoSides">Even Out by Handicap</button></div>
     ${warn.map(w => `<p class="warn">${esc(w)}</p>`).join('')}
   </section>
   <section class="card">
-    <h2>Rounds &amp; scoring</h2>
+    <h2>Rounds &amp; Scoring</h2>
     <label class="f">How many rounds?<div class="seg seg5">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-act="cupRounds" data-v="${n}" class="${cup.rounds.length === n ? 'on' : ''}">${n}</button>`).join('')}</div></label>
     ${cup.rounds.map((x, k) => { const F = CUP_FORMATS[x.fmt], lock = !!x.result; return `<div class="game cupround">
       <div class="row"><h3 style="margin:0">Round ${k + 1}</h3>${lock ? `<span class="chip good end">Played: ${esc(n1)} ${ptsTxt(x.result.a)} – ${ptsTxt(x.result.b)} ${esc(n2)}</span>` : ''}</div>
@@ -2648,7 +2661,7 @@ function cupAutoPair(k) {
 }
 function cupPairingsCard() {
   const cup = S.cup, nx = cupNext(), [n1, n2] = cup.names;
-  if (nx < 0) return `<section class="card"><h2>All rounds played</h2><p class="hint">The ${esc(cup.name)} is over.</p><button data-act="cupNew">Start a new Cup</button></section>`;
+  if (nx < 0) return `<section class="card"><h2>All Rounds Played</h2><p class="hint">The ${esc(cup.name)} is over.</p><button data-act="cupNew">Start a New Cup</button></section>`;
   if (cup.rounds.some(x => !x.result && !x.matches.length)) cupPairAll(true);
   const dt = R().tees[R().teeIdx] || R().tees[0];
   const roundBox = (cr, k) => {
@@ -2664,18 +2677,18 @@ function cupPairingsCard() {
         <div class="mside"><span class="tdot t1"></span>${Array.from({ length: n }, (_, sl) => pick(j, 'a', sl, 1)).join('')}</div><span class="vs">v</span>
         <div class="mside"><span class="tdot t2"></span>${Array.from({ length: n }, (_, sl) => pick(j, 'b', sl, 2)).join('')}</div>
         <button class="ghost" data-act="cupDelMatch" data-r="${k}" data-v="${j}" aria-label="Remove match ${j + 1}">✕</button></div>`).join('')}
-      <div class="row" style="margin-top:6px"><button class="ghost" data-act="cupAddMatch" data-r="${k}">+ Add match</button></div>
+      <div class="row" style="margin-top:6px"><button class="ghost" data-act="cupAddMatch" data-r="${k}">+ Add Match</button></div>
       ${out.length ? `<p class="hint">Sitting out: ${out.map(i => esc(P(i).name)).join(', ')}</p>` : ''}
       ${dup.length ? `<p class="warn">${[...new Set(dup)].map(i => esc(P(i).name)).join(', ')} ${new Set(dup).size > 1 ? 'are' : 'is'} in more than one match.</p>` : ''}</div>`;
   };
   const crN = cup.rounds[nx], nN = crN.size || 1, dupN = (() => { const u = crN.matches.flatMap(m => [...m.a, ...m.b]).filter(Boolean); return u.some((i, j) => u.indexOf(i) !== j); })();
   const ready = crN.matches.filter(m => m.a.filter(Boolean).length === nN && m.b.filter(Boolean).length === nN).length;
-  return `<section class="card"><div class="row"><h2 style="margin:0">Pairings</h2><button class="pri end" data-act="cupShuffle">🔀 Shuffle all rounds</button></div>
+  return `<section class="card"><div class="row"><h2 style="margin:0">Pairings</h2><button class="pri end" data-act="cupShuffle">🔀 Shuffle All Rounds</button></div>
     ${cup.rounds.map(roundBox).join('')}</section>
   <section class="card startbar">
     <div style="flex:1 1 200px"><b>${esc(R().courseName)} · ${esc(dt.name)}</b>
       <div class="hint" style="margin:2px 0 0">Round ${nx + 1} of ${cup.rounds.length} · ${ready} match${ready === 1 ? '' : 'es'} ready</div></div>
-    <button class="pri" data-act="cupStart" ${dupN || !ready ? 'disabled' : ''}>Start round ${nx + 1} →</button>
+    <button class="pri" data-act="cupStart" ${dupN || !ready ? 'disabled' : ''}>Start Round ${nx + 1} →</button>
   </section>`;
 }
 // Turn a Cup round into a normal round: players, teams, groups and one "cup" game
@@ -3030,7 +3043,7 @@ function socialCards() {
   const st = id => social.friends.some(f => f.id === id) ? '<span class="chip good">Friends</span>'
     : social.outgoing.some(r => r.other_id === id) ? '<span class="chip">Request sent</span>'
     : social.incoming.some(r => r.other_id === id) ? '<span class="chip">Wants to be friends</span>'
-    : `<button class="pri" data-act="frRequest" data-id="${esc(id)}">Add friend</button>`;
+    : `<button class="pri" data-act="frRequest" data-id="${esc(id)}">Add Friend</button>`;
   const who = x => `<b>${esc(x.display_name || 'Golfer')}</b>${x.username ? ` <span class="hint" style="margin:0">@${esc(x.username)}</span>` : ''}`;
   const msg = social.msg ? `<p class="${/saved|sent|now friends/i.test(social.msg) ? 'hint' : 'warn'}">${esc(social.msg)}</p>` : '';
   const pf2 = prof();
@@ -3040,7 +3053,7 @@ function socialCards() {
     <div style="flex:1 1 200px"><b>${esc(pf2.name || 'Your name')}</b>${pf2.username ? ` <span class="hint" style="margin:0">@${esc(pf2.username)}</span>` : ''}
       <div class="hint" style="margin:2px 0 0">Index ${esc(showIdx(pf2.index))}${pf2.venmo ? ' · Venmo @' + esc(pf2.venmo) : ''}${pf2.ghin ? ' · GHIN ' + esc(pf2.ghin) : ''}</div>
       ${pf2.username ? '' : '<div class="hint" style="margin:2px 0 0">Add a username so friends can find you.</div>'}</div>
-    <a class="btn end" href="#account">Edit profile</a>
+    <a class="btn end" href="#account">Edit Profile</a>
   </section>`;
   // Friends: header with the invite button, search, then requests, your friends, and requests you've sent
   const mono = x => `<span class="mono" aria-hidden="true">${esc((x.display_name || x.username || '?').trim()[0].toUpperCase())}</span>`;
@@ -3050,26 +3063,26 @@ function socialCards() {
   const friendRow = f => `<li class="frow">${mono(f)}${nameLine(f)}
       <div class="fidx">${esc(showIdx(idxOf(f)))}<small>index</small></div>
       <div class="fmeta">${f.ghin ? `GHIN <b class="ghin">${esc(f.ghin)}</b>` : 'No GHIN number yet'} · ${f.venmo ? 'Venmo @' + esc(f.venmo) : 'No Venmo yet'}</div>
-      <div class="fact">${inRound(f) ? '<span class="chip good">In your round</span>' : `<button class="pri" data-act="frToRound" data-id="${esc(f.id)}">Add to round</button>`}
+      <div class="fact">${inRound(f) ? '<span class="chip good">In your round</span>' : `<button class="pri" data-act="frToRound" data-id="${esc(f.id)}">Add to Round</button>`}
         ${f.ghin ? `<button data-act="checkGhin" data-g="${esc(f.ghin)}">Check GHIN</button>` : ''}
         <button class="linkish" data-act="frUnfriend" data-fid="${esc(f.fid)}">Remove</button></div></li>`;
   const friendsCard = `
   <section class="card" id="friends-card">
     <div class="fhead"><h2>Friends</h2>${social.friends.length ? `<span class="chip">${social.friends.length}</span>` : ''}
-      ${pf2.username ? '<button class="end" data-act="shareInvite">Invite to Strokes</button>' : '<a class="btn end" href="#account">Add a username</a>'}</div>
+      ${pf2.username ? '<button class="end" data-act="shareInvite">Invite to Strokes</button>' : '<a class="btn end" href="#account">Add a Username</a>'}</div>
     <form id="findForm" class="fsearch">
       <input id="frQ" type="search" value="${esc(social.q)}" placeholder="Find by username, email or phone" autocapitalize="none" aria-label="Find a friend">
       <button class="pri" type="submit">Find</button>
     </form>
     ${msg}
-    ${social.results.length ? `<div class="fsec"><h3>Search results</h3><ul class="list">${social.results.map(x => `<li class="frow">${mono(x)}${nameLine(x)}<div class="fidx">${st(x.id)}</div></li>`).join('')}</ul></div>` : ''}
-    ${social.incoming.length ? `<div class="fsec"><h3>Friend requests</h3><ul class="list">${social.incoming.map(x => `<li class="frow">${mono(x)}${nameLine(x)}<div></div>
+    ${social.results.length ? `<div class="fsec"><h3>Search Results</h3><ul class="list">${social.results.map(x => `<li class="frow">${mono(x)}${nameLine(x)}<div class="fidx">${st(x.id)}</div></li>`).join('')}</ul></div>` : ''}
+    ${social.incoming.length ? `<div class="fsec"><h3>Friend Requests</h3><ul class="list">${social.incoming.map(x => `<li class="frow">${mono(x)}${nameLine(x)}<div></div>
       <div class="fact"><button class="pri" data-act="frAccept" data-fid="${esc(x.id)}">Accept</button><button class="linkish" data-act="frRemove" data-fid="${esc(x.id)}">Decline</button></div></li>`).join('')}</ul></div>` : ''}
-    <div class="fsec">${social.incoming.length || social.results.length ? '<h3>Your friends</h3>' : ''}
+    <div class="fsec">${social.incoming.length || social.results.length ? '<h3>Your Friends</h3>' : ''}
       ${social.friends.length ? `<ul class="list">${social.friends.map(friendRow).join('')}</ul>`
         : `<div class="fempty">No friends yet. ${pf2.username ? 'Tap <b>Invite to Strokes</b> and text the link: anyone who signs up from it is added here.' : 'Add a username in Account, then invite your group.'}</div>`}</div>
-    ${social.outgoing.length ? `<div class="fsec"><h3>Waiting to accept</h3><ul class="list">${social.outgoing.map(x => `<li class="frow">${mono(x)}${nameLine(x)}<div></div>
-      <div class="fact"><button class="linkish" data-act="frRemove" data-fid="${esc(x.id)}">Cancel request</button></div></li>`).join('')}</ul></div>` : ''}
+    ${social.outgoing.length ? `<div class="fsec"><h3>Waiting to Accept</h3><ul class="list">${social.outgoing.map(x => `<li class="frow">${mono(x)}${nameLine(x)}<div></div>
+      <div class="fact"><button class="linkish" data-act="frRemove" data-fid="${esc(x.id)}">Cancel Request</button></div></li>`).join('')}</ul></div>` : ''}
   </section>`;
   // Groups: your foursome, family, league
   const groups = social.groups || [], meId = cloud.user?.id;
@@ -3082,17 +3095,17 @@ function socialCards() {
         <div class="fmeta">${m.id === g.owner ? 'Owner' : 'Member'}${m.ghin ? ` · GHIN <b class="ghin">${esc(m.ghin)}</b>` : ''}${m.venmo ? ' · Venmo @' + esc(m.venmo) : ''}</div>
         ${owner && m.id !== meId ? `<div class="fact"><button class="linkish" data-act="grRemove" data-g="${g.id}" data-f="${m.id}">Remove</button></div>` : ''}</li>`).join('')}</ul>
       ${invited.length ? `<p class="hint">Invited: ${invited.map(m => esc(m.display_name || 'Golfer')).join(', ')}</p>` : ''}
-      <div class="row" style="margin:10px 0"><button class="pri" data-act="grToRound" data-g="${g.id}">Add group to round</button><button data-act="grShare" data-g="${g.id}">Invite with a link</button></div>
+      <div class="row" style="margin:10px 0"><button class="pri" data-act="grToRound" data-g="${g.id}">Add Group to Round</button><button data-act="grShare" data-g="${g.id}">Invite with a Link</button></div>
       ${canAdd.length ? `<details class="gadd"><summary>Invite friends on Strokes (${canAdd.length})</summary><ul class="list">${canAdd.map(f => `<li class="frow">${mono(f)}${nameLine(f)}<div></div>
         <div class="fact"><button data-act="grInvite" data-g="${g.id}" data-f="${f.id}">Invite</button></div></li>`).join('')}</ul></details>` : ''}
       <div class="row" style="margin-top:10px">${owner ? `<label class="f" style="flex:1 1 200px">Group name<input data-grname="${g.id}" value="${esc(g.name)}" maxlength="40"></label>
-        <button class="linkish" data-act="grNewLink" data-g="${g.id}">Reset link</button><button class="linkish end" data-act="grDelete" data-g="${g.id}">Delete group</button>` : `<button class="linkish end" data-act="grLeave" data-g="${g.id}">Leave group</button>`}</div>
+        <button class="linkish" data-act="grNewLink" data-g="${g.id}">Reset Link</button><button class="linkish end" data-act="grDelete" data-g="${g.id}">Delete Group</button>` : `<button class="linkish end" data-act="grLeave" data-g="${g.id}">Leave Group</button>`}</div>
     </div>`;
   };
   const groupsCard = `
   <section class="card" id="groups-card">
     <div class="fhead"><h2>Groups</h2>${groups.filter(g => g.mine === 'joined').length ? `<span class="chip">${groups.filter(g => g.mine === 'joined').length}</span>` : ''}
-      <button class="end" data-act="grNew">+ New group</button></div>
+      <button class="end" data-act="grNew">+ New Group</button></div>
     ${social.groupNew ? `<form id="groupForm" class="fsearch"><input id="grName" maxlength="40" placeholder="Saturday foursome, Family, League…" aria-label="Group name" autofocus><button class="pri" type="submit">Create</button></form>` : ''}
     ${gmsg}
     ${groups.length ? groups.map(g => g.mine === 'invited'
@@ -3555,19 +3568,19 @@ function withRound(state, fn) {   // draw someone else's round with the same sco
 }
 function viewLive() {
   const back = cloud.user ? '#social' : '#home';
-  if (!live.id && !live.code) return `<section class="card"><h2>No round selected</h2><p><a href="#social">Back to Social</a></p></section>`;
-  if (live.err) return `<section class="card"><h2>Round unavailable</h2><p class="hint">${esc(live.err)}</p><a class="btn" href="${back}">Back</a></section>`;
-  if (!live.data) return `<section class="card"><h2>Loading round…</h2></section>`;
+  if (!live.id && !live.code) return `<section class="card"><h2>No Round Selected</h2><p><a href="#social">Back to Social</a></p></section>`;
+  if (live.err) return `<section class="card"><h2>Round Unavailable</h2><p class="hint">${esc(live.err)}</p><a class="btn" href="${back}">Back</a></section>`;
+  if (!live.data) return `<section class="card"><h2>Loading Round…</h2></section>`;
   const st = live.data.state || {};
   const mine = cloud.user && R().liveId && R().liveId === live.data.id;
   const member = cloud.user && social.live.some(l => l.id === live.data.id && l.my === 'joined');
-  const fin = live.data.status === 'finished' && st.round ? `<button class="venmo" data-act="liveSummary">See who owes what</button>` : '';
-  const joinCard = shared.role === 'join' ? '' : !live.code || mine ? (fin ? `<section class="card row"><div style="flex:1 1 200px"><h3>Round's over</h3></div>${fin}</section>` : '')
+  const fin = live.data.status === 'finished' && st.round ? `<button class="venmo" data-act="liveSummary">See Who Owes What</button>` : '';
+  const joinCard = shared.role === 'join' ? '' : !live.code || mine ? (fin ? `<section class="card row"><div style="flex:1 1 200px"><h3>Round's Over</h3></div>${fin}</section>` : '')
     : `<section class="card row"><div style="flex:1 1 220px">${member
-        ? `<h3>You're in this round</h3><p class="hint" style="margin:2px 0 0">You'll get the final summary and Venmo links when it's done.</p>`
-        : cloud.user ? `<h3>Playing in this round?</h3><p class="hint" style="margin:2px 0 0">Join it and the final summary with Venmo links lands in your notifications.</p>`
-        : `<h3>Get Strokes, free</h3><p class="hint" style="margin:2px 0 0">Make an account to join this round, get the final summary with Venmo links, and run your own games.</p>`}</div>
-      <div class="row end">${fin}${member ? '' : cloud.user ? `<button class="pri" data-act="joinByCode" ${live.joining ? 'disabled' : ''}>${live.joining ? 'Joining…' : 'Join round'}</button>` : `<button class="pri" data-act="joinAfterSignup">Sign up &amp; join</button>`}</div></section>`;
+        ? `<h3>You're in This Round</h3><p class="hint" style="margin:2px 0 0">You'll get the final summary and Venmo links when it's done.</p>`
+        : cloud.user ? `<h3>Playing in This Round?</h3><p class="hint" style="margin:2px 0 0">Join it and the final summary with Venmo links lands in your notifications.</p>`
+        : `<h3>Get Strokes, Free</h3><p class="hint" style="margin:2px 0 0">Make an account to join this round, get the final summary with Venmo links, and run your own games.</p>`}</div>
+      <div class="row end">${fin}${member ? '' : cloud.user ? `<button class="pri" data-act="joinByCode" ${live.joining ? 'disabled' : ''}>${live.joining ? 'Joining…' : 'Join round'}</button>` : `<button class="pri" data-act="joinAfterSignup">Sign Up &amp; Join</button>`}</div></section>`;
   if (!st.round || !st.players) return `<section class="card"><h2>${esc(live.data.course)}</h2><p class="hint">The host hasn't started scoring yet. This page updates on its own.</p></section>${joinCard}`;
   const role = sharedRole();
   if (role !== 'view') {
@@ -3625,7 +3638,7 @@ function noteLine(n) {
       return { text: `<b>${who}</b> invited you to the group ${esc(n.body)}`, act: g?.mine === 'invited' ? `<button class="pri" data-act="grAccept" data-g="${g.id}">Join</button>` : '' }; }
     case 'group_join': return { text: `<b>${who}</b> joined your group ${esc(n.body)}` };
     case 'declined': return { text: `<b>${who}</b> can't make your round at ${esc(n.body)}` };
-    case 'round_final': return { text: `<b>${who}</b> finished the round at ${esc(n.body)}. See who owes what.`, act: `<button class="pri" data-act="openSummary" data-id="${esc(n.round_id)}">See summary</button>` };
+    case 'round_final': return { text: `<b>${who}</b> finished the round at ${esc(n.body)}. See who owes what.`, act: `<button class="pri" data-act="openSummary" data-id="${esc(n.round_id)}">See Summary</button>` };
     case 'invite': return { text: `<b>${who}</b> invited you to play at ${esc(n.body)}`,
       act: !lr || lr.status !== 'live' ? '<span class="hint" style="margin:0">Round over</span>' : '' };   // live invites have their buttons under Live rounds
     default: return { text: esc(n.body) };
@@ -3634,7 +3647,7 @@ function noteLine(n) {
 function viewSocialTab() {
   if (!cloud.sb) return `<section class="card"><h2>Social</h2><p>Social needs accounts, which aren't switched on for this site yet.</p></section>`;
   if (!cloud.user && store.get('strokes-group')) { setTimeout(() => { location.hash = '#account'; }, 0); return ''; }
-  if (!cloud.user) return `<section class="card"><h2>Social</h2><p>Sign in to add friends, see the rounds they post, and invite them to your games.</p><a class="btn pri" href="#account">Sign in</a></section>`;
+  if (!cloud.user) return `<section class="card"><h2>Social</h2><p>Sign in to add friends, see the rounds they post, and invite them to your games.</p><a class="btn pri" href="#account">Sign In</a></section>`;
   if (social.missing || social.feedMissing) return `<section class="card"><h2>Social</h2><p>Social needs a one-time database update.</p><p class="hint">Site owner: run <code>supabase/social.sql</code> in the Supabase SQL Editor.</p></section>`;
   if (!social.ready) return `<section class="card"><h2>Social</h2><p class="hint">Loading…</p></section>`;
   const { profileCard, friendsCard, groupsCard } = socialCards();
@@ -3642,16 +3655,16 @@ function viewSocialTab() {
   const notes = social.notes.slice(0, 15);
   setTimeout(markNotesRead, 1500);   // seen once the tab has been open a moment
   return `
-  ${liveRounds.length ? `<section class="card"><h2>Live rounds</h2><ul class="list">${liveRounds.map(l => `<li><div><b>${esc(l.course)}</b><div class="sub"><span class="livedot"></span>${esc(nameOf(l.host) || 'A friend')} is keeping score</div></div>
+  ${profileCard}
+  ${liveRounds.length ? `<section class="card"><h2>Live Rounds</h2><ul class="list">${liveRounds.map(l => `<li><div><b>${esc(l.course)}</b><div class="sub"><span class="livedot"></span>${esc(nameOf(l.host) || 'A friend')} is keeping score</div></div>
     ${l.my === 'joined' ? `<button class="pri" data-act="watchLive" data-id="${esc(l.id)}">Watch</button>` : `<div class="row"><button class="ghost" data-act="declineRound" data-id="${esc(l.id)}">Decline</button><button class="pri" data-act="joinRound" data-id="${esc(l.id)}">Join</button></div>`}</li>`).join('')}</ul></section>` : ''}
-  ${notes.length ? `<section class="card"><h2>Notifications</h2><ul class="list notes">${notes.map(n => { const l = noteLine(n);
-    return `<li class="${n.read ? '' : 'unread'}"><div>${l.text}<div class="sub">${esc(new Date(n.created_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}</div></div><div>${l.act || ''}</div></li>`; }).join('')}</ul></section>` : ''}
+  ${friendsCard}
   ${groupsCard}
   <section class="card feedhead"><div class="rhead"><h2 style="margin:0">Feed</h2><button class="ghost" data-act="syncNow">Refresh</button></div>
     <p class="hint" style="margin:4px 0 0">Rounds you and your friends finish show up here.${S.shareRounds === false ? ' You\'ve turned off sharing your rounds.' : ''}</p></section>
   ${social.posts.length ? social.posts.map(postCard).join('') : `<section class="card"><p class="hint" style="margin:0">Nothing yet. Finish a round on the Play tab and it shows up here.</p></section>`}
-  ${friendsCard}
-  ${profileCard}`;
+  ${notes.length ? `<section class="card"><h2>Notifications</h2><ul class="list notes">${notes.map(n => { const l = noteLine(n);
+    return `<li class="${n.read ? '' : 'unread'}"><div>${l.text}<div class="sub">${esc(new Date(n.created_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}</div></div><div>${l.act || ''}</div></li>`; }).join('')}</ul></section>` : ''}`;
 }
 
 // When you come back to the app (say, on your phone after setting up a game on the computer), grab the latest
@@ -3878,19 +3891,19 @@ function signInMethods() {
   const row = (label, val, k, pending) => `<li><div><b>${label}</b><div class="sub">${val ? esc(val) : pending ? 'Waiting for you to confirm ' + esc(pending) : 'Not added'}</div></div>
     ${val ? '<span class="chip good">Linked</span>' : `<button data-act="linkOpen" data-k="${k}">${pending ? 'Change' : 'Add ' + label.toLowerCase()}</button>`}</li>`;
   const form = cloud.link === 'email' ? `<form id="lkEmailForm" class="grid4" style="margin-top:8px"><label class="f">Email<input id="lkEmail" type="email" autocomplete="email" required></label>
-      <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Add email</button></label></form>`
+      <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Add Email</button></label></form>`
     : cloud.link === 'phone' ? (cloud.linkCodeSent
       ? `<form id="lkCodeForm" class="grid4" style="margin-top:8px"><label class="f">Code from the text<input id="lkCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required></label>
           <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Verify</button></label></form>`
       : `<form id="lkPhoneForm" class="grid4" style="margin-top:8px"><label class="f">Mobile number<input id="lkPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(760) 555-1234" required></label>
-          <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Text me a code</button></label></form>`) : '';
-  return `<h3 style="margin-top:14px">Ways to sign in</h3>
+          <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Text Me a Code</button></label></form>`) : '';
+  return `<h3 style="margin-top:14px">Ways to Sign In</h3>
     <ul class="list">${row('Email', u.email, 'email', u.new_email)}${PHONE_SIGNIN || u.phone ? row('Phone', u.phone ? prettyPhone(u.phone) : '', 'phone') : ''}</ul>
     ${form}${lm}
     ${u.email || u.new_email ? `<details style="margin-top:6px"><summary>Set or change password</summary>
       <form id="lkPassForm" class="grid4" style="margin-top:8px"><label class="f">New password<input id="lkPass" type="password" autocomplete="new-password" minlength="6" required></label>
         <label class="f">Confirm password<input id="lkPass2" type="password" autocomplete="new-password" minlength="6" required></label>
-        <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Save password</button></label></form></details>` : ''}`;
+        <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Save Password</button></label></form></details>` : ''}`;
 }
 // Text-message sign-in is off until the texting service (Twilio) is upgraded. Flip to true to bring it back.
 const PHONE_SIGNIN = false;
@@ -3941,18 +3954,18 @@ async function pushResave() {
 function alertsCard() {
   if (!cloud.user) return '';
   const st = pushState(), m = cloud.pushMsg && st !== 'blocked' ? `<p class="${/^Couldn|blocked/.test(cloud.pushMsg) ? 'warn' : 'hint'}">${esc(cloud.pushMsg)}</p>` : '';
-  const body = st === 'on' ? '<p><span class="ok">✓ On for this phone.</span></p><button class="ghost" data-act="pushOff">Turn off</button>'
+  const body = st === 'on' ? '<p><span class="ok">✓ On for this phone.</span></p><button class="ghost" data-act="pushOff">Turn Off</button>'
     : st === 'off' ? `<button class="pri" data-act="pushOn" ${cloud.pushBusy ? 'disabled' : ''}>${cloud.pushBusy ? 'Turning on…' : 'Turn on alerts'}</button>`
     : st === 'blocked' ? '<p class="warn">Alerts are blocked for Strokes. Allow notifications for this site or app in your phone\'s settings, then come back here.</p>'
     : st === 'ios' ? '<p>On iPhone, alerts work once Strokes is on your home screen (see Get the app). Open it from there and turn them on here.</p>'
     : '<p>This browser can\'t show alerts. Try Chrome or Safari, or Strokes from your home screen.</p>';
-  return `<section class="card" id="alerts"><h2>Phone alerts</h2>
+  return `<section class="card" id="alerts"><h2>Phone Alerts</h2>
     <p class="hint" style="margin:0 0 10px">Get a notification 24 hours and 12 hours before a scheduled tee time, when someone joins or can't make your round, for friend requests and when round results are in.</p>
     ${body}${m}</section>`;
 }
 function viewAccount() {
   const installCard = `<section class="card">
-    <h2>Get the app</h2>
+    <h2>Get the App</h2>
     ${isInstalled() ? '<p><span class="ok">✓ Installed.</span> You\'re using Strokes as an app.</p>'
       : installPrompt ? '<p>Add Strokes to your home screen so it opens like an app, full screen, even with weak signal on the course.</p><button class="pri" data-act="install">Install Strokes</button>'
       : isIOS() ? `<p>On iPhone, open this page in <b>Safari</b>, then:</p>
@@ -3960,53 +3973,53 @@ function viewAccount() {
       : `<p>Open your browser's menu (⋮ or ⋯) and choose <b>Install app</b> or <b>Add to Home screen</b>. On iPhone, use Safari's Share button, then <b>Add to Home Screen</b>.</p>`}
   </section>`;
   const msg = (cloud.msg ? `<p class="${/check your email|sent a confirmation|sent a new confirmation|created|updated|signed out|we texted/i.test(cloud.msg) ? 'hint' : 'warn'}">${esc(cloud.msg)}</p>` : '')
-    + (cloud.typoFix && !cloud.user ? `<div class="row" style="margin-top:-4px"><button class="pri" data-act="typoUse">Use ${esc(cloud.typoFix)}</button><button class="ghost" data-act="typoKeep">No, ${esc(cloud.email)} is right</button></div>` : '')
+    + (cloud.typoFix && !cloud.user ? `<div class="row" style="margin-top:-4px"><button class="pri" data-act="typoUse">Use ${esc(cloud.typoFix)}</button><button class="ghost" data-act="typoKeep">No, ${esc(cloud.email)} Is Right</button></div>` : '')
     + (cloud.pendingEmail && !cloud.user && cloud.mode === 'signin' ? `<div class="resend"><p style="margin:0 0 4px"><b>Can't find it?</b></p>
         <ul class="hint" style="margin:0 0 10px;padding-left:18px"><li>It comes from <b>Strokes</b> with the subject <b>Confirm your Strokes account</b>.</li>
         <li>It can take up to 15 minutes to arrive, especially with Gmail.</li><li>Check <b>Spam</b>, <b>Promotions</b> and <b>Updates</b>. If it's in Spam, mark it "Not spam".</li></ul>
         <div class="row"><button data-act="resendConfirm" ${cloud.resendWait ? 'disabled' : ''}>${cloud.resendWait ? `Sent. Try again in ${cloud.resendWait}s` : 'Resend confirmation email'}</button>
-        <button class="linkish" data-act="wrongEmail">Use a different email</button></div></div>` : '');
+        <button class="linkish" data-act="wrongEmail">Use a Different Email</button></div></div>` : '');
   let acct;
   if (!cloud.sb) acct = `<p>Accounts aren't switched on for this site yet, so everything saves on this device only.</p>
     <p class="hint">Site owner: add your Supabase project URL and anon key to <code>config.js</code>.</p>`;
   else if (cloud.recovery) acct = `<p>Choose a new password.</p>
     <form id="newPassForm" class="grid4"><label class="f">New password<input id="acNew" type="password" autocomplete="new-password" minlength="6" required></label>
     <label class="f">Confirm new password<input id="acNew2" type="password" autocomplete="new-password" minlength="6" required></label>
-    <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Save password</button></label></form>${msg}`;
+    <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Save Password</button></label></form>${msg}`;
   else if (cloud.user) acct = `<p>Signed in as <b>${esc(cloud.user.email || prettyPhone(cloud.user.phone))}</b>.</p>
     ${signInMethods()}
     <p class="hint" style="margin-top:0">Your players, rounds, handicap history and saved courses sync to every device where you sign in.</p>
-    <div class="row" style="margin-top:12px"><button data-act="syncNow">Sync now</button><button class="ghost" data-act="signOut">Sign out</button></div>${msg}
-    <div class="danger-zone row"><a href="#privacy">Privacy Policy</a><a href="#terms">Terms</a><button class="linkish danger end" data-act="deleteAccount">Delete my account</button></div>`;
+    <div class="row" style="margin-top:12px"><button data-act="syncNow">Sync Now</button><button class="ghost" data-act="signOut">Sign Out</button></div>${msg}
+    <div class="danger-zone row"><a href="#privacy">Privacy Policy</a><a href="#terms">Terms</a><button class="linkish danger end" data-act="deleteAccount">Delete My Account</button></div>`;
   else if (PHONE_SIGNIN && cloud.method === 'phone') acct = `${methodSeg()}<p>Sign in or create an account with your phone number. We'll text you a code; there's no password to remember.</p>
     ${cloud.codeSent ? `<form id="codeForm" class="grid4" style="margin-top:8px">
         <label class="f">Code from the text<input id="acCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required></label>
         <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Verify</button></label></form>
-        <div class="row" style="margin-top:10px"><button class="ghost" data-act="phoneRestart">Use a different number</button><button class="ghost" data-act="phoneResend">Send a new code</button></div>`
+        <div class="row" style="margin-top:10px"><button class="ghost" data-act="phoneRestart">Use a Different Number</button><button class="ghost" data-act="phoneResend">Send a New Code</button></div>`
       : `<form id="phoneForm" class="grid4" style="margin-top:8px">
         <label class="f">Mobile number<input id="acPhone" type="tel" inputmode="tel" autocomplete="tel" value="${esc(cloud.phone)}" placeholder="(760) 555-1234" required></label>
-        <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Text me a code</button></label></form>
+        <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Text Me a Code</button></label></form>
         <p class="hint">Message and data rates may apply.</p>`}${msg}`;
   else if (cloud.mode === 'signup') acct = `${methodSeg()}<p>Create an account to keep your games, players and handicap history on every device.</p>
     <form id="authForm" class="grid4" style="margin-top:8px">
       <label class="f">Email<input id="acEmail" type="email" autocomplete="email" value="${esc(cloud.email)}" required></label>
       <label class="f">Password<input id="acPass" type="password" autocomplete="new-password" minlength="6" required></label>
       <label class="f">Confirm password<input id="acPass2" type="password" autocomplete="new-password" minlength="6" required></label>
-      <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Create account</button></label>
+      <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Create Account</button></label>
     </form>
     <p class="hint">By creating an account you agree to the <a href="#terms">Terms</a> and <a href="#privacy">Privacy Policy</a>.</p>
-    <div class="row" style="margin-top:10px"><span class="hint" style="margin:0">Already have an account?</span><button class="ghost" data-act="mode" data-mode="signin">Sign in instead</button></div>${msg}`;
+    <div class="row" style="margin-top:10px"><span class="hint" style="margin:0">Already have an account?</span><button class="ghost" data-act="mode" data-mode="signin">Sign In Instead</button></div>${msg}`;
   else acct = `${methodSeg()}<p>Sign in to keep your games, players and handicap history on every device. Set up a game on your computer, then open Strokes on your phone and it's there.</p>
     <form id="authForm" class="grid4" style="margin-top:8px">
       <label class="f">Email<input id="acEmail" type="email" autocomplete="email" value="${esc(cloud.email)}" required></label>
       <label class="f">Password<input id="acPass" type="password" autocomplete="current-password" minlength="6" required></label>
-      <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Sign in</button></label>
+      <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Sign In</button></label>
     </form>
-    <div class="row" style="margin-top:10px"><button data-act="mode" data-mode="signup">Create account</button><button class="ghost" data-act="reset">Forgot password?</button></div>${msg}`;
+    <div class="row" style="margin-top:10px"><button data-act="mode" data-mode="signup">Create Account</button><button class="ghost" data-act="reset">Forgot Password?</button></div>${msg}`;
   const pf = prof(), calc = calcIndex(sortedHistory());
   const pmsg = cloud.pmsg ? `<p class="${/saved/i.test(cloud.pmsg) ? 'hint' : 'warn'}">${esc(cloud.pmsg)}</p>` : '';
   const profileCard = `<section class="card" id="profile">
-    <h2>Your profile</h2>
+    <h2>Your Profile</h2>
     <p class="hint" style="margin:0 0 10px">This is the one place to change your name, handicap and Venmo. Your player in every round, the Pay tab and your friends all read from here.</p>
     <form id="profileForm" class="grid4">
       <label class="f">Name<input id="pfName" value="${esc(pf.name)}" maxlength="40" autocomplete="name" required></label>
@@ -4015,11 +4028,11 @@ function viewAccount() {
       <label class="f">Venmo username<input id="pfVenmo" value="${esc(pf.venmo)}" placeholder="@username" autocapitalize="none"></label>
       <label class="f">GHIN number (optional)<input id="pfGhin" value="${esc(pf.ghin)}" inputmode="numeric"></label>
       ${pf.ghin ? `<label class="f">&nbsp;<button type="button" class="ghost" data-act="checkGhin" data-g="${esc(pf.ghin)}">Check on GHIN</button></label>` : ''}
-      <label class="f">&nbsp;<button class="pri" type="submit">Save profile</button></label>
+      <label class="f">&nbsp;<button class="pri" type="submit">Save Profile</button></label>
     </form>
     ${ghinNote ? `<p class="hint">${ghinNote}</p>` : ''}
     ${pf.ghinAt ? `<p class="hint">Index updated from GHIN ${esc(ago(pf.ghinAt))}.</p>` : ''}
-    ${calc.index != null && calc.index !== pf.index ? `<p class="hint">Your scores on My handicap work out to <b style="color:var(--ink)">${esc(showIdx(calc.index))}</b>. <button class="linkish" data-act="applyIdx">Use that</button></p>` : ''}
+    ${calc.index != null && calc.index !== pf.index ? `<p class="hint">Your scores on My handicap work out to <b style="color:var(--ink)">${esc(showIdx(calc.index))}</b>. <button class="linkish" data-act="applyIdx">Use That</button></p>` : ''}
     ${cloud.user ? `<label class="chk" style="margin-top:6px"><input type="checkbox" id="shareChk" data-share="1" ${S.shareRounds !== false ? 'checked' : ''}> Share my finished rounds with friends</label>` : ''}
     ${pmsg}
   </section>`;
@@ -4029,7 +4042,7 @@ function viewAccount() {
     ? `<div class="invite"><b>${links.ref ? `${esc(links.refName || '@' + links.ref)} invited you to Strokes` : store.get('strokes-group') && links.groupName ? esc(links.groupName) : 'Almost in'}</b>
         <div class="hint" style="margin:2px 0 0">${[links.ref ? 'Create your account and you\'ll be friends automatically.' : '', store.get('strokes-join') || store.get('strokes-joinplay') ? 'You\'ll be added to the round as soon as you\'re signed in.' : store.get('strokes-group') ? 'Sign in or create a free account and you\'ll join the group.' : ''].filter(Boolean).join(' ')}</div></div>` : '';
   const acctCard = `<section class="card"><h2>Account</h2>${welcome}${acct}${!cloud.user && captchaOn() ? '<div id="cfBox" class="cfbox" aria-label="Security check"></div>' : ''}</section>`;
-  return `${cloud.user ? profileCard + alertsCard() + installCard + acctCard : acctCard + profileCard + installCard}${cloud.user && !cloud.recovery ? '<section class="card row"><div><h3>Friends, feed and invites</h3><p class="hint" style="margin:2px 0 0">Your profile, friends and their rounds live on the Social tab.</p></div><a class="btn pri end" href="#social">Open Social</a></section>' : ''}`;
+  return `${cloud.user ? profileCard + alertsCard() + installCard + acctCard : acctCard + profileCard + installCard}${cloud.user && !cloud.recovery ? '<section class="card row"><div><h3>Friends, Feed and Invites</h3><p class="hint" style="margin:2px 0 0">Your profile, friends and their rounds live on the Social tab.</p></div><a class="btn pri end" href="#social">Open Social</a></section>' : ''}`;
 }
 
 // Start-up: load the course list (a file next to this page), then saved data, then draw

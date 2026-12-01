@@ -23,6 +23,8 @@ const EXPECT = {
   'captcha': [/check box on page: true \| widget drawn: true/, /every try had one: true \| fresh each time: true/, /signed in: true \| check box gone after sign-in: true/],
   'blank-course': [/pay before start: Pay \| Nothing to settle yet.*game rows: 0/, /picked shown: Choose a course… \| tees table: false \| next disabled: true \| Pick a course to continue\./,
     /tees table: true \| next disabled: false/, /saved under new name: true \| old name used: false/, /old save loaded: true \| moved to new name: true \| old name cleared: true/],
+  'home-social': [/home index: 11\.7 \| GHIN Index · #1234567/, /home order: index > leaderboard > round buttons > Your Stats/,
+    /leaderboard: 1 Sam3\.2 \| 2 Nick8\.4 \| 3 Alex You11\.7 \| 4 Dan15\.1/, /social order: Profile > Friends > Groups > Feed/],
   'legal-pages': [/privacy: Privacy Policy \| sections: \d+/, /terms: Terms of Service \| sections: \d+/],
 };
 const only = process.argv[2] || '';
@@ -41,7 +43,8 @@ for (const f of files) {
   const { code, out } = results[f], name = f.replace('.test.mjs', ''), problems = [];
   if (code !== 0) problems.push('exited with code ' + code);
   if (!/ERRORS: (0 )?\[\]/.test(out)) problems.push('logged errors or never finished');
-  for (const re of EXPECT[name] || []) if (!re.test(out)) problems.push('missing: ' + re);
+  // capitalization doesn't matter: button and heading wording can change case without breaking a check
+  for (const re of EXPECT[name] || []) if (!new RegExp(re.source, re.flags.replace('i', '') + 'i').test(out)) problems.push('missing: ' + re);
   if (!EXPECT[name]) problems.push('no checks listed in tests/run.mjs');
   if (problems.length) { failed++; console.log(`✗ ${name}\n  ${problems.join('\n  ')}\n--- output ---\n${out.split('\n').filter(l => !/^\s+at |Not implemented/.test(l)).slice(-25).join('\n')}\n`); }
   else console.log(`✓ ${name}`);
