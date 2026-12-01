@@ -160,6 +160,11 @@ sup{color:var(--green);font-size:10px}
 .rtags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .rtable{width:100%;border-collapse:collapse;margin:10px 0 6px;font-size:14px}.rtable th{text-align:left;color:var(--mute);font-weight:600;font-size:12px;padding:4px 6px;border-bottom:1px solid var(--line)}.rtable td{padding:6px;border-bottom:1px solid var(--line)}.rtable .num{text-align:right;font-variant-numeric:tabular-nums}
 .rhead2{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.modal-back{position:fixed;inset:0;z-index:100;background:rgba(8,28,20,.55);display:grid;place-items:center;padding:20px}
+.modal{background:var(--card);color:var(--ink);border-radius:18px;padding:22px 22px 18px;max-width:420px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.35);border:1px solid var(--gold)}
+.modal h2{margin:0 0 8px}.modal .mbody p{margin:0 0 8px}.modal ul{margin:6px 0 12px;padding-left:20px}.modal li{margin:4px 0}
+.modal .mact{justify-content:flex-end;gap:10px;margin-top:14px}.dangerbtn{background:var(--red);border-color:var(--red);color:#fff}
+body.modal-open{overflow:hidden}
 .orline{display:flex;align-items:center;gap:10px;margin:16px 0 10px;color:var(--mute);font-size:13px}.orline::before,.orline::after{content:'';flex:1;border-top:1px solid var(--line)}
 .getapp{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .frow.me{border-bottom:0;margin-bottom:6px}
@@ -1822,6 +1827,35 @@ async function deleteRound(id) {
   } catch (err) { console.error(err); }
 }
 let seasonAll = false;
+// A small confirm pop-up. Resolves true when confirmed; Cancel, Esc or tapping outside resolves false.
+function confirmBox({ title, body, ok = 'Delete', cancel = 'Cancel', danger = true }) {
+  return new Promise(done => {
+    const back = document.createElement('div'), prev = document.activeElement;
+    back.className = 'modal-back';
+    back.innerHTML = `<div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="mdT" aria-describedby="mdB">
+      <h2 id="mdT">${esc(title)}</h2><div id="mdB" class="mbody">${body}</div>
+      <div class="row mact"><button type="button" data-m="0">${esc(cancel)}</button><button type="button" class="${danger ? 'dangerbtn' : 'pri'}" data-m="1">${esc(ok)}</button></div></div>`;
+    const close = v => { document.removeEventListener('keydown', key, true); back.remove(); document.body.classList.remove('modal-open'); prev?.focus?.(); done(v); };
+    const key = e => { if (e.key === 'Escape') { e.preventDefault(); close(false); }
+      if (e.key === 'Tab') { const bs = [...back.querySelectorAll('button')], i = bs.indexOf(document.activeElement); e.preventDefault(); bs[(i + (e.shiftKey ? bs.length - 1 : 1)) % bs.length].focus(); } };
+    back.addEventListener('click', e => { e.stopPropagation(); const m = e.target.closest('[data-m]'); if (m) close(m.dataset.m === '1'); else if (e.target === back) close(false); });
+    document.addEventListener('keydown', key, true);
+    document.body.appendChild(back); document.body.classList.add('modal-open');
+    back.querySelector('[data-m="0"]').focus();
+  });
+}
+// What deleting a round takes with it
+async function confirmDeleteRound(id) {
+  const e = (S.rounds || []).find(x => x.id === id); if (!e) return;
+  const me = e.players.find(p => p.id === S.meId), sc = (S.history || []).find(h => roundScoreOf(e, h));
+  const items = [me ? `Your ${fmt(me.money)} from this round comes off your money totals` : 'Its money comes off your totals',
+    sc ? `Your handicap score of ${sc.score} is removed and your handicap recalculates` : '',
+    'The post in your friends\' feed is removed', 'The shared scorecard link stops working'].filter(Boolean);
+  const okd = await confirmBox({ title: 'Delete this round?', ok: 'Delete round',
+    body: `<p><b>${esc(e.course)}</b> · ${esc(new Date(e.date + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }))}</p>
+      <ul>${items.map(t => `<li>${esc(t)}</li>`).join('')}</ul><p class="hint" style="margin:0">This can't be undone.</p>` });
+  if (okd) deleteRound(id);
+}
 // Is this handicap score the one posted from this round?
 const roundScoreOf = (e, h) => e.rid ? h.rid === e.rid : !h.rid && h.date === e.date && String(h.course).startsWith(e.course + ' · ');
 
@@ -1848,8 +1882,7 @@ function viewRounds() {
         <div class="rtags">${me ? `<span class="chip">Shot ${me.gross}</span>` : ''}${sc ? `<span class="chip">Handicap score ${sc.score}</span>` : ''}${e.postId ? '<span class="chip">In feed</span>' : ''}</div>
         ${open ? `<table class="rtable"><thead><tr><th>Player</th><th class="num">Gross</th><th class="num">Money</th></tr></thead><tbody>
             ${e.players.map(p => `<tr><td>${esc(p.name)}</td><td class="num">${p.gross}</td><td class="num ${cls(p.money)}">${fmt(p.money)}</td></tr>`).join('')}</tbody></table>
-          <button class="linkish danger" data-act="rdDelRound" data-id="${esc(e.id)}">Delete round</button>
-          <p class="hint" style="margin:4px 0 0">Removes ${me ? `your ${fmt(me.money)}` : 'its money'} from your totals${sc ? ', its handicap score' : ''}, the feed post and its shared scorecard.</p>` : ''}
+          <button class="linkish danger" data-act="rdDelRound" data-id="${esc(e.id)}">Delete round</button>` : ''}
       </div><div class="val ${me ? cls(me.money) : ''}">${me ? fmt(me.money) : '–'}</div></li>`;
   };
   return `<section class="card"><div class="rhead2"><h2 style="margin:0">Rounds</h2>
@@ -1860,7 +1893,7 @@ function viewRounds() {
       <div class="tile"><b>${nS}</b><span>Handicap scores</span></div></div>
     ${shown.length ? `<ul class="list rounds">${shown.map(row).join('')}</ul>`
       : '<p class="hint">Rounds you finish on the Play tab, and scores you post on the Handicap tab, show up here.</p>'}
-    <p class="hint">Deleting is permanent and updates your money totals and handicap right away.</p></section>`;
+  </section>`;
 }
 /* ---------- Home ---------- */
 const sortedHistory = () => [...S.history].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
@@ -1949,7 +1982,7 @@ function viewHome() {
             ${seasonAll ? `<button class="linkish danger" data-act="delRound" data-id="${esc(o.x.id)}">Delete round</button>` : ''}</div>
           <div class="val ${cls(o.p.money)}">${fmt(o.p.money)}</div></li>`).join('')}</ul>
         <div class="row" style="margin-top:6px"><button class="ghost" data-act="seasonAll">${seasonAll ? 'Done' : mine.length > 3 ? `All ${mine.length} rounds · delete` : 'Manage rounds'}</button></div>
-        ${seasonAll ? '<p class="hint">Deleting a round removes it from your money totals, the feed, its shared scorecard and any handicap score you posted from it. It can\'t be undone.</p>' : ''}`
+`
         : '<p class="hint">Your winnings and losses add up here after each round you finish.</p>'}
     </section>
 
@@ -2190,12 +2223,12 @@ function onClick(e) {
   if (d.act === 'seasonAll') { seasonAll = !seasonAll; return render(); }
   if (d.act === 'rdYear') { roundsYear = d.y; return render(); }
   if (d.act === 'rdOpen') { roundsOpen = roundsOpen === d.id ? null : d.id; return render(); }
-  if (d.act === 'rdDelRound' || d.act === 'rdDelScore') {
-    if (!b.dataset.armed) { const t = b.textContent; b.dataset.armed = 1; b.textContent = 'Tap again to delete'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = t; } }, 4000); return; }
-    if (d.act === 'rdDelRound') return deleteRound(d.id);
-    S.history = S.history.filter(x => x.id !== d.id); S.updatedAt = Date.now(); save(); return render(); }
-  if (d.act === 'delRound') { if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Tap again to delete everywhere'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Delete round'; } }, 4000); return; }
-    return deleteRound(d.id); }
+  if (d.act === 'rdDelRound') return confirmDeleteRound(d.id);
+  if (d.act === 'rdDelScore') { const h = S.history.find(x => x.id === d.id); if (!h) return;
+    confirmBox({ title: 'Delete this score?', ok: 'Delete score', body: `<p><b>${esc(h.course)}</b> · ${esc(h.date)} · ${h.score}</p><ul><li>It's removed from your handicap scores and your handicap recalculates</li></ul><p class="hint" style="margin:0">This can't be undone.</p>` })
+      .then(okd => { if (!okd) return; S.history = S.history.filter(x => x.id !== d.id); S.updatedAt = Date.now(); save(); render(); });
+    return; }
+  if (d.act === 'delRound') return confirmDeleteRound(d.id);
   if (d.act === 'delPost') {
     if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Tap again'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Delete'; } }, 3000); return; }
     return feedAction('delPost', d.id); }
