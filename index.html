@@ -166,6 +166,8 @@ sup{color:var(--green);font-size:10px}
 .modal .mact{justify-content:flex-end;gap:10px;margin-top:14px}.dangerbtn{background:var(--red);border-color:var(--red);color:#fff}
 body.modal-open{overflow:hidden}
 .danger-zone{margin-top:22px;padding-top:12px;border-top:1px solid var(--line)}
+.legal{max-width:720px;margin:0 auto;line-height:1.6}.legal h1{margin:0 0 4px}.legal h2{margin:22px 0 6px;font-size:20px}.legal li{margin:4px 0}
+.danger-zone{gap:16px}
 .orline{display:flex;align-items:center;gap:10px;margin:16px 0 10px;color:var(--mute);font-size:13px}.orline::before,.orline::after{content:'';flex:1;border-top:1px solid var(--line)}
 .getapp{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .frow.me{border-bottom:0;margin-bottom:6px}
@@ -2055,7 +2057,60 @@ function hookChart() {
 /* =========================================================
    8. RENDER + ROUTING – tabs live in the URL hash (#play etc.)
    ========================================================= */
-const VIEWS = { home: viewHome, round: viewRound, social: viewSocialTab, results: viewResults, handicap: viewHandicap, account: viewAccount, rounds: viewRounds,
+// Legal pages. LEGAL.updated changes whenever the wording does. Set LEGAL.email to a support address before launch.
+const LEGAL = { app: 'Strokes', updated: 'December 1, 2026', email: '' };
+const legalContact = () => LEGAL.email ? `email <a href="mailto:${LEGAL.email}">${LEGAL.email}</a>` : 'use the contact link on this site';
+function viewPrivacy() {
+  const A = LEGAL.app;
+  return `<section class="card legal"><h1>Privacy Policy</h1><p class="hint">Last updated ${LEGAL.updated}</p>
+  <p>${A} is a golf scoring and side-games app. This policy explains what we collect, why, and the choices you have. We don't sell your information, and we don't show ads that track you.</p>
+  <h2>What we collect</h2>
+  <ul><li><b>Account details:</b> your email address or phone number, used to sign you in.</li>
+    <li><b>Profile:</b> the name, username, handicap index, GHIN number and Venmo username you choose to add.</li>
+    <li><b>Golf activity:</b> the rounds you set up or join, scores, games, money totals, handicap scores you post, and the courses you search for.</li>
+    <li><b>Social:</b> your friends, groups, feed posts, comments, reactions and notifications.</li>
+    <li><b>Phone alerts:</b> if you turn them on, a notification address your browser creates for this device.</li>
+    <li><b>On your device:</b> the app keeps a copy of your data in your browser so it works with weak signal at the course.</li></ul>
+  <p>If you join a round as a guest, we store only what you type: your name, and optionally your handicap index, Venmo username and GHIN number.</p>
+  <h2>Who can see it</h2>
+  <ul><li>Your friends and people in your groups see your name, username, handicap index, GHIN number and Venmo username, and the rounds you share to the feed.</li>
+    <li>Anyone with a round's link can see that round's players, scores and games while the link is active. Share links only with people you trust.</li>
+    <li>We don't make your information public or searchable, except that people can find you by your exact username, email or phone number to send a friend request.</li></ul>
+  <h2>Services we use</h2>
+  <p>We use a few providers to run ${A}, and they handle data only to provide their service: Supabase (database and sign-in), Vercel (hosting), Twilio (texting sign-in codes), OpenGolfAPI (course search; it receives only your search words), and Apple, Google or Mozilla (delivering phone alerts). Venmo and the USGA's GHIN site open in their own apps or sites under their own privacy policies.</p>
+  <h2>Money</h2>
+  <p>${A} never holds, sends or receives money. It tracks who owes whom and links to Venmo, where you pay each other directly.</p>
+  <h2>Keeping and deleting your data</h2>
+  <p>We keep your data while you have an account. You can delete a round, a score or a feed post at any time. <b>Delete my account</b> on the Account page permanently removes your account and everything tied to it from our servers, and clears the copy on that device. Other players keep their own records of rounds you played together.</p>
+  <h2>Security</h2>
+  <p>Data is sent over encrypted connections, and database rules limit each person to what they're allowed to see. No system is perfectly secure, so please use a strong password.</p>
+  <h2>Age</h2>
+  <p>${A} includes golf betting games and is meant for adults 18 and older. It isn't directed to children, and we don't knowingly collect information from anyone under 13.</p>
+  <h2>Changes and contact</h2>
+  <p>If we change this policy we'll update the date above, and tell you in the app for significant changes. Questions or requests: ${legalContact()}.</p></section>`;
+}
+function viewTerms() {
+  const A = LEGAL.app;
+  return `<section class="card legal"><h1>Terms of Service</h1><p class="hint">Last updated ${LEGAL.updated}</p>
+  <p>By using ${A} you agree to these terms. If you don't agree, please don't use the app.</p>
+  <h2>What ${A} does</h2>
+  <p>${A} keeps score, runs golf side games, and shows who owes whom so your group can settle up. It's for friendly games between people who know each other.</p>
+  <h2>No real-money gambling service</h2>
+  <p>${A} never holds, transfers or guarantees money, and it isn't a betting or gambling service. Any money you settle is between you and the other players, paid through services like Venmo under their own terms. You're responsible for following the laws where you live and play, and you must be 18 or older to use ${A}.</p>
+  <h2>Handicaps and scores</h2>
+  <p>Handicap figures in ${A} are estimates for friendly games. Your official Handicap Index comes from the USGA's GHIN system. Game results depend on the scores entered; check them with your group before settling up.</p>
+  <h2>Your account and content</h2>
+  <p>Keep your sign-in details private; you're responsible for activity on your account. You own what you post. You give us permission to store and show it to the people you share it with, so the app can work. Don't post anything unlawful, harassing or that isn't yours to share, and don't misuse round or group links. We may remove content or suspend accounts that break these terms.</p>
+  <h2>Links you share</h2>
+  <p>Round and group links let anyone who has them view, join, keep score or edit, depending on the link. Share them only with people you trust.</p>
+  <h2>The service</h2>
+  <p>${A} is provided "as is", without warranties of any kind. We work to keep it running and accurate but can't promise it will always be available or error-free. To the fullest extent the law allows, we aren't liable for indirect or consequential losses, or for disputes between players, including money owed. We may change or stop features, and we'll update these terms when we do; continuing to use ${A} means you accept the updated terms.</p>
+  <h2>Ending your use</h2>
+  <p>You can stop using ${A} and delete your account at any time from the Account page.</p>
+  <h2>Law and contact</h2>
+  <p>These terms are governed by the laws of the State of California. Questions: ${legalContact()}.</p></section>`;
+}
+const VIEWS = { home: viewHome, round: viewRound, social: viewSocialTab, results: viewResults, handicap: viewHandicap, account: viewAccount, rounds: viewRounds, privacy: viewPrivacy, terms: viewTerms,
   live: () => shared.role === 'join' && live.data ? joinCardHtml() + (live.data.state?.round?.started ? viewLive() : '') : viewLive(), summary: viewSummary };
 // Invite link page: add yourself to someone's round
 function joinCardHtml() {
@@ -2083,6 +2138,7 @@ function joinCardHtml() {
       <label class="f" style="grid-column:1/-1">GHIN number<input id="jnGhin" inputmode="numeric" maxlength="10" value="${esc(cloud.user ? pf.ghin || '' : '')}" placeholder="optional, so the host can check your index"></label>
       <button class="pri" style="grid-column:1/-1" type="submit" ${live.joining ? 'disabled' : ''}>${live.joining ? 'Adding…' : when ? "I'm in" : 'Add me to the round'}</button>
     </form>${out}${err}
+    <p class="hint" style="margin:6px 0 0">By joining you agree to the <a href="${appUrl()}#terms" target="_blank" rel="noopener">Terms</a> and <a href="${appUrl()}#privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p>
     ${cloud.user ? '' : `<div class="orline"><span>or</span></div>
     <p class="hint" style="margin:0 0 8px">Use a free Strokes account: your handicap and Venmo fill in, the round shows up in your app, and you get the payout summary.</p>
     <div class="grid2"><button data-act="joinWithAccount" data-m="signin">Sign in</button><button class="pri" data-act="joinWithAccount" data-m="signup">Create an account</button></div>`}</section>`;
@@ -3589,7 +3645,7 @@ async function linkAction(kind) {
       if (!ph) return say('Enter a 10-digit US number, or start with + and a country code.', true);
       cloud.busy = true; render();
       const { error } = await cloud.sb.auth.updateUser({ phone: ph });
-      if (error) return say(taken(error.message) ? 'That number already has its own Strokes account. It has to be removed before you can add it here (ask me how).' : "Couldn't send the code. " + error.message, true);
+      if (error) return say(taken(error.message) ? 'That number already has its own Strokes account. It has to be removed before you can add it here (ask me how).' : (/twilio|OTP to provider|unverified|compliance/i.test(error.message) ? "We couldn't text that number right now. Text codes are being fixed; try again later." : "Couldn't send the code. " + error.message), true);
       cloud.linkPhone = ph; cloud.linkCodeSent = true; return say(`We texted a code to ${prettyPhone(ph)}.`, true);
     }
     if (kind === 'phoneVerify') {
@@ -3623,6 +3679,9 @@ async function phoneAction(kind) {
   const ask = msg => { cloud.msg = msg; cloud.busy = false; render(); };
   const friendly = e => { const m = e?.message || '';
     if (/^unsupported phone provider$|phone (provider|signups?) (is |are )?disabled/i.test(m)) return "Phone sign-in isn't switched on for Strokes yet. Use email for now.";
+    // Problems on the texting service's side (trial account, unverified number, sending limits, carrier blocks)
+    if (/twilio|OTP to provider|unverified|compliance|21608|21211|21614|30\d{3}/i.test(m)) return "We couldn't text that number right now. Please use Email to sign up for now; text sign-in is being fixed.";
+    if (/rate limit|too many|security purposes/i.test(m)) return 'Too many tries. Wait a minute, then try again.';
     return 'Couldn\'t send the code. ' + (m || 'Something went wrong. Try again.'); };
   if (kind === 'send') {
     const ph = toE164($('#acPhone')?.value || cloud.phone);
@@ -3719,14 +3778,16 @@ function signInMethods() {
       : `<form id="lkPhoneForm" class="grid4" style="margin-top:8px"><label class="f">Mobile number<input id="lkPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(760) 555-1234" required></label>
           <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Text me a code</button></label></form>`) : '';
   return `<h3 style="margin-top:14px">Ways to sign in</h3>
-    <ul class="list">${row('Email', u.email, 'email', u.new_email)}${row('Phone', u.phone ? prettyPhone(u.phone) : '', 'phone')}</ul>
+    <ul class="list">${row('Email', u.email, 'email', u.new_email)}${PHONE_SIGNIN || u.phone ? row('Phone', u.phone ? prettyPhone(u.phone) : '', 'phone') : ''}</ul>
     ${form}${lm}
     ${u.email || u.new_email ? `<details style="margin-top:6px"><summary>Set or change password</summary>
       <form id="lkPassForm" class="grid4" style="margin-top:8px"><label class="f">New password<input id="lkPass" type="password" autocomplete="new-password" minlength="6" required></label>
         <label class="f">Confirm password<input id="lkPass2" type="password" autocomplete="new-password" minlength="6" required></label>
         <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Save password</button></label></form></details>` : ''}`;
 }
-const methodSeg = () => `<div class="seg seg2" role="group" aria-label="Sign in with" style="margin:0 0 12px;max-width:320px">
+// Text-message sign-in is off until the texting service (Twilio) is upgraded. Flip to true to bring it back.
+const PHONE_SIGNIN = false;
+const methodSeg = () => !PHONE_SIGNIN ? '' : `<div class="seg seg2" role="group" aria-label="Sign in with" style="margin:0 0 12px;max-width:320px">
   ${[['email', 'Email'], ['phone', 'Phone']].map(([k, l]) => `<button type="button" class="${cloud.method === k ? 'on' : ''}" aria-pressed="${cloud.method === k}" data-act="authMethod" data-m="${k}">${l}</button>`).join('')}</div>`;
 /* ---------- Phone alerts (web push) ----------
    Turning alerts on asks the phone for permission, then saves a "push subscription" (an address
@@ -3803,8 +3864,8 @@ function viewAccount() {
     ${signInMethods()}
     <p class="hint" style="margin-top:0">Your players, rounds, handicap history and saved courses sync to every device where you sign in.</p>
     <div class="row" style="margin-top:12px"><button data-act="syncNow">Sync now</button><button class="ghost" data-act="signOut">Sign out</button></div>${msg}
-    <div class="danger-zone"><button class="linkish danger" data-act="deleteAccount">Delete my account</button></div>`;
-  else if (cloud.method === 'phone') acct = `${methodSeg()}<p>Sign in or create an account with your phone number. We'll text you a code; there's no password to remember.</p>
+    <div class="danger-zone row"><a href="#privacy">Privacy Policy</a><a href="#terms">Terms</a><button class="linkish danger end" data-act="deleteAccount">Delete my account</button></div>`;
+  else if (PHONE_SIGNIN && cloud.method === 'phone') acct = `${methodSeg()}<p>Sign in or create an account with your phone number. We'll text you a code; there's no password to remember.</p>
     ${cloud.codeSent ? `<form id="codeForm" class="grid4" style="margin-top:8px">
         <label class="f">Code from the text<input id="acCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required></label>
         <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Verify</button></label></form>
@@ -3820,6 +3881,7 @@ function viewAccount() {
       <label class="f">Confirm password<input id="acPass2" type="password" autocomplete="new-password" minlength="6" required></label>
       <label class="f">&nbsp;<button class="pri" type="submit" ${cloud.busy ? 'disabled' : ''}>Create account</button></label>
     </form>
+    <p class="hint">By creating an account you agree to the <a href="#terms">Terms</a> and <a href="#privacy">Privacy Policy</a>.</p>
     <div class="row" style="margin-top:10px"><span class="hint" style="margin:0">Already have an account?</span><button class="ghost" data-act="mode" data-mode="signin">Sign in instead</button></div>${msg}`;
   else acct = `${methodSeg()}<p>Sign in to keep your games, players and handicap history on every device. Set up a game on your computer, then open Strokes on your phone and it's there.</p>
     <form id="authForm" class="grid4" style="margin-top:8px">

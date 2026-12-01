@@ -1,0 +1,43 @@
+// Runs every *.test.mjs here and checks its output. Each test prints what it saw; the checks below say
+// what a passing run must contain. A test fails if it crashes, logs an error, or misses a check.
+//   node tests/run.mjs            all tests
+//   node tests/run.mjs groups     just tests whose name contains "groups"
+import { spawn } from 'child_process'; import fs from 'fs'; import { fileURLToPath } from 'url';
+const DIR = fileURLToPath(new URL('.', import.meta.url));
+const EXPECT = {
+  'play-round': [/scorecard rows: 6/, /finish button: true/, /after finish -> hash: #summary/],
+  'invite-join': [/jack: You're in ✓/, /nick after signing in: #live \| You're in ✓/, /pat: You're in ✓/, /sam after signup: #live \| You're in ✓/,
+    /nick linked to his account: true/, /started on server: true/, /next round playing: Alex \| Jack still saved: false \| Nick still saved: true/],
+  'phone-alerts': [/card: Phone alerts \| Turn on alerts/, /after on: .*✓ On for this phone/, /after off: .*Alerts are off/, /nick has none: 0/, /declined: Alerts are blocked/],
+  'setup-steps': [/Step 3 of 6 — Where are you playing\?/, /Step 4 of 6 — Who's playing\?/, /everyone set: Green \(M\), Green \(M\), Green \(M\), Green \(M\)/, /strokes summary: Strokes summary \| allowance control: true/],
+  'guest-form': [/name = "Jac" \| ghin = 1234567 \| focused: true \| caret: 3 \| page redrew: true/, /jack: You're in ✓/, /check button: Check GHIN 1234567/],
+  'schedule-invite': [/Step 3 of 3 — Invite your group/, /host invite going: Alexyou, Jack, Kim \| out: Can't make it: Sam/, /playing: Alex, Jack, Kim/, /home again: Edit setup/, /playing line: true/],
+  'groups': [/date box same element: true \| focused: true/, /time box same element: true \| focused: true \| next disabled: false/, /nick after join: Alex, Nick/,
+    /dan after sign in: #social \| You're in Saturday Foursome\. \| members: Alex, Dan, Nick/, /playing after group: Alex, Dan, Nick/],
+  'rounds-delete': [/note gone: true/, /round popup: Delete this round\?/, /cancel kept it: 1/, /esc closes: true/, /after deleting the round: rounds 0 \| tied score left false \| posts 0 \| live 0/],
+  'delete-account': [/cancel keeps account: true/, /after delete: user false \| profile false \| friendships 0 \| local data null \| alex still there true/],
+  'legal-pages': [/privacy: Privacy Policy \| sections: \d+/, /terms: Terms of Service \| sections: \d+/],
+};
+const only = process.argv[2] || '';
+const files = fs.readdirSync(DIR).filter(f => f.endsWith('.test.mjs') && f.includes(only)).sort();
+const run = f => new Promise(res => {
+  const p = spawn(process.execPath, [DIR + f], { cwd: DIR }); let out = '';
+  const kill = setTimeout(() => { p.kill('SIGKILL'); out += '\nTIMED OUT'; }, 300000);
+  p.stdout.on('data', b => out += b); p.stderr.on('data', b => out += b);
+  p.on('close', code => { clearTimeout(kill); res({ code, out }); });
+});
+let failed = 0;
+// run in parallel, a few at a time
+const queue = [...files], results = {};
+await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) { const f = queue.shift(); results[f] = await run(f); } }));
+for (const f of files) {
+  const { code, out } = results[f], name = f.replace('.test.mjs', ''), problems = [];
+  if (code !== 0) problems.push('exited with code ' + code);
+  if (!/ERRORS: (0 )?\[\]/.test(out)) problems.push('logged errors or never finished');
+  for (const re of EXPECT[name] || []) if (!re.test(out)) problems.push('missing: ' + re);
+  if (!EXPECT[name]) problems.push('no checks listed in tests/run.mjs');
+  if (problems.length) { failed++; console.log(`✗ ${name}\n  ${problems.join('\n  ')}\n--- output ---\n${out.split('\n').filter(l => !/^\s+at |Not implemented/.test(l)).slice(-25).join('\n')}\n`); }
+  else console.log(`✓ ${name}`);
+}
+console.log(`\n${files.length - failed}/${files.length} passed`);
+process.exit(failed ? 1 : 0);

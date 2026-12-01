@@ -1,0 +1,19 @@
+# Runs the app's automated tests on every push, so anything that breaks shows up here
+# (a red X on the commit) instead of on the course. Results: GitHub → Actions → Tests.
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - run: npm test

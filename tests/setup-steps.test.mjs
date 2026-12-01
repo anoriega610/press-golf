@@ -1,0 +1,35 @@
+import {JSDOM} from 'jsdom'; import fs from 'fs';
+import { fileURLToPath } from 'url';
+const ROOT = fileURLToPath(new URL('..', import.meta.url)), SHOTS = (process.env.SHOT_DIR || (await import('os')).tmpdir()) + '/';
+const html=fs.readFileSync(ROOT+'index.html','utf8'), courses=fs.readFileSync(ROOT+'courses.json','utf8');
+const errs=[], wait=ms=>new Promise(r=>setTimeout(r,ms));
+const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://s.test/#round',beforeParse(w){
+  w.ResizeObserver=class{observe(){}disconnect(){}}; w.fetch=async()=>({ok:true,json:async()=>JSON.parse(courses)}); w.matchMedia=()=>({matches:false}); w.scrollTo=()=>{}; w.CSS={escape:s=>s};
+  w.addEventListener('error',e=>errs.push(e.message)); w.console.error=(...a)=>errs.push(a.map(x=>x?.message||String(x)).join(' ')); }});
+const w=dom.window,d=w.document,T=s=>[...d.querySelectorAll(s)].map(e=>e.textContent.replace(/\s+/g,' ').trim());
+const click=async(s,ms=60)=>{const el=d.querySelector(s); if(!el) throw new Error('missing '+s+' on '+T('.wizhead h1')[0]); el.click(); await wait(ms);};
+const dump=n=>fs.writeFileSync(SHOTS+'_shot_'+n+'.html','<!doctype html>'+d.documentElement.outerHTML.replace(/<script[\s\S]*?<\/script>/g,''));
+const head=()=>T('.wizhead span')[0]+' — '+T('.wizhead h1')[0];
+await wait(200);
+await click('[data-act=discardRound]'); await click('[data-act=discardRound]');
+console.log(head());
+await click('[data-act=pickFormat][data-f=four]'); console.log(head());
+await click('[data-act=pickEvent][data-e=single]'); console.log(head());
+// choose a built-in course with several tees
+const sel=d.querySelector('#coursePick'); const opts=[...sel.options].filter(o=>o.value); sel.value=opts[3].value; sel.dispatchEvent(new w.Event('change',{bubbles:true})); await wait(80);
+console.log('course tees table:', T('.teetable tbody tr').slice(0,6).join(' | '));
+dump('step_course');
+await click('.stepnav .pri'); console.log(head());
+console.log('tee rows:', T('.teerow .teewho').join(' | '));
+const before=T('.teerow:not(.everyone) .teewho small')[1];
+const btns=[...d.querySelectorAll('.teerow:not(.everyone)')][1].querySelectorAll('.teeopt'); btns[0].click(); await wait(60);
+console.log('player 2 tees changed:', before, '→', T('.teerow:not(.everyone) .teewho small')[1], '| selected:', T('.teerow:not(.everyone):nth-of-type(3) .teeopt.on b').join(''));
+const ev=[...d.querySelectorAll('.teerow.everyone .teeopt')]; ev.at(-1).click(); await wait(60);
+console.log('everyone set:', [...d.querySelectorAll('.teerow:not(.everyone)')].map(r=>r.querySelector('.teeopt.on b')?.textContent.trim()).join(', '));
+ev[1] && d.querySelectorAll('.teerow.everyone .teeopt')[1].click(); await wait(60);
+dump('step_players');
+await click('.stepnav .pri'); console.log(head());
+await click('.stepnav .pri'); console.log(head());
+console.log('strokes summary:', T('main h2').filter(t=>/Strokes/.test(t)).join(','), '| allowance control:', !!d.querySelector('#f-allow'), '| rows:', T('main .list li b').slice(0,4).join(', '));
+dump('step_games');
+console.log('ERRORS:', errs); process.exit(0);
