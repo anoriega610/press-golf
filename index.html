@@ -1015,7 +1015,7 @@ function viewSetup() {
       <tbody>${S.players.map(p => { const on = r.playing.includes(p.id); return `<tr>
         <td><input type="checkbox" id="pl-${p.id}" data-play="${p.id}" ${on ? 'checked' : ''} aria-label="${esc(p.name)} is playing"></td>
         <td><input id="pn-${p.id}" data-p="${p.id}" data-k="name" value="${esc(p.name)}" aria-label="Name" ${p.id === S.meId ? 'disabled' : ''}>${p.id === S.meId ? '<a class="chip good" style="margin-top:4px;text-decoration:none" href="#account">You · edit in Account</a>' : ''}${p.friendId ? `<span class="chip good" style="margin-top:4px">${(() => { const m = social.members.find(x => x.user_id === p.friendId); return m ? (m.status === 'joined' ? 'Joined' : m.status === 'declined' ? 'Declined' : 'Invite sent') : 'Friend'; })()}</span>` : ''}</td>
-        <td><input id="pi-${p.id}" data-p="${p.id}" data-k="index" ${p.id === S.meId ? 'disabled' : ''} inputmode="decimal" value="${showIdx(p.index)}" aria-label="Handicap index"></td>
+        <td><input id="pi-${p.id}" data-p="${p.id}" data-k="index" ${p.id === S.meId ? 'disabled' : ''} inputmode="decimal" value="${showIdx(p.index)}" aria-label="Handicap index">${p.ghin && p.id !== S.meId ? `<button class="linkish" style="margin-top:4px" data-act="checkGhin" data-g="${esc(p.ghin)}">Check GHIN ${esc(p.ghin)}</button>` : ''}</td>
         <td><input id="pv-${p.id}" data-p="${p.id}" data-k="venmo" ${p.id === S.meId ? 'disabled' : ''} placeholder="@username" value="${esc(p.venmo)}" aria-label="Venmo username"></td>
         <td><button class="ghost" data-act="delPlayer" data-id="${p.id}" aria-label="Remove ${esc(p.name)}">Remove</button></td></tr>`; }).join('')}
       </tbody>
@@ -1025,6 +1025,7 @@ function viewSetup() {
       <button data-act="addPlayer">+ Add player</button>
     </div>
     <p class="hint">Enter each player's handicap index from the GHIN app, <a href="https://www.ghin.com/" target="_blank" rel="noopener">ghin.com</a> or 18Birdies. Use + for plus handicaps.</p>
+    ${ghinNote && route() === 'round' ? `<p class="hint">${ghinNote}</p>` : ''}
   </section>
 
   </section>`;
@@ -1143,12 +1144,12 @@ async function pullPlans() {
         if ((r.joinSeen ||= []).includes(j.id)) continue;
         r.joinSeen.push(j.id); changed = true;
         let pl = j.friendId && S.players.find(x => x.friendId === j.friendId);
-        if (!pl) { pl = { id: j.id, name: j.name, index: j.index ?? 18, venmo: j.venmo || '', friendId: j.friendId || undefined, guest: !j.friendId || undefined }; S.players.push(pl); }
+        if (!pl) { pl = { id: j.id, name: j.name, index: j.index ?? 18, venmo: j.venmo || '', ghin: j.ghin || undefined, friendId: j.friendId || undefined, guest: !j.friendId || undefined }; S.players.push(pl); }
         if (!r.playing.includes(pl.id)) { r.playing.push(pl.id); r.scores[pl.id] = HOLES.map(() => null); }
       }
     }
   } finally { pullPlans.busy = false; pullPlans.at = Date.now(); }
-  if (changed) { S.updatedAt = Date.now(); saveLocal(); pushUp(); if (route() === 'home') render(); }
+  if (changed) { S.updatedAt = Date.now(); saveLocal(); pushUp(); if (route() === 'home') bgRender(); }
 }
 // Calendar links: an .ics file (Apple, Outlook, most phones) and Google Calendar
 function calLinks(code, sc, course, host) {
@@ -1932,6 +1933,7 @@ function joinCardHtml() {
       <label class="f" style="grid-column:1/-1">Your name<input id="jnName" value="${esc(cloud.user ? pf.name || '' : '')}" maxlength="30" autocomplete="name" required></label>
       <label class="f">Handicap index<input id="jnIdx" inputmode="decimal" value="${esc(cloud.user && pf.index != null ? showIdx(pf.index) : '')}" placeholder="e.g. 14.2"></label>
       <label class="f">Venmo username<input id="jnVenmo" value="${esc(cloud.user ? pf.venmo || '' : '')}" placeholder="optional"></label>
+      <label class="f" style="grid-column:1/-1">GHIN number<input id="jnGhin" inputmode="numeric" maxlength="10" value="${esc(cloud.user ? pf.ghin || '' : '')}" placeholder="optional, so the host can check your index"></label>
       <button class="pri" style="grid-column:1/-1" type="submit" ${live.joining ? 'disabled' : ''}>${live.joining ? 'Adding…' : when ? "I'm in" : 'Add me to the round'}</button>
     </form>${out}${err}
     ${cloud.user ? '' : `<div class="orline"><span>or</span></div>
@@ -1951,7 +1953,7 @@ function getAppCard() {
 async function joinAsMe() {
   const pf = prof(), name = pf.name || cloud.user?.user_metadata?.name || (cloud.user?.email || '').split('@')[0] || 'Player';
   live.joining = true; live.joinErr = ''; render();
-  const { data, error } = await cloud.sb.rpc('round_add_player', { code: live.code, pname: name, pindex: pf.index ?? null, pvenmo: pf.venmo || '' });
+  const { data, error } = await cloud.sb.rpc('round_add_player', { code: live.code, pname: name, pindex: pf.index ?? null, pvenmo: pf.venmo || '', pghin: pf.ghin || '' });
   live.joining = false;
   if (error) { live.joinErr = error.message || 'Couldn\'t add you. Try again.'; return render(); }
   store.set('strokes-joined-' + live.code, data); store.set('strokes-out-' + live.code, null); ping(live.id); render();
@@ -1964,12 +1966,12 @@ async function joinDecline() {
   store.set('strokes-out-' + live.code, '1'); ping(live.id); render();
 }
 async function joinPlay() {
-  const name = $('#jnName').value.trim(), raw = $('#jnIdx').value.trim(), venmo = $('#jnVenmo').value.trim().replace(/^@/, '');
+  const name = $('#jnName').value.trim(), raw = $('#jnIdx').value.trim(), venmo = $('#jnVenmo').value.trim().replace(/^@/, ''), ghin = $('#jnGhin').value.replace(/\D/g, '');
   const index = raw === '' ? null : raw.startsWith('+') ? -parseFloat(raw.slice(1)) : parseFloat(raw);
   if (!name) { live.joinErr = 'Add your name.'; return render(); }
   if (raw && !Number.isFinite(index)) { live.joinErr = 'Handicap index should be a number, like 14.2 (or +2.1).'; return render(); }
   live.joining = true; live.joinErr = ''; render();
-  const { data, error } = await cloud.sb.rpc('round_add_player', { code: live.code, pname: name, pindex: index, pvenmo: venmo });
+  const { data, error } = await cloud.sb.rpc('round_add_player', { code: live.code, pname: name, pindex: index, pvenmo: venmo, pghin: ghin });
   live.joining = false;
   if (error) { live.joinErr = error.message || 'Couldn\'t add you. Try again.'; return render(); }
   store.set('strokes-joined-' + live.code, data); ping(live.id); render();
@@ -1990,6 +1992,20 @@ function render() {
   $('#view').innerHTML = VIEWS[t]();
   if (t === 'handicap') hookChart();
   rtMe(); rtRounds();
+}
+// Redraw for a background refresh (polling, live updates, sync) without wiping what someone is typing:
+// fields they've changed keep their text, and the cursor stays where it was
+function bgRender() {
+  const view = $('#view'), act = document.activeElement;
+  const kept = view ? [...view.querySelectorAll('input[id], textarea[id], select[id]')].filter(el =>
+      /^(checkbox|radio)$/.test(el.type) ? el.checked !== el.defaultChecked
+      : el.tagName === 'SELECT' ? [...el.options].some(o => o.selected !== o.defaultSelected)
+      : el.value !== el.defaultValue)
+    .map(el => ({ id: el.id, v: el.value, c: el.checked })) : [];
+  const focus = act && view?.contains(act) && act.id ? { id: act.id, a: act.selectionStart, b: act.selectionEnd } : null;
+  render();
+  kept.forEach(k => { const el = document.getElementById(k.id); if (!el) return; if (/^(checkbox|radio)$/.test(el.type)) el.checked = k.c; else el.value = k.v; });
+  if (focus) { const el = document.getElementById(focus.id); if (el) { el.focus(); try { if (focus.a != null) el.setSelectionRange(focus.a, focus.b); } catch (_) {} } }
 }
 // Re-render after the browser has moved focus, then put focus back where it was
 function renderSoon() { setTimeout(() => { const id = document.activeElement?.id; render(); if (id) document.getElementById(id)?.focus(); }, 0); }
@@ -2538,7 +2554,7 @@ async function syncDown() {
   if (error) { console.error(error); pill('Sync problem: ' + localLabel().toLowerCase()); return; }
   const remote = data && valid(data.data);
   if (remote && (S.sample || (remote.updatedAt || 0) > (S.updatedAt || 0))) {
-    S = remote; saveLocal(); render(); pill('Synced');
+    S = remote; saveLocal(); bgRender(); pill('Synced');
   } else if (!S.sample) await pushUp();
   else pill('Synced');
   loadSocial();
@@ -2608,7 +2624,7 @@ const social = { ready: false, missing: false, feedMissing: false, profile: null
   notes: [], posts: [], comments: [], reactions: [], live: [], members: [] };
 const tableMissing = e => ['42P01', 'PGRST205', 'PGRST202', '42883'].includes(e?.code) || /does not exist|could not find/i.test(e?.message || '');
 async function loadSocial() {
-  try { await loadSocialInner(); } catch (e) { console.error('Friends unavailable', e); social.missing = tableMissing(e); render(); }
+  try { await loadSocialInner(); } catch (e) { console.error('Friends unavailable', e); social.missing = tableMissing(e); bgRender(); }
 }
 async function loadSocialInner() {
   if (!cloud.user) return;
@@ -2902,7 +2918,7 @@ async function fetchLive() {
   }
   if (error || !data) { live.err = error ? 'Couldn\'t load this round. ' + (error.message || '') : 'This round link isn\'t valid anymore.'; }
   else { live.data = data; live.at = Date.now(); live.err = ''; }
-  if (route() === 'live') render();
+  if (route() === 'live') bgRender();
 }
 
 /* ---------- Shared rounds: score-keepers and editors working on someone else's round ----------
@@ -3019,10 +3035,10 @@ async function pullHostRound() {
     if ((r.joinSeen ||= []).includes(j.id)) continue;
     r.joinSeen.push(j.id);
     if (j.friendId && S.players.some(p => p.friendId === j.friendId)) { const p = S.players.find(x => x.friendId === j.friendId); if (!r.playing.includes(p.id)) { r.playing.push(p.id); r.scores[p.id] ||= HOLES.map(() => null); placeNew(p.id); } continue; }
-    S.players.push({ id: j.id, name: j.name, index: j.index ?? 18, venmo: j.venmo || '', friendId: j.friendId || undefined, guest: !j.friendId || undefined });
+    S.players.push({ id: j.id, name: j.name, index: j.index ?? 18, venmo: j.venmo || '', ghin: j.ghin || undefined, friendId: j.friendId || undefined, guest: !j.friendId || undefined });
     r.playing.push(j.id); r.scores[j.id] = HOLES.map(() => null); placeNew(j.id);
   }
-  if (JSON.stringify([S.players, r]) !== before) { S.updatedAt = Date.now(); saveLocal(); if (cloud.user) pushUp(); if (['round', 'home', 'results'].includes(route())) render(); }
+  if (JSON.stringify([S.players, r]) !== before) { S.updatedAt = Date.now(); saveLocal(); if (cloud.user) pushUp(); if (['round', 'home', 'results'].includes(route())) bgRender(); }
 }
 
 /* ---------- Instant updates (Supabase Realtime) ----------

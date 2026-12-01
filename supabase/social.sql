@@ -517,7 +517,8 @@ grant execute on function public.round_pick(text, text, text) to anon, authentic
 
 
 -- 15) Invite links: people add themselves to a round's player list (the host's app picks them up)
-create or replace function public.round_add_player(code text, pname text, pindex numeric, pvenmo text) returns text
+drop function if exists public.round_add_player(text, text, numeric, text);   -- replaced by the version with a GHIN number
+create or replace function public.round_add_player(code text, pname text, pindex numeric, pvenmo text, pghin text default '') returns text
 language plpgsql security definer set search_path = public as $$
 declare r public.live_rounds; pid text; me uuid := auth.uid(); j jsonb; nm text := left(trim(coalesce(pname, '')), 30);
 begin
@@ -534,7 +535,7 @@ begin
   pid := 'j' || substr(md5(gen_random_uuid()::text), 1, 8);
   update public.live_rounds
     set state = jsonb_set(state, '{joins}', j || jsonb_build_array(jsonb_build_object('id', pid, 'name', nm, 'index', pindex,
-                'venmo', left(coalesce(pvenmo, ''), 40), 'friendId', me))), updated_at = now()
+                'venmo', left(coalesce(pvenmo, ''), 40), 'ghin', left(regexp_replace(coalesce(pghin, ''), '\D', '', 'g'), 10), 'friendId', me))), updated_at = now()
     where id = r.id;
   if me is not null and me <> r.host then
     insert into public.round_members (round_id, user_id, status) values (r.id, me, 'joined')
@@ -544,8 +545,8 @@ begin
   end if;
   return pid;
 end $$;
-revoke execute on function public.round_add_player(text, text, numeric, text) from public;
-grant execute on function public.round_add_player(text, text, numeric, text) to anon, authenticated;
+revoke execute on function public.round_add_player(text, text, numeric, text, text) from public;
+grant execute on function public.round_add_player(text, text, numeric, text, text) to anon, authenticated;
 
 
 -- 16) Scheduled rounds: "Can't make it" from the invite page (the host sees who's out)
