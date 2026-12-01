@@ -62,7 +62,8 @@ export function makeServer(){
         if(st.op==='delete'){ db[t]=T.filter(r=>!(match(r)&&visible[t](r,u)&&canDelete[t]?.(r,u))); if(t==='posts'){ const ids=new Set(db.posts.map(p=>p.id)); db.comments=db.comments.filter(c=>ids.has(c.post_id)); db.reactions=db.reactions.filter(c=>ids.has(c.post_id)); } return {data:null,error:null}; } }
       return b; }
     return { auth:{ onAuthStateChange(f){subs.push(f);return{data:{subscription:{}}}},
-        async signInWithPassword({email,password}){ const usr=db.users[email]; if(!usr||usr.password!==password) return {data:{},error:{message:'Invalid login credentials'}}; session={user:{id:usr.id,email}}; emit('SIGNED_IN'); return {data:{session},error:null}; },
+        async resend(o){ (db.resent ||= []).push(o.email); return {data:{},error:null}; },
+        async signInWithPassword({email,password}){ const usr=db.users[email]; if(!usr||usr.password!==password) return {data:{},error:{message:'Invalid login credentials'}}; if(usr.unconfirmed) return {data:{},error:{message:'Email not confirmed'}}; session={user:{id:usr.id,email}}; emit('SIGNED_IN'); return {data:{session},error:null}; },
         async signUp(o){ const e=o&&db.users[o.email]; if(e&&db.autoConfirm){ session={user:{id:e.id,email:o.email,phone:e.phone||null}}; emit('SIGNED_IN'); return {data:{session,user:session.user},error:null}; } return{data:{},error:null}},
         async signInWithOtp({phone}){ if(!db.smsEnabled) return {data:{},error:{message:'Unsupported phone provider'}}; db.sentCode={phone,code:'123456'}; return {data:{},error:null}; },
         async verifyOtp({phone,token,type}){ if(!db.sentCode||db.sentCode.phone!==phone||token!==db.sentCode.code) return {data:{},error:{message:'Token has expired or is invalid'}};

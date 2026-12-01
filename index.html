@@ -168,6 +168,7 @@ body.modal-open{overflow:hidden}
 .danger-zone{margin-top:22px;padding-top:12px;border-top:1px solid var(--line)}
 .legal{max-width:720px;margin:0 auto;line-height:1.6}.legal h1{margin:0 0 4px}.legal h2{margin:22px 0 6px;font-size:20px}.legal li{margin:4px 0}
 .danger-zone{gap:16px}
+.resend{margin-top:8px;padding:12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
 .orline{display:flex;align-items:center;gap:10px;margin:16px 0 10px;color:var(--mute);font-size:13px}.orline::before,.orline::after{content:'';flex:1;border-top:1px solid var(--line)}
 .getapp{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .frow.me{border-bottom:0;margin-bottom:6px}
@@ -2281,6 +2282,7 @@ function onClick(e) {
     cloud.typoFix = null; cloud.msg = ''; render();
     const e1 = $('#acEmail'); if (e1) e1.value = cloud.email; if ($('#acPass')) $('#acPass').value = pw; if ($('#acPass2')) $('#acPass2').value = pw2;
     return authAction(cloud.mode === 'signup' ? 'signUp' : 'signIn'); }
+  if (d.act === 'resendConfirm') return resendConfirm();
   if (d.act === 'wrongEmail') { cloud.mode = 'signup'; cloud.pendingEmail = null; cloud.email = ''; cloud.msg = ''; render(); $('#acEmail')?.focus(); return; }
   if (d.act === 'authMethod') { cloud.method = d.m; cloud.msg = ''; return render(); }
   if (d.act === 'phoneRestart') return phoneAction('restart');
@@ -3779,10 +3781,25 @@ async function authAction(kind) {
     if (/security purposes|after \d+ seconds/i.test(m)) return ask('One moment: that was tapped twice. Wait a few seconds, then try once more.');
     if (/email rate limit|over_email_send_rate_limit/i.test(m)) return ask('Too many sign-up emails were sent in the last hour. Try again in a little while.');
     if (/already registered|already been registered/i.test(m)) { cloud.mode = 'signin'; return ask('That email already has an account. Sign in instead (or tap Forgot password).'); }
+    if (/not confirmed/i.test(m)) { cloud.pendingEmail = email; return ask(`${email} hasn't been confirmed yet. Tap the link in the confirmation email, or send a new one below.`); }
     ask(m || 'Something went wrong. Try again.');
   }
 }
 
+// Send the sign-up confirmation email again (Supabase allows one a minute per address)
+async function resendConfirm() {
+  const email = cloud.pendingEmail; if (!email || cloud.resendWait) return;
+  const { error } = await cloud.sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: location.origin + '/' } });
+  if (error) {
+    const sec = +(/(\d+) seconds/.exec(error.message || '') || [])[1];
+    cloud.msg = sec ? `You can send another in ${sec} seconds.` : /rate limit/i.test(error.message) ? 'Too many emails were sent in the last hour. Try again in a little while.' : 'Couldn\'t send it: ' + error.message;
+    return render();
+  }
+  cloud.msg = `Sent a new confirmation link to ${email}. It can take a minute to arrive.`;
+  cloud.resendWait = 60; render();
+  const tick = setInterval(() => { cloud.resendWait--; if (cloud.resendWait <= 0) { cloud.resendWait = 0; clearInterval(tick); }
+    const b = $('[data-act=resendConfirm]'); if (b) { b.disabled = cloud.resendWait > 0; b.textContent = cloud.resendWait > 0 ? `Sent. Try again in ${cloud.resendWait}s` : 'Resend confirmation email'; } }, 1000);
+}
 // Delete my account: the account and everything tied to it, then this device's copy too
 async function deleteAccount() {
   const owned = (social.groups || []).filter(g => g.owner === cloud.user?.id).length;
@@ -3900,9 +3917,11 @@ function viewAccount() {
           <ol><li>Tap the <b>Share</b> button (the square with an arrow pointing up).</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. Strokes now has its own icon.</li></ol>`
       : `<p>Open your browser's menu (⋮ or ⋯) and choose <b>Install app</b> or <b>Add to Home screen</b>. On iPhone, use Safari's Share button, then <b>Add to Home Screen</b>.</p>`}
   </section>`;
-  const msg = (cloud.msg ? `<p class="${/check your email|sent a confirmation|created|updated|signed out|we texted/i.test(cloud.msg) ? 'hint' : 'warn'}">${esc(cloud.msg)}</p>` : '')
+  const msg = (cloud.msg ? `<p class="${/check your email|sent a confirmation|sent a new confirmation|created|updated|signed out|we texted/i.test(cloud.msg) ? 'hint' : 'warn'}">${esc(cloud.msg)}</p>` : '')
     + (cloud.typoFix && !cloud.user ? `<div class="row" style="margin-top:-4px"><button class="pri" data-act="typoUse">Use ${esc(cloud.typoFix)}</button><button class="ghost" data-act="typoKeep">No, ${esc(cloud.email)} is right</button></div>` : '')
-    + (cloud.pendingEmail && !cloud.user && cloud.mode === 'signin' ? `<p class="hint">Not getting it? Check spam. Typed it wrong? <button class="linkish" data-act="wrongEmail">Start over with a different email</button></p>` : '');
+    + (cloud.pendingEmail && !cloud.user && cloud.mode === 'signin' ? `<div class="resend"><p class="hint" style="margin:0 0 8px">Didn't get the email? Check spam first.</p>
+        <div class="row"><button data-act="resendConfirm" ${cloud.resendWait ? 'disabled' : ''}>${cloud.resendWait ? `Sent. Try again in ${cloud.resendWait}s` : 'Resend confirmation email'}</button>
+        <button class="linkish" data-act="wrongEmail">Use a different email</button></div></div>` : '');
   let acct;
   if (!cloud.sb) acct = `<p>Accounts aren't switched on for this site yet, so everything saves on this device only.</p>
     <p class="hint">Site owner: add your Supabase project URL and anon key to <code>config.js</code>.</p>`;
