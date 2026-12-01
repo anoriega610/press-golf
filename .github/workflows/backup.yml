@@ -1,0 +1,57 @@
+# Nightly database backup.
+# Copies the app's data (accounts, profiles, rounds, groups, everything) every night, compresses it,
+# and encrypts it with a passphrase only you know, then keeps it for 30 days under
+# GitHub → Actions → Database backup → (a run) → Artifacts.
+# The repo is public, so the file is useless to anyone without the passphrase.
+#
+# Needs two repository secrets (Settings → Secrets and variables → Actions):
+#   SUPABASE_DB_URL     the Session pooler connection string (already set for database updates)
+#   BACKUP_PASSPHRASE   a long passphrase; keep a copy in your password manager. Lose it and the backups can't be opened.
+#
+# To restore (or just look inside), download the artifact, unzip it, then:
+#   gpg --decrypt strokes-backup-DATE.sql.gz.gpg | gunzip > backup.sql
+# and load it into a Postgres database with: psql "CONNECTION STRING" -f backup.sql
+name: Database backup
+on:
+  schedule:
+    - cron: '17 10 * * *'   # every day at 10:17 UTC (about 2:17 am in California)
+  workflow_dispatch:
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check the secrets are set
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          [ -n "$DB_URL" ] || { echo "::error::SUPABASE_DB_URL isn't set"; exit 1; }
+          [ -n "$PASS" ] || { echo "::error::BACKUP_PASSPHRASE isn't set. Add it under Settings → Secrets and variables → Actions."; exit 1; }
+          [ ${#PASS} -ge 16 ] || { echo "::error::BACKUP_PASSPHRASE should be at least 16 characters"; exit 1; }
+      - name: Install the Postgres tools (version 17 reads any older server too)
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17 > /dev/null
+      - name: Back up, compress and encrypt
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -o pipefail
+          umask 077
+          F="strokes-backup-$(date -u +%Y-%m-%d).sql.gz.gpg"
+          /usr/lib/postgresql/17/bin/pg_dump "$DB_URL" --schema=public --schema=auth --no-owner --no-privileges \
+            | gzip -9 \
+            | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 -o "$F" 3<<<"$PASS"
+          [ -s "$F" ] || { echo "::error::The backup came out empty"; exit 1; }
+          echo "FILE=$F" >> "$GITHUB_ENV"
+          echo "Backup size: $(du -h "$F" | cut -f1)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.FILE }}
+          path: ${{ env.FILE }}
+          retention-days: 30
+          if-no-files-found: error
