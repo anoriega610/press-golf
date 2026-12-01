@@ -51,7 +51,7 @@ Everything always saves on the device. With accounts switched on, signed-in play
 To switch accounts on:
 1. Create a free project at supabase.com.
 2. In the project, open **SQL Editor → New query**, paste everything from `supabase/setup.sql`, and click **Run**.
-3. Under **Authentication → URL Configuration**, set **Site URL** to your Strokes address (for example `https://press-golf-kappa.vercel.app`).
+3. Under **Authentication → URL Configuration**, set **Site URL** to your Strokes address (for example `https://strokes-golf-games.vercel.app`).
 4. Copy the **Project URL** and the **publishable** (or **anon public**) key from **Project Settings → API Keys / Data API** into `config.js`. Never use the secret or service_role key here.
 
 Sync rule: whichever copy was changed most recently wins. Each person's data is one row, protected so only they can read or change it.

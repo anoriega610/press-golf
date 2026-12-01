@@ -24,7 +24,7 @@ const rpc = (fn, body) => fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {
 
 export default async function handler(req, res) {
   if (!SERVICE || !PRIVATE) return res.status(501).json({ configured: false, error: 'Phone notifications are not set up yet.' });
-  webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'https://press-golf-kappa.vercel.app', VAPID_PUBLIC, PRIVATE);
+  webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'https://strokes-golf-games.vercel.app', VAPID_PUBLIC, PRIVATE);
   const r = await rpc('push_claim');
   if (!r.ok) return res.status(502).json({ error: 'Could not read the queue: ' + (await r.text()).slice(0, 200) });
   const due = await r.json();

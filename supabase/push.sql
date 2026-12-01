@@ -150,7 +150,9 @@ grant execute on function public.push_drop(text) to service_role;
 -- 5) The every-minute job (pg_cron + pg_net, both built into Supabase)
 create table if not exists public.push_settings (id int primary key default 1 check (id = 1), site text not null);
 alter table public.push_settings enable row level security;   -- no policies: only the database itself reads it
-insert into public.push_settings (site) values ('https://press-golf-kappa.vercel.app') on conflict (id) do nothing;
+insert into public.push_settings (site) values ('https://strokes-golf-games.vercel.app') on conflict (id) do nothing;
+-- moved from the app's first address
+update public.push_settings set site = 'https://strokes-golf-games.vercel.app' where site = 'https://press-golf-kappa.vercel.app';
 
 create or replace function public.push_tick() returns void
 language plpgsql security definer set search_path = public as $$
