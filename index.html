@@ -130,6 +130,15 @@ sup{color:var(--green);font-size:10px}
 .pwhen b{font:700 17px/1.2 var(--serif);white-space:nowrap}.pwhen span{font-size:13px;color:var(--mute)}
 .jwhen{font-size:17px;margin:2px 0 8px}.jwhen b{font-family:var(--serif)}
 .cal{margin-top:10px}.startbar.plan .cal{margin-top:8px}
+.teetable{width:100%;border-collapse:collapse;font-size:15px}.teetable th{font-weight:600;color:var(--mute);font-size:13px;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.teetable td{padding:9px 8px;border-bottom:1px solid var(--line)}.teetable .num{text-align:right;font-variant-numeric:tabular-nums}
+.tdot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px;box-shadow:inset 0 0 0 1px rgba(20,37,28,.35)}
+.teerow{padding:12px 0;border-top:1px solid var(--line)}.teerow:first-of-type{border-top:0}.teerow.everyone{background:var(--bg);margin:0 -14px;padding:12px 14px;border-radius:12px;border-top:0}
+.teewho{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}.teewho small{color:var(--mute);font-size:13px}
+.teeopts{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
+.teeopt{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+.teeopt b{font-size:14px;display:flex;align-items:center}.teeopt span{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.teeopt.on{background:var(--green);border-color:var(--green);color:var(--bg)}.teeopt.on span{color:var(--on-green)}
 .orline{display:flex;align-items:center;gap:10px;margin:16px 0 10px;color:var(--mute);font-size:13px}.orline::before,.orline::after{content:'';flex:1;border-top:1px solid var(--line)}
 .getapp{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .frow.me{border-bottom:0;margin-bottom:6px}
@@ -400,6 +409,10 @@ function applyCourse(r, c) {
   const pick = (men.length ? men : r.tees.map((t, i) => ({ t, i }))).sort((a, b) => Math.abs(a.t.yards - 6300) - Math.abs(b.t.yards - 6300))[0];
   r.teeIdx = pick ? pick.i : 0; r.ptee = {};
 }
+// A small colour swatch from the tee's name (Blue, Black, Gold…); grey when the name isn't a colour
+const TEE_COLORS = { black: '#1d1d1d', blue: '#2557a7', white: '#ffffff', gold: '#c9a24d', yellow: '#e6c229', red: '#b3302a', green: '#2f7d4f', silver: '#b8bcc2', orange: '#d9772b', copper: '#b06a3b', purple: '#6a4c9c', tan: '#c8a97e', combo: 'linear-gradient(90deg,#2557a7 50%,#ffffff 50%)' };
+const teeDot = t => { const k = Object.keys(TEE_COLORS).find(c => new RegExp('\\b' + c, 'i').test(t.name)); return `<span class="tdot" style="background:${k ? TEE_COLORS[k] : 'var(--line)'}" aria-hidden="true"></span>`; };
+const rate1 = x => Number.isFinite(+x) ? (+x).toFixed(1) : x;   // course rating always shows one decimal (69.0)
 const teeLabel = t => `${t.name}${t.yards ? ' · ' + t.yards.toLocaleString() + ' yds' : ''} · ${t.rating} / ${t.slope}`;
 function newGame(type) {
   const G = GAMES[type], opts = {};
@@ -962,12 +975,15 @@ function viewSetup() {
           ${Object.keys(byCity).sort().map(city => `<optgroup label="${esc(city)}">${byCity[city].map(opt).join('')}</optgroup>`).join('')}
           <option value="" ${r.courseId ? '' : 'selected'}>Not listed: enter it myself</option>
         </select></label>
-      <label class="f" style="grid-column:span 2">Default tees for the round
-        <select id="teePick" data-teeidx="1">${r.tees.map((t, i) => `<option value="${i}" ${i === r.teeIdx ? 'selected' : ''}>${esc(teeLabel(t))}</option>`).join('')}</select></label>
       ${r.courseId ? '' : `<label class="f" style="grid-column:span 2">Name for this course<input id="f-course" data-f="courseName" value="${esc(r.courseName)}" placeholder="e.g. Rancho Santa Fe CC"></label>`}
     </div>
 
-    <details style="margin-top:12px" ${r.courseId ? '' : 'open'}><summary>Tees, ratings and slopes (${r.tees.length})</summary>
+    <h3 style="margin:16px 0 6px">Tees</h3>
+    <table class="teetable"><thead><tr><th>Tee</th><th class="num">Yards</th><th class="num">Rating</th><th class="num">Slope</th><th class="num">Par</th></tr></thead><tbody>
+      ${r.tees.map(t => `<tr><td>${teeDot(t)}<b>${esc(t.name)}</b></td><td class="num">${t.yards ? t.yards.toLocaleString() : '–'}</td><td class="num">${rate1(t.rating)}</td><td class="num">${t.slope}</td><td class="num">${sum(r.pars)}</td></tr>`).join('')}
+    </tbody></table>
+    <p class="hint" style="margin:6px 0 0">Each player picks their tees on the next step.</p>
+    <details style="margin-top:12px" ${r.courseId ? '' : 'open'}><summary>Edit tees, ratings and slopes</summary>
       <table class="stack" style="margin-top:8px"><thead><tr><th>Tee</th><th>Course rating</th><th>Slope</th><th>Yards</th><th></th></tr></thead><tbody>
       ${r.tees.map((t, i) => `<tr>
         <td><input id="tn-${i}" data-tee="${i}" data-k="name" value="${esc(t.name)}" aria-label="Tee name"></td>
@@ -995,27 +1011,20 @@ function viewSetup() {
   <section class="card">
     <h2>Players</h2>
     <table class="stack">
-      <thead><tr><th>Playing</th><th>Name</th><th>Handicap index</th><th>Tees</th><th>Venmo username</th><th class="num">Course hcp</th><th class="num">Gets strokes</th><th></th></tr></thead>
+      <thead><tr><th>Playing</th><th>Name</th><th>Handicap index</th><th>Venmo username</th><th></th></tr></thead>
       <tbody>${S.players.map(p => { const on = r.playing.includes(p.id); return `<tr>
         <td><input type="checkbox" id="pl-${p.id}" data-play="${p.id}" ${on ? 'checked' : ''} aria-label="${esc(p.name)} is playing"></td>
         <td><input id="pn-${p.id}" data-p="${p.id}" data-k="name" value="${esc(p.name)}" aria-label="Name" ${p.id === S.meId ? 'disabled' : ''}>${p.id === S.meId ? '<a class="chip good" style="margin-top:4px;text-decoration:none" href="#account">You · edit in Account</a>' : ''}${p.friendId ? `<span class="chip good" style="margin-top:4px">${(() => { const m = social.members.find(x => x.user_id === p.friendId); return m ? (m.status === 'joined' ? 'Joined' : m.status === 'declined' ? 'Declined' : 'Invite sent') : 'Friend'; })()}</span>` : ''}</td>
         <td><input id="pi-${p.id}" data-p="${p.id}" data-k="index" ${p.id === S.meId ? 'disabled' : ''} inputmode="decimal" value="${showIdx(p.index)}" aria-label="Handicap index"></td>
-        <td><select id="pt-${p.id}" data-ptee="${p.id}" aria-label="Tees for ${esc(p.name)}">
-          <option value="">Default (${esc(dt.name)})</option>
-          ${r.tees.map((t, i) => `<option value="${i}" ${r.ptee[p.id] === i ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></td>
         <td><input id="pv-${p.id}" data-p="${p.id}" data-k="venmo" ${p.id === S.meId ? 'disabled' : ''} placeholder="@username" value="${esc(p.venmo)}" aria-label="Venmo username"></td>
-        <td class="num">${courseHcp(p.index, teeOf(p.id), r.pars)}</td>
-        <td class="num">${on ? c.hcp[p.id] : '–'}</td>
         <td><button class="ghost" data-act="delPlayer" data-id="${p.id}" aria-label="Remove ${esc(p.name)}">Remove</button></td></tr>`; }).join('')}
       </tbody>
     </table>
     <div class="row" style="margin-top:12px">
       ${friendPicker()}
       <button data-act="addPlayer">+ Add player</button>
-      <label class="f" style="width:170px">Handicap allowance<select id="f-allow" data-f="allowance">${[100,95,90,85,80,75].map(a => `<option ${a === r.allowance ? 'selected' : ''} value="${a}">${a}%</option>`).join('')}</select></label>
-      <label class="chk"><input type="checkbox" id="f-offlow" data-f="offLow" ${r.offLow ? 'checked' : ''}> Play off the low man</label>
     </div>
-    <p class="hint">Enter each player's handicap index from the GHIN app, <a href="https://www.ghin.com/" target="_blank" rel="noopener">ghin.com</a> or 18Birdies. Use + for plus handicaps. "Off the low man" means the best player plays at scratch and everyone else gets the difference.</p>
+    <p class="hint">Enter each player's handicap index from the GHIN app, <a href="https://www.ghin.com/" target="_blank" rel="noopener">ghin.com</a> or 18Birdies. Use + for plus handicaps.</p>
   </section>
 
   </section>`;
@@ -1023,7 +1032,7 @@ function viewSetup() {
   const next = STEPS[idx + 1], prev = STEPS[idx - 1], pick = step === 'format' || step === 'event', block = stepBlock(step, c);
   const head = `<section class="card wizhead"><span class="hint" style="margin:0">Step ${idx + 1} of ${STEPS.length}${isStarted() ? ' · editing the round in progress' : ''}</span>
     <h1>${stepTitle(step)}</h1>${stepSub(step) ? `<p class="hint" style="margin:4px 0 0">${stepSub(step)}</p>` : ''}</section>`;
-  const body = { when: whenCard, format: formatCard, event: eventCard, players: () => inviteCard() + playersCard, teams: () => teamsCard(c), games: () => gamesCard(c),
+  const body = { when: whenCard, format: formatCard, event: eventCard, players: () => inviteCard() + playersCard + teesCard(c), teams: () => teamsCard(c), games: () => gamesCard(c) + strokesView(c, true),
     cup: () => cupSetupCard(), course: () => courseCard, pairings: () => R().event === 'cup' ? cupPairingsCard() : groupsCard(c) }[step]();
   const nav = `<div class="row stepnav">${prev ? `<button data-act="step" data-s="${prev}">← Back</button>` : ''}
     ${next && !pick ? `<button class="pri end" data-act="step" data-s="${next}" ${block ? 'disabled' : ''}>Next →</button>` : ''}</div>
@@ -1032,16 +1041,33 @@ function viewSetup() {
   const bottom = isStarted() ? startBar(c) : !next && R().sched ? planBar(c) : !next && R().event !== 'cup' ? startBar(c) : '';
   return `${head}${cupTop}${body}${nav}${bottom}`;
 }
+// Players step: each player picks their tees, with yardage, course rating and slope on every option
+function teesCard(c) {
+  const r = R(), ids = c.ids; if (!ids.length) return '';
+  const pick = pid => r.ptee[pid] ?? r.teeIdx;
+  const opt = (pid, t, i, on) => `<button type="button" class="teeopt ${on ? 'on' : ''}" aria-pressed="${on}" data-act="setTee" data-p="${pid}" data-i="${i}">
+      <b>${teeDot(t)}${esc(t.name)}</b><span>${t.yards ? t.yards.toLocaleString() + ' yds' : '–'}</span><span>${rate1(t.rating)} / ${t.slope}</span></button>`;
+  const same = ids.every(i => pick(i) === pick(ids[0])) ? pick(ids[0]) : -1;
+  return `<section class="card"><h2>Tees</h2>
+    <p class="hint" style="margin:0 0 10px">Yards · course rating / slope. Course handicap updates as you pick.</p>
+    ${ids.length > 1 ? `<div class="teerow everyone"><div class="teewho"><b>Everyone</b><small>sets all players</small></div>
+      <div class="teeopts">${r.tees.map((t, i) => opt('*', t, i, same === i)).join('')}</div></div>` : ''}
+    ${ids.map(i => `<div class="teerow"><div class="teewho"><b>${esc(c.name(i))}</b><small>${esc(showIdx(P(i).index))} index · course hcp ${courseHcp(P(i).index, teeOf(i), r.pars)}</small></div>
+      <div class="teeopts">${r.tees.map((t, k) => opt(i, t, k, pick(i) === k)).join('')}</div></div>`).join('')}
+  </section>`;
+}
 /* ---------- Play setup: one screen at a time ----------
    Foursome or Multi-group → Single round or Ryder Cup → Players → (Singles/Teams → Games) or (Cup setup) → Course → Pairings */
-const steps = () => R().sched ? ['when', 'format', 'players', 'teams', 'games', 'course', ...(isMulti() ? ['pairings'] : [])]
-  : R().event === 'cup' ? ['format', 'event', 'players', 'cup', 'course', 'pairings']
-  : ['format', 'event', 'players', 'teams', 'games', 'course', ...(isMulti() ? ['pairings'] : [])];
+const steps = () => R().sched ? ['when', 'format', 'course', 'players', 'teams', 'games', ...(isMulti() ? ['pairings'] : [])]
+  : R().event === 'cup' ? ['format', 'event', 'course', 'players', 'cup', 'pairings']
+  : ['format', 'event', 'course', 'players', 'teams', 'games', ...(isMulti() ? ['pairings'] : [])];
 let setupStep = 'format';
 const stepTitle = k => ({ when: 'When is your tee time?', format: 'What are you playing?', event: 'One round or several?', players: 'Who\'s playing?', teams: 'Singles or teams?',
   games: 'Pick your games', cup: 'Set up the Ryder Cup', course: 'Where are you playing?', pairings: R().event === 'cup' ? 'Pairings for every round' : 'Groups' })[k];
 const stepSub = k => ({ when: 'Enter the round you booked. You can invite people and set up games now, then just tap Start at the course.',
-  players: 'Add people, pick friends, or text an invite link so they add themselves.',
+  course: 'Search or pick a course. Every set of tees shows its yardage, course rating and slope.',
+  players: 'Add people, pick friends, or text an invite link so they add themselves. Then pick each player\'s tees.',
+  games: 'Pick what you\'re playing for, then check who gets strokes on which holes.',
   teams: R().teamMode === 'teams' ? 'Teams are evened out by handicap index. Tap to move anyone.' : '',
   cup: 'Teams are evened out by handicap index to start. Then pick how many rounds, what each round plays and how points work.',
   pairings: R().event === 'cup' ? 'Shuffled so people play with and against different people each round. Change any match.' : 'Who plays in which group (tee time). Shuffle or move anyone.' })[k] || '';
@@ -1580,7 +1606,7 @@ function gameSheets(c) {
 }
 
 /* ---------- Strokes: who gets strokes on which holes ---------- */
-function strokesView(c) {
+function strokesView(c, setup) {
   const r = R(), low = c.ids.length ? c.ids.reduce((a, b) => c.ph[a] <= c.ph[b] ? a : b) : null;
   const chips = gets => { const hs = HOLES.map(h => ({ h, n: strokesOn(gets, r.si[h]) })).filter(x => x.n !== 0);
     return hs.length ? hs.map(x => `<span class="hchip ${x.n > 1 ? 'two' : ''} ${x.n < 0 ? 'give' : ''}" title="SI ${r.si[x.h]}">${x.h + 1}${x.n > 1 ? '×2' : ''}</span>`).join('') : '<span class="hint" style="margin:0">None</span>'; };
@@ -1592,8 +1618,11 @@ function strokesView(c) {
     const hi = d > 0 ? A : B, lo = d > 0 ? B : A;
     pairs.push(`<li><div><b>${esc(c.name(hi))} gets ${Math.abs(d)} from ${esc(c.name(lo))}</b><div style="margin-top:4px">${chips(Math.abs(d))}</div></div></li>`);
   }
+  const controls = setup ? `<div class="row" style="margin:0 0 12px">
+      <label class="f" style="width:170px">Handicap allowance<select id="f-allow" data-f="allowance">${[100,95,90,85,80,75].map(a => `<option ${a === r.allowance ? 'selected' : ''} value="${a}">${a}%</option>`).join('')}</select></label>
+      <label class="chk"><input type="checkbox" id="f-offlow" data-f="offLow" ${r.offLow ? 'checked' : ''}> Play off the low man</label></div>` : '';
   return `<section class="card">
-    <h2>Strokes</h2>
+    <h2>${setup ? 'Strokes summary' : 'Strokes'}</h2>${controls}
     <p class="hint" style="margin:0 0 10px">${r.offLow && low ? `Playing off the low man: ${esc(c.name(low))} plays at scratch and everyone else gets the difference.` : 'Everyone plays their full course handicap.'}${r.allowance < 100 ? ` ${r.allowance}% allowance.` : ''} Numbers are hole numbers; ×2 means two strokes on that hole.</p>
     <ul class="list">${c.ids.map(i => `<li>
       <div><b>${esc(c.name(i))}</b> <span class="sub">${esc(teeOf(i).name)} · course hcp ${courseHcp(P(i).index, teeOf(i), r.pars)}</span>
@@ -2111,15 +2140,16 @@ function onClick(e) {
     case 'pickEvent':
       if (d.e === 'cup') { r.event = 'cup';
         if (!S.cup || S.cup.status === 'done') S.cup = newCup(); else { r.playing = cupPlayers(); r.playing.forEach(i => r.scores[i] ||= HOLES.map(() => null)); }
-        setupStep = S.cup.rounds.some(x => x.result) ? 'pairings' : 'players'; }
-      else { r.event = 'single'; setupStep = 'players'; }
+        setupStep = S.cup.rounds.some(x => x.result) ? 'pairings' : 'course'; }
+      else { r.event = 'single'; setupStep = 'course'; }
       window.scrollTo(0, 0); break;
     case 'shuffleGroups': shuffleGroups(); fixGames(); break;
+    case 'setTee': if (d.p === '*') { r.teeIdx = +d.i; r.ptee = {}; } else r.ptee[d.p] = +d.i; break;
     case 'cupShuffle': cupPairAll(false); break;
     case 'pickFormat':
       r.format = d.f === 'multi' ? 'multi' : 'four';
       if (r.format === 'multi') { r.groupN ||= 2; r.group ||= {}; if (!makeCtx().ids.some(i => r.group[i])) autoGroups(); }
-      fixGames(); setupStep = r.sched ? 'players' : 'event'; window.scrollTo(0, 0); break;
+      fixGames(); setupStep = r.sched ? 'course' : 'event'; window.scrollTo(0, 0); break;
     case 'teamMode': r.teamMode = d.v; if (d.v === 'teams') { r.teamN ||= 2; r.team ||= {}; const ids = makeCtx().ids; if (ids.some(i => !r.team[i])) autoTeams(); } break;
     case 'teamN': r.teamN = +d.v; r.team ||= {}; makeCtx().ids.forEach((i, k) => { if (!r.team[i] || r.team[i] > r.teamN) r.team[i] = (k % r.teamN) + 1; }); break;
     case 'groupN': r.groupN = +d.v; r.group ||= {}; makeCtx().ids.forEach((i, k) => { if (!r.group[i] || r.group[i] > r.groupN) r.group[i] = (k % r.groupN) + 1; }); fixGames(); break;
