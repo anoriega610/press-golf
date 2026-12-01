@@ -2221,6 +2221,8 @@ function commit() { if (inShared) return renderSoon();   // shared round: change
    9. EVENTS – one listener per event type, routed by data-* attributes
    ========================================================= */
 document.addEventListener('change', e => sharedWrap(e, onChange));
+// The sign-in email box remembers what's typed, so no redraw can empty it
+document.addEventListener('input', e => { if (e.target.id === 'acEmail') cloud.email = e.target.value; });
 function onChange(e) {
   const el = e.target, d = el.dataset, r = R(), v = el.type === 'checkbox' ? el.checked : el.value;
   if (d.grname) return groupAction('rename', { g: d.grname }, el);
@@ -2792,7 +2794,7 @@ function initCloud() {
     // Supabase asks us not to call it again inside this callback, so the sync waits a tick
     if (u && changed) setTimeout(async () => { try { await syncDown(); } catch (e) { console.error(e); } handlePendingLinks(); pushResave(); setTimeout(syncGhin, 2500); }, 0);   // syncDown also loads friends
     if (!u) { pill(localLabel()); Object.assign(social, { ready: false, profile: null, friends: [], incoming: [], outgoing: [], results: [], msg: '' }); }
-    render();
+    bgRender();   // this also fires on its own a moment after the page opens; keep anything being typed
   });
 }
 // Pull your saved data. Whichever copy (this device or the account) was changed last wins.
@@ -3454,7 +3456,7 @@ function readLinks() {
   if (watch) { live.code = watch; live.mode = 'card'; }
   if (q.get('join')) shared.role = 'join';
   const grp = (q.get('group') || '').replace(/[^a-z0-9]/gi, '');
-  if (grp) { store.set('strokes-group', grp); if (!cloud.mode) cloud.mode = 'signup'; }
+  if (grp) { store.set('strokes-group', grp); cloud.mode = 'signup'; }
   if (watch || ref || grp) history.replaceState(null, '', location.pathname + (watch ? '#live' : ref ? '#account' : grp ? '#social' : location.hash));
 }
 const appUrl = () => location.origin + location.pathname.replace(/index\.html$/, '');
@@ -3807,8 +3809,8 @@ async function deleteAccount() {
 let installPrompt = null;
 const isInstalled = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; render(); });
-window.addEventListener('appinstalled', () => { installPrompt = null; render(); });
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; bgRender(); });
+window.addEventListener('appinstalled', () => { installPrompt = null; bgRender(); });
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
   navigator.serviceWorker.register('/sw.js').catch(e => console.warn('Offline mode unavailable', e));
 
@@ -3959,7 +3961,7 @@ function viewAccount() {
     ${pmsg}
   </section>`;
   if (store.get('strokes-group') && !links.groupName && cloud.sb && !links.groupAsk) { links.groupAsk = true;
-    cloud.sb.rpc('group_by_code', { code: store.get('strokes-group') }).then(({ data }) => { const g = Array.isArray(data) ? data[0] : data; if (g) { links.groupName = `${g.owner_name || 'A friend'} invited you to the group ${g.name}`; render(); } }); }
+    cloud.sb.rpc('group_by_code', { code: store.get('strokes-group') }).then(({ data }) => { const g = Array.isArray(data) ? data[0] : data; if (g) { links.groupName = `${g.owner_name || 'A friend'} invited you to the group ${g.name}`; bgRender(); } }); }
   const welcome = cloud.sb && !cloud.user && (links.ref || store.get('strokes-join') || store.get('strokes-joinplay') || store.get('strokes-group'))
     ? `<div class="invite"><b>${links.ref ? `${esc(links.refName || '@' + links.ref)} invited you to Strokes` : store.get('strokes-group') && links.groupName ? esc(links.groupName) : 'Almost in'}</b>
         <div class="hint" style="margin:2px 0 0">${[links.ref ? 'Create your account and you\'ll be friends automatically.' : '', store.get('strokes-join') || store.get('strokes-joinplay') ? 'You\'ll be added to the round as soon as you\'re signed in.' : store.get('strokes-group') ? 'Sign in or create a free account and you\'ll join the group.' : ''].filter(Boolean).join(' ')}</div></div>` : '';
@@ -3985,7 +3987,7 @@ loadCourses().then(() => {
   readLinks();          // ?watch=CODE (follow a round) and ?ref=username (invite link)
   initCloud();          // signs you back in automatically if you were signed in before
   if (live.code) fetchLive();
-  if (links.ref && cloud.sb) cloud.sb.rpc('referrer_name', { uname: links.ref }).then(({ data }) => { if (data) { links.refName = data; render(); } });
+  if (links.ref && cloud.sb) cloud.sb.rpc('referrer_name', { uname: links.ref }).then(({ data }) => { if (data) { links.refName = data; bgRender(); } });
   render();
   pill(localLabel());
   hideSplash();

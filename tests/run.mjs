@@ -18,6 +18,7 @@ const EXPECT = {
   'delete-account': [/cancel keeps account: true/, /after delete: user false \| profile false \| friendships 0 \| local data null \| alex still there true/],
   'reset-links': [/popup: Reset this round's links\?/, /link changed: true/, /old link form: false \| Round unavailable/, /new link form: true/],
   'signup-typo': [/phone option hidden: true/, /typo caught: Did you mean 4jhowe4@gmail\.com\?/, /signed up as: 4jhowe4@gmail\.com \| signed in: true/],
+  'signup-typing': [/sign-up form: true/, /banner: Alex invited you to the group Denver/, /email = friend@gmail\.com \| password kept: true \| focus kept: acPass/],
   'legal-pages': [/privacy: Privacy Policy \| sections: \d+/, /terms: Terms of Service \| sections: \d+/],
 };
 const only = process.argv[2] || '';
