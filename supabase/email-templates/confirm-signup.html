@@ -1,0 +1,25 @@
+<!-- Supabase → Authentication → Emails → Templates → "Confirm sign up"
+     Subject: Confirm your Strokes account
+     Paste everything below into the message body. -->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0F3B2C;padding:32px 16px;font-family:Georgia,'Times New Roman',serif">
+  <tr><td align="center">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#F2EDDD;border-radius:16px;border:1px solid #C9A24D">
+      <tr><td style="padding:32px 32px 8px">
+        <p style="margin:0 0 4px;font-size:14px;color:#5C685D;font-family:Arial,Helvetica,sans-serif">Strokes · golf games with your group</p>
+        <h1 style="margin:0 0 16px;font-size:28px;line-height:1.2;color:#14251C">Confirm your account</h1>
+        <p style="margin:0 0 24px;font-size:16px;line-height:1.5;color:#14251C;font-family:Arial,Helvetica,sans-serif">
+          Tap the button to confirm <b>{{ .Email }}</b> and finish signing up. Then come back to Strokes and sign in.</p>
+        <table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="background:#1F5A40;border-radius:10px">
+          <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 26px;font-size:16px;font-weight:bold;color:#F1D58A;text-decoration:none;font-family:Arial,Helvetica,sans-serif">Confirm my account</a>
+        </td></tr></table>
+        <p style="margin:24px 0 0;font-size:13px;line-height:1.5;color:#5C685D;font-family:Arial,Helvetica,sans-serif">
+          Button not working? Copy this link into your browser:<br>
+          <a href="{{ .ConfirmationURL }}" style="color:#1F5A40;word-break:break-all">{{ .ConfirmationURL }}</a></p>
+      </td></tr>
+      <tr><td style="padding:20px 32px 28px">
+        <p style="margin:0;font-size:12px;line-height:1.5;color:#5C685D;font-family:Arial,Helvetica,sans-serif;border-top:1px solid #DAD1B9;padding-top:16px">
+          You're getting this because someone signed up for Strokes with this email. If that wasn't you, ignore this email and no account will be made.</p>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
