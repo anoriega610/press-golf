@@ -11,7 +11,7 @@
 
 import webpush from 'web-push';
 
-export const VAPID_PUBLIC = 'BH4GQ9aJGCeH8uB3jk2uGSyzQzot2sDOM-sfqxF5Lw6YJ3GtrsbmVTu8VHb7TJFrL59Mr9B1-WFTQc9Ja4PNbOY';
+export const VAPID_PUBLIC = 'BIM1GBTJ07sWZoflX8N3T1usGWAguh-uHRGDqBbBaUl2UPL_sAIpOQMbyKjZ5hTgBUn6mYZJ5V60BDkS5BDa368';
 const SB_URL = process.env.SUPABASE_URL || 'https://cgwsoifadfktyenjmyhy.supabase.co';
 const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY, PRIVATE = process.env.VAPID_PRIVATE_KEY;
 

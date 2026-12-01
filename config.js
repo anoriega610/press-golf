@@ -6,5 +6,5 @@ window.STROKES_CONFIG = {
   supabaseUrl: 'https://cgwsoifadfktyenjmyhy.supabase.co',
   supabaseAnonKey: 'sb_publishable_7j8TCGLJGXCdV2CMzB8zqg_iS48NLyj',
   // Public half of the phone-notification key pair (the private half lives only in Vercel)
-  vapidPublicKey: 'BH4GQ9aJGCeH8uB3jk2uGSyzQzot2sDOM-sfqxF5Lw6YJ3GtrsbmVTu8VHb7TJFrL59Mr9B1-WFTQc9Ja4PNbOY',
+  vapidPublicKey: 'BIM1GBTJ07sWZoflX8N3T1usGWAguh-uHRGDqBbBaUl2UPL_sAIpOQMbyKjZ5hTgBUn6mYZJ5V60BDkS5BDa368',
 };
