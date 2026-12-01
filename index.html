@@ -2273,6 +2273,13 @@ function onClick(e) {
   if (d.act === 'mode') { cloud.email = ($('#acEmail')?.value || cloud.email).trim(); cloud.mode = d.mode; cloud.msg = ''; return render(); }
   if (d.act === 'syncNow') return syncDown();
   if (d.act === 'linkOpen') { cloud.link = cloud.link === d.k ? '' : d.k; cloud.linkCodeSent = false; cloud.linkMsg = ''; return render(); }
+  if (d.act === 'typoUse' || d.act === 'typoKeep') {
+    const [pw, pw2] = cloud.pwHold || ['', '']; cloud.pwHold = null;   // the passwords typed before the question
+    if (d.act === 'typoUse') cloud.email = cloud.typoFix; else cloud.typoOk = cloud.email;
+    cloud.typoFix = null; cloud.msg = ''; render();
+    const e1 = $('#acEmail'); if (e1) e1.value = cloud.email; if ($('#acPass')) $('#acPass').value = pw; if ($('#acPass2')) $('#acPass2').value = pw2;
+    return authAction(cloud.mode === 'signup' ? 'signUp' : 'signIn'); }
+  if (d.act === 'wrongEmail') { cloud.mode = 'signup'; cloud.pendingEmail = null; cloud.email = ''; cloud.msg = ''; render(); $('#acEmail')?.focus(); return; }
   if (d.act === 'authMethod') { cloud.method = d.m; cloud.msg = ''; return render(); }
   if (d.act === 'phoneRestart') return phoneAction('restart');
   if (d.act === 'phoneResend') { cloud.codeSent = false; return phoneAction('send'); }
@@ -3722,12 +3729,25 @@ async function phoneAction(kind) {
   }
   if (kind === 'restart') { cloud.codeSent = false; return ask(''); }
 }
+// Catch common email typos ("gmail.con", "gmial.com") before an account is made with an address that can't get mail
+const EMAIL_FIX = { 'gmial.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gnail.com': 'gmail.com', 'gmaill.com': 'gmail.com', 'gmail.co': 'gmail.com', 'gamil.com': 'gmail.com',
+  'yahoo.co': 'yahoo.com', 'yaho.com': 'yahoo.com', 'hotmial.com': 'hotmail.com', 'hotmail.co': 'hotmail.com', 'outlok.com': 'outlook.com', 'iclod.com': 'icloud.com', 'icloud.co': 'icloud.com' };
+function emailTypo(email) {
+  const m = /^([^@\s]+)@([^@\s]+)$/.exec(email.toLowerCase()); if (!m) return null;
+  let dom = m[2];
+  dom = dom.replace(/\.(con|cpm|cmo|vom|xom|comm|om|c0m)$/, '.com').replace(/\.(nte|ner)$/, '.net');
+  dom = EMAIL_FIX[dom] || dom;
+  return dom !== m[2] ? `${m[1]}@${dom}` : null;
+}
 async function authAction(kind) {
   const email = ($('#acEmail')?.value || cloud.email || '').trim(), password = $('#acPass')?.value || '';
   const newPw = $('#acNew')?.value || '', newPw2 = $('#acNew2')?.value || '';   // read before the form redraws
   cloud.email = email;                                   // keep what was typed if the form redraws
   const ask = msg => { cloud.msg = msg; cloud.busy = false; render(); };
   if (kind !== 'signOut' && kind !== 'newPass' && !/^\S+@\S+\.\S+$/.test(email)) return ask('Enter your email address.');
+  const fix = (kind === 'signUp' || kind === 'signIn') && emailTypo(email);
+  if (fix && cloud.typoOk !== email) { cloud.typoFix = fix; cloud.pwHold = [password, $('#acPass2')?.value || '']; return ask(`Did you mean ${fix}?`); }
+  cloud.typoFix = null;
   if ((kind === 'signIn' || kind === 'signUp') && password.length < 6) return ask('Passwords need at least 6 characters.');
   if (kind === 'signUp' && password !== ($('#acPass2')?.value || '')) return ask("Passwords don't match. Type the same password in both boxes.");
   if (kind === 'newPass' && newPw.length < 6) return ask('Passwords need at least 6 characters.');
@@ -3740,8 +3760,8 @@ async function authAction(kind) {
     } else if (kind === 'signUp') {
       const { data, error } = await cloud.sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + '/' } });
       if (error) throw error;
-      if (!data.session) cloud.mode = 'signin';           // they'll sign in after confirming their email
-      ask(data.session ? 'Account created. You\'re signed in.' : 'Almost done: check your email and tap the confirmation link, then sign in here.');
+      if (!data.session) { cloud.mode = 'signin'; cloud.pendingEmail = email; }   // they'll sign in after confirming their email
+      ask(data.session ? 'Account created. You\'re signed in.' : `Almost done: we sent a confirmation link to ${email}. Tap it, then sign in here.`);
     } else if (kind === 'reset') {
       const { error } = await cloud.sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/' });
       if (error) throw error;
@@ -3752,7 +3772,13 @@ async function authAction(kind) {
     } else if (kind === 'signOut') {
       await pushChain; await cloud.sb.auth.signOut(); ask('Signed out. This device keeps a copy of your data.');
     }
-  } catch (e) { ask(e.message || 'Something went wrong. Try again.'); }
+  } catch (e) {
+    const m = e.message || '';
+    if (/security purposes|after \d+ seconds/i.test(m)) return ask('One moment: that was tapped twice. Wait a few seconds, then try once more.');
+    if (/email rate limit|over_email_send_rate_limit/i.test(m)) return ask('Too many sign-up emails were sent in the last hour. Try again in a little while.');
+    if (/already registered|already been registered/i.test(m)) { cloud.mode = 'signin'; return ask('That email already has an account. Sign in instead (or tap Forgot password).'); }
+    ask(m || 'Something went wrong. Try again.');
+  }
 }
 
 // Delete my account: the account and everything tied to it, then this device's copy too
@@ -3872,7 +3898,9 @@ function viewAccount() {
           <ol><li>Tap the <b>Share</b> button (the square with an arrow pointing up).</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. Strokes now has its own icon.</li></ol>`
       : `<p>Open your browser's menu (⋮ or ⋯) and choose <b>Install app</b> or <b>Add to Home screen</b>. On iPhone, use Safari's Share button, then <b>Add to Home Screen</b>.</p>`}
   </section>`;
-  const msg = cloud.msg ? `<p class="${/check your email|created|updated|signed out|we texted/i.test(cloud.msg) ? 'hint' : 'warn'}">${esc(cloud.msg)}</p>` : '';
+  const msg = (cloud.msg ? `<p class="${/check your email|sent a confirmation|created|updated|signed out|we texted/i.test(cloud.msg) ? 'hint' : 'warn'}">${esc(cloud.msg)}</p>` : '')
+    + (cloud.typoFix && !cloud.user ? `<div class="row" style="margin-top:-4px"><button class="pri" data-act="typoUse">Use ${esc(cloud.typoFix)}</button><button class="ghost" data-act="typoKeep">No, ${esc(cloud.email)} is right</button></div>` : '')
+    + (cloud.pendingEmail && !cloud.user && cloud.mode === 'signin' ? `<p class="hint">Not getting it? Check spam. Typed it wrong? <button class="linkish" data-act="wrongEmail">Start over with a different email</button></p>` : '');
   let acct;
   if (!cloud.sb) acct = `<p>Accounts aren't switched on for this site yet, so everything saves on this device only.</p>
     <p class="hint">Site owner: add your Supabase project URL and anon key to <code>config.js</code>.</p>`;

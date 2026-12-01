@@ -17,6 +17,7 @@ const EXPECT = {
   'rounds-delete': [/note gone: true/, /round popup: Delete this round\?/, /cancel kept it: 1/, /esc closes: true/, /after deleting the round: rounds 0 \| tied score left false \| posts 0 \| live 0/],
   'delete-account': [/cancel keeps account: true/, /after delete: user false \| profile false \| friendships 0 \| local data null \| alex still there true/],
   'reset-links': [/popup: Reset this round's links\?/, /link changed: true/, /old link form: false \| Round unavailable/, /new link form: true/],
+  'signup-typo': [/phone option hidden: true/, /typo caught: Did you mean 4jhowe4@gmail\.com\?/, /signed up as: 4jhowe4@gmail\.com \| signed in: true/],
   'legal-pages': [/privacy: Privacy Policy \| sections: \d+/, /terms: Terms of Service \| sections: \d+/],
 };
 const only = process.argv[2] || '';
