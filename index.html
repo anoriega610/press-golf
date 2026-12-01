@@ -153,6 +153,13 @@ sup{color:var(--green);font-size:10px}
 .gbody{padding:0 0 14px}.gadd summary{cursor:pointer;color:var(--green);font-weight:600;padding:6px 0}
 .grouppick{margin-top:10px;gap:8px}.grouppick small{color:var(--mute);margin-left:4px}
 .linkish.danger{color:var(--red);margin-top:4px}
+.list li.rrow,.rrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:start;justify-content:stretch}.rrow .val{white-space:nowrap;font-weight:700}
+.tiles.t3{grid-template-columns:repeat(3,minmax(0,1fr))}.tiles.t3 .tile b{font-size:clamp(20px,6vw,30px)}
+.rrow .pwhen{display:flex;flex-direction:column;align-items:center;min-width:54px;padding:6px 4px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:12px;color:var(--mute)}.rrow .pwhen b{font-size:15px;color:var(--ink)}
+.rinfo{min-width:0}.rhead{display:flex;flex-direction:column;align-items:flex-start;background:none;border:0;padding:0;text-align:left;font:inherit;color:var(--ink);cursor:pointer;box-shadow:none}.rhead b{font-size:16px}
+.rtags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.rtable{width:100%;border-collapse:collapse;margin:10px 0 6px;font-size:14px}.rtable th{text-align:left;color:var(--mute);font-weight:600;font-size:12px;padding:4px 6px;border-bottom:1px solid var(--line)}.rtable td{padding:6px;border-bottom:1px solid var(--line)}.rtable .num{text-align:right;font-variant-numeric:tabular-nums}
+.rhead2{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .orline{display:flex;align-items:center;gap:10px;margin:16px 0 10px;color:var(--mute);font-size:13px}.orline::before,.orline::after{content:'';flex:1;border-top:1px solid var(--line)}
 .getapp{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .frow.me{border-bottom:0;margin-bottom:6px}
@@ -1682,7 +1689,7 @@ function strokesView(c, setup) {
 function viewResults() {
   const c = makeCtx(), r = R();
   if (!c.ids.length) return `<section class="card"><h2>No round yet</h2><p>Add players on the <a href="#round">Play</a> tab.</p></section>`;
-  if (!anyScores() && S.lastSummary) return `<section class="card row"><div><h2 style="margin:0">No round in progress</h2><p class="hint" style="margin:4px 0 0">Your last round's totals and Venmo links are in its summary.</p></div><a class="btn pri end" href="#summary" data-act="showLastSummary">See last round</a></section>`;
+  if (!anyScores() && S.lastSummary) return `<section class="card row"><div><h2 style="margin:0">No round in progress</h2><p class="hint" style="margin:4px 0 0">Your last round's totals and Venmo links are in its summary. Every past round is on the <a href="#rounds">Rounds</a> page.</p></div><a class="btn pri end" href="#summary" data-act="showLastSummary">See last round</a></section>`;
   const { results, totals } = runAll(c), tx = settle(totals);
   const maxAbs = Math.max(1, ...Object.values(totals).map(Math.abs));
   const holesDone = HOLES.filter(c.done).length, me = P(S.meId);
@@ -1789,7 +1796,7 @@ function archiveRound(liveId) {
   const c = makeCtx(), played = HOLES.filter(c.done).length;
   if (!played || S.sample) return;
   const { totals } = runAll(c);
-  const entry = { id: uid(), date: today(), course: R().courseName, holes: played, liveId: liveId || null,
+  const entry = { id: uid(), rid: R().rid || null, date: today(), course: R().courseName, holes: played, liveId: liveId || null,
     games: R().games.filter(g => fits(g, c)).map(g => GAMES[g.type].name),
     players: c.ids.map(i => ({ id: i, name: c.name(i),
       gross: sum(HOLES.map(h => gross(i, h))), money: Math.round((totals[i] || 0) * 100) / 100 })) };
@@ -1802,7 +1809,7 @@ function archiveRound(liveId) {
 async function deleteRound(id) {
   const e = (S.rounds || []).find(x => x.id === id); if (!e) return;
   S.rounds = S.rounds.filter(x => x.id !== id);
-  const fromRound = h => h.date === e.date && String(h.course).startsWith(e.course + ' · ');
+  const fromRound = h => roundScoreOf(e, h);
   S.history = S.history.filter(h => !fromRound(h));
   if (S.lastSummary?.date === e.date && S.lastSummary.state?.round?.courseName === e.course) S.lastSummary = null;
   S.updatedAt = Date.now(); save(); render();
@@ -1815,6 +1822,46 @@ async function deleteRound(id) {
   } catch (err) { console.error(err); }
 }
 let seasonAll = false;
+// Is this handicap score the one posted from this round?
+const roundScoreOf = (e, h) => e.rid ? h.rid === e.rid : !h.rid && h.date === e.date && String(h.course).startsWith(e.course + ' · ');
+
+/* ---------- Rounds: every round and score in one place ---------- */
+let roundsYear = 'all', roundsOpen = null;
+function viewRounds() {
+  const rounds = S.rounds || [], hist = S.history || [];
+  const tied = new Set(); rounds.forEach(e => hist.forEach(h => { if (roundScoreOf(e, h)) tied.add(h.id); }));
+  const items = [...rounds.map(e => ({ k: 'round', date: e.date, e })), ...hist.filter(h => !tied.has(h.id)).map(h => ({ k: 'score', date: h.date, h }))];
+  const years = [...new Set(items.map(x => String(x.date).slice(0, 4)))].sort().reverse();
+  const shown = items.filter(x => roundsYear === 'all' || String(x.date).startsWith(roundsYear)).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
+  const myOf = e => e.players.find(p => p.id === S.meId);
+  const money = sum(shown.filter(x => x.k === 'round').map(x => myOf(x.e)?.money || 0));
+  const nR = shown.filter(x => x.k === 'round').length, nS = shown.filter(x => x.k === 'score').length + shown.filter(x => x.k === 'round' && hist.some(h => roundScoreOf(x.e, h))).length;
+  const day = d => { const t = new Date(d + 'T12:00'); return `<span>${t.toLocaleDateString(undefined, { weekday: 'short' })}</span><b>${t.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</b><span>${t.getFullYear()}</span>`; };
+  const row = x => {
+    if (x.k === 'score') { const h = x.h;
+      return `<li class="rrow"><div class="pwhen">${day(h.date)}</div><div class="rinfo"><b>${esc(h.course)}</b><div class="sub">Handicap score only · differential ${differential(h).toFixed(1)}</div>
+        <button class="linkish danger" data-act="rdDelScore" data-id="${esc(h.id)}">Delete score</button></div><div class="val">${h.score}</div></li>`; }
+    const e = x.e, me = myOf(e), sc = hist.find(h => roundScoreOf(e, h)), open = roundsOpen === e.id;
+    return `<li class="rrow ${open ? 'open' : ''}"><div class="pwhen">${day(e.date)}</div>
+      <div class="rinfo"><button class="rhead" data-act="rdOpen" data-id="${esc(e.id)}" aria-expanded="${open}"><b>${esc(e.course)}</b>
+        <span class="sub">${e.holes} holes${e.games.length ? ' · ' + esc(e.games.join(', ')) : ''}</span></button>
+        <div class="rtags">${me ? `<span class="chip">Shot ${me.gross}</span>` : ''}${sc ? `<span class="chip">Handicap score ${sc.score}</span>` : ''}${e.postId ? '<span class="chip">In feed</span>' : ''}</div>
+        ${open ? `<table class="rtable"><thead><tr><th>Player</th><th class="num">Gross</th><th class="num">Money</th></tr></thead><tbody>
+            ${e.players.map(p => `<tr><td>${esc(p.name)}</td><td class="num">${p.gross}</td><td class="num ${cls(p.money)}">${fmt(p.money)}</td></tr>`).join('')}</tbody></table>
+          <button class="linkish danger" data-act="rdDelRound" data-id="${esc(e.id)}">Delete round</button>
+          <p class="hint" style="margin:4px 0 0">Removes ${me ? `your ${fmt(me.money)}` : 'its money'} from your totals${sc ? ', its handicap score' : ''}, the feed post and its shared scorecard.</p>` : ''}
+      </div><div class="val ${me ? cls(me.money) : ''}">${me ? fmt(me.money) : '–'}</div></li>`;
+  };
+  return `<section class="card"><div class="rhead2"><h2 style="margin:0">Rounds</h2>
+      ${years.length > 1 ? `<div class="seg">${['all', ...years].map(y => `<button type="button" data-act="rdYear" data-y="${y}" class="${roundsYear === y ? 'on' : ''}">${y === 'all' ? 'All' : y}</button>`).join('')}</div>` : ''}</div>
+    <div class="tiles t3" style="margin-top:12px">
+      <div class="tile"><b class="${cls(money)}">${fmt(money)}</b><span>Your money</span></div>
+      <div class="tile"><b>${nR}</b><span>Rounds played</span></div>
+      <div class="tile"><b>${nS}</b><span>Handicap scores</span></div></div>
+    ${shown.length ? `<ul class="list rounds">${shown.map(row).join('')}</ul>`
+      : '<p class="hint">Rounds you finish on the Play tab, and scores you post on the Handicap tab, show up here.</p>'}
+    <p class="hint">Deleting is permanent and updates your money totals and handicap right away.</p></section>`;
+}
 /* ---------- Home ---------- */
 const sortedHistory = () => [...S.history].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
 function sparkline(vals) {
@@ -1887,7 +1934,7 @@ function viewHome() {
     </section>
 
     <section class="card">
-      <div class="row"><h2 style="margin:0">Recent scores</h2><a class="btn ghost end" href="#handicap">All</a></div>
+      <div class="row"><h2 style="margin:0">Recent scores</h2><a class="btn ghost end" href="#rounds">All rounds</a></div>
       ${hist.length ? `<ul class="list">${[...hist].reverse().slice(0, 5).map(x => `<li>
           <div><b>${esc(x.course)}</b><div class="sub">${esc(x.date)} · diff ${differential(x).toFixed(1)}${used.has(x.id) ? ' · <span class="ok">counts</span>' : ''}</div></div>
           <div class="val">${x.score}</div></li>`).join('')}</ul>`
@@ -1895,7 +1942,7 @@ function viewHome() {
     </section>
 
     <section class="card">
-      <h2>Season money</h2>
+      <div class="row"><h2 style="margin:0">Season money</h2><a class="btn ghost end" href="#rounds">All rounds</a></div>
       ${mine.length ? `<div class="row" style="align-items:flex-end;gap:18px"><div class="idx ${cls(season)}" style="font:700 52px/1 var(--serif)">${fmt(season)}</div>
           <span class="hint" style="margin:0 0 6px">${mine.length} round${mine.length === 1 ? '' : 's'} in ${yr} · up in ${up}</span></div>
         <ul class="list" style="margin-top:8px">${(seasonAll ? mine : mine.slice(0, 3)).map(o => `<li><div><b>${esc(o.x.course)}</b><div class="sub">${esc(o.x.date)} · shot ${o.p.gross}${o.x.games.length ? ' · ' + esc(o.x.games.join(', ')) : ''}</div>
@@ -1918,7 +1965,7 @@ function viewHandicap() {
   return `
   <section class="card">
     <div class="row">
-      <div><h2 style="margin:0">My handicap</h2><p class="hint" style="margin:2px 0 0">Calculated with the World Handicap System formula. Unofficial; GHIN remains the official record.</p></div>
+      <div><h2 style="margin:0">My handicap</h2><p class="hint" style="margin:2px 0 0">Calculated with the World Handicap System formula. Unofficial; GHIN remains the official record.</p></div><a class="btn ghost end" href="#rounds">All rounds</a>
       <label class="f end" style="width:180px">This is me<select id="meSel" data-me="1">${S.players.map(p => `<option value="${p.id}" ${p.id === S.meId ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
     </div>
     <div class="row" style="margin-top:14px;align-items:flex-end;gap:24px">
@@ -1974,7 +2021,7 @@ function hookChart() {
 /* =========================================================
    8. RENDER + ROUTING – tabs live in the URL hash (#play etc.)
    ========================================================= */
-const VIEWS = { home: viewHome, round: viewRound, social: viewSocialTab, results: viewResults, handicap: viewHandicap, account: viewAccount,
+const VIEWS = { home: viewHome, round: viewRound, social: viewSocialTab, results: viewResults, handicap: viewHandicap, account: viewAccount, rounds: viewRounds,
   live: () => shared.role === 'join' && live.data ? joinCardHtml() + (live.data.state?.round?.started ? viewLive() : '') : viewLive(), summary: viewSummary };
 // Invite link page: add yourself to someone's round
 function joinCardHtml() {
@@ -2141,6 +2188,12 @@ function onClick(e) {
   if (d.act === 'react') return feedAction('react', d.id, d.k);
   if (d.act === 'delComment') return feedAction('delComment', d.id);
   if (d.act === 'seasonAll') { seasonAll = !seasonAll; return render(); }
+  if (d.act === 'rdYear') { roundsYear = d.y; return render(); }
+  if (d.act === 'rdOpen') { roundsOpen = roundsOpen === d.id ? null : d.id; return render(); }
+  if (d.act === 'rdDelRound' || d.act === 'rdDelScore') {
+    if (!b.dataset.armed) { const t = b.textContent; b.dataset.armed = 1; b.textContent = 'Tap again to delete'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = t; } }, 4000); return; }
+    if (d.act === 'rdDelRound') return deleteRound(d.id);
+    S.history = S.history.filter(x => x.id !== d.id); S.updatedAt = Date.now(); save(); return render(); }
   if (d.act === 'delRound') { if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Tap again to delete everywhere'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Delete round'; } }, 4000); return; }
     return deleteRound(d.id); }
   if (d.act === 'delPost') {
@@ -2306,7 +2359,8 @@ function onClick(e) {
     case 'discardRound':
       if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Tap again to discard'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Discard round'; } }, 3000); return; }
       closeLive('cancelled'); if (r.cup) endCupRound(false); else setupStep = 'format';
-      r.scores = {}; r.wolf = {}; r.picks = {}; r.hole = 0; r.started = false; editing = false; if (!r.cup) freshAfterRound(); window.scrollTo(0, 0); break;
+      if (r.rid) S.history = S.history.filter(h => h.rid !== r.rid);   // a discarded round takes its posted score with it
+      r.scores = {}; r.wolf = {}; r.picks = {}; r.hole = 0; r.started = false; r.rid = null; editing = false; if (!r.cup) freshAfterRound(); window.scrollTo(0, 0); break;
     case 'go': r.hole = Math.max(0, Math.min(17, +d.h)); break;
     case 'sc': { const a = r.scores[d.p] ||= HOLES.map(() => null), cur = a[r.hole];
       let n = cur == null ? r.pars[r.hole] + (+d.d < 0 ? -1 : 0) : cur + +d.d;
@@ -2316,7 +2370,8 @@ function onClick(e) {
       if (cur === d.pick) { delete r.picks[k]; if (r.wolf?.[r.hole]) delete r.wolf[r.hole]; } else r.picks[k] = d.pick; break; }
     case 'postRound': { const me = P(S.meId), tee = teeOf(me.id), ch = courseHcp(me.index, tee, r.pars);
       const adj = sum(HOLES.map(h => Math.min(gross(me.id, h), r.pars[h] + 2 + Math.max(0, strokesOn(ch, r.si[h])))));
-      S.history.push({ id: uid(), date: today(), course: `${r.courseName} · ${tee.name}`, rating: tee.rating, slope: tee.slope, score: adj });
+      r.rid ||= uid(); S.history = S.history.filter(h => h.rid !== r.rid);   // posting again replaces the earlier score from this round
+      S.history.push({ id: uid(), rid: r.rid, date: today(), course: `${r.courseName} · ${tee.name}`, rating: tee.rating, slope: tee.slope, score: adj });
       location.hash = '#handicap'; break; }
     case 'applyIdx': { const c = calcIndex([...S.history].sort((a, b) => a.date < b.date ? -1 : 1)); prof().index = c.index; prof().updatedAt = Date.now(); applyProfileToMe(); if (cloud.user) pushProfile(); location.hash = '#account'; break; }
     case 'delHist': S.history = S.history.filter(x => x.id !== d.id); break;
@@ -2604,7 +2659,7 @@ function finishRoundNow() {
   const r = R(), wasCup = !!r.cup;
   S.lastSummary = { date: today(), state: JSON.parse(JSON.stringify({ players: S.players.filter(p => r.playing.includes(p.id)), round: r })) }; summary.kind = 'local'; payQ = null;
   const lid = r.liveId; closeLive('finished'); archiveRound(lid); if (wasCup) endCupRound(true);
-  r.scores = {}; r.wolf = {}; r.picks = {}; r.hole = 0; r.started = false; editing = false; if (!wasCup) { setupStep = 'format'; freshAfterRound(); } location.hash = '#summary';
+  r.scores = {}; r.wolf = {}; r.picks = {}; r.hole = 0; r.started = false; r.rid = null; editing = false; if (!wasCup) { setupStep = 'format'; freshAfterRound(); } location.hash = '#summary';
 }
 function valid(s) { s = migrate(s); return s && s.v === 2 && Array.isArray(s.players) && s.round && Array.isArray(s.round.tees) && Array.isArray(s.history) ? s : null; }
 let lsOk = true, saveTimer;
