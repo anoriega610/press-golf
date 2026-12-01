@@ -17,7 +17,8 @@ const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY, PRIVATE = process.env.VAP
 
 const rpc = (fn, body) => fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {
   method: 'POST',
-  headers: { apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, 'Content-Type': 'application/json' },
+  // new-style secret keys (sb_secret_…) go in apikey only; older service_role keys are JWTs and also go in Authorization
+  headers: { apikey: SERVICE, ...(SERVICE.startsWith('eyJ') ? { Authorization: `Bearer ${SERVICE}` } : {}), 'Content-Type': 'application/json' },
   body: JSON.stringify(body || {}),
 });
 
