@@ -165,6 +165,7 @@ sup{color:var(--green);font-size:10px}
 .modal h2{margin:0 0 8px}.modal .mbody p{margin:0 0 8px}.modal ul{margin:6px 0 12px;padding-left:20px}.modal li{margin:4px 0}
 .modal .mact{justify-content:flex-end;gap:10px;margin-top:14px}.dangerbtn{background:var(--red);border-color:var(--red);color:#fff}
 body.modal-open{overflow:hidden}
+.danger-zone{margin-top:22px;padding-top:12px;border-top:1px solid var(--line)}
 .orline{display:flex;align-items:center;gap:10px;margin:16px 0 10px;color:var(--mute);font-size:13px}.orline::before,.orline::after{content:'';flex:1;border-top:1px solid var(--line)}
 .getapp{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .frow.me{border-bottom:0;margin-bottom:6px}
@@ -2211,6 +2212,7 @@ function onClick(e) {
   if (d.act === 'searchCourse') return runSearch($('#cq').value);   // async actions handle their own saving
   if (d.act === 'pickRemote') return pickRemote(d.id);
   if (['reset', 'signOut'].includes(d.act)) return authAction(d.act);
+  if (d.act === 'deleteAccount') return deleteAccount();
   if (d.act === 'mode') { cloud.email = ($('#acEmail')?.value || cloud.email).trim(); cloud.mode = d.mode; cloud.msg = ''; return render(); }
   if (d.act === 'syncNow') return syncDown();
   if (d.act === 'linkOpen') { cloud.link = cloud.link === d.k ? '' : d.k; cloud.linkCodeSent = false; cloud.linkMsg = ''; return render(); }
@@ -3674,6 +3676,26 @@ async function authAction(kind) {
   } catch (e) { ask(e.message || 'Something went wrong. Try again.'); }
 }
 
+// Delete my account: the account and everything tied to it, then this device's copy too
+async function deleteAccount() {
+  const owned = (social.groups || []).filter(g => g.owner === cloud.user?.id).length;
+  const okd = await confirmBox({ title: 'Delete your account?', ok: 'Delete my account',
+    body: `<p>This permanently deletes <b>${esc(cloud.user?.email || cloud.user?.phone || 'your account')}</b> and:</p>
+      <ul><li>Your profile, friends and friend requests</li><li>Your rounds, scores, money history and feed posts</li>
+      <li>Rounds you're hosting, and their share links</li>${owned ? `<li>The ${owned === 1 ? 'group' : owned + ' groups'} you own</li>` : ''}
+      <li>Your notifications and phone alerts</li><li>Everything Strokes saved on this device</li></ul>
+      <p class="hint" style="margin:0">Other people keep their own records of rounds you played with them. This can't be undone.</p>` });
+  if (!okd) return;
+  try {
+    const { error } = await cloud.sb.rpc('delete_my_account');
+    if (error) throw error;
+    try { const sub = await (await navigator.serviceWorker?.ready)?.pushManager?.getSubscription(); await sub?.unsubscribe(); } catch {}
+    await cloud.sb.auth.signOut().catch(() => {});
+    try { Object.keys(localStorage).filter(k => /^(press-golf|strokes)/.test(k)).forEach(k => localStorage.removeItem(k)); } catch {}
+    location.hash = '#home'; location.reload();
+  } catch (e) { console.error(e); cloud.msg = 'Couldn\'t delete your account: ' + (e.message || e) + '. Try again, or email for help.'; render(); }
+}
+
 /* =========================================================
    12. INSTALLING – home-screen app on phones, and working offline
    ========================================================= */
@@ -3780,7 +3802,8 @@ function viewAccount() {
   else if (cloud.user) acct = `<p>Signed in as <b>${esc(cloud.user.email || prettyPhone(cloud.user.phone))}</b>.</p>
     ${signInMethods()}
     <p class="hint" style="margin-top:0">Your players, rounds, handicap history and saved courses sync to every device where you sign in.</p>
-    <div class="row" style="margin-top:12px"><button data-act="syncNow">Sync now</button><button class="ghost" data-act="signOut">Sign out</button></div>${msg}`;
+    <div class="row" style="margin-top:12px"><button data-act="syncNow">Sync now</button><button class="ghost" data-act="signOut">Sign out</button></div>${msg}
+    <div class="danger-zone"><button class="linkish danger" data-act="deleteAccount">Delete my account</button></div>`;
   else if (cloud.method === 'phone') acct = `${methodSeg()}<p>Sign in or create an account with your phone number. We'll text you a code; there's no password to remember.</p>
     ${cloud.codeSent ? `<form id="codeForm" class="grid4" style="margin-top:8px">
         <label class="f">Code from the text<input id="acCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required></label>

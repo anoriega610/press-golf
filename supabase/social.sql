@@ -711,3 +711,18 @@ grant execute on function public.group_by_code(text) to anon, authenticated;
 do $$ begin
   alter publication supabase_realtime add table public.group_members;
 exception when others then null; end $$;
+
+
+-- 18) Delete my account: removes the sign-in and everything tied to it
+--     (profile, saved app data, friendships, posts, comments, reactions, rounds you host,
+--      groups you own, group memberships, notifications, phone-alert subscriptions).
+--     Every table links to auth.users with "on delete cascade", so one delete clears it all.
+create or replace function public.delete_my_account() returns void
+language plpgsql security definer set search_path = public, auth as $$
+declare me uuid := auth.uid();
+begin
+  if me is null then raise exception 'Sign in first'; end if;
+  delete from auth.users where id = me;
+end $$;
+revoke execute on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;
