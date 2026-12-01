@@ -63,8 +63,8 @@ export function makeServer(){
       return b; }
     return { auth:{ onAuthStateChange(f){subs.push(f);return{data:{subscription:{}}}},
         async resend(o){ (db.resent ||= []).push(o.email); return {data:{},error:null}; },
-        async signInWithPassword({email,password}){ const usr=db.users[email]; if(!usr||usr.password!==password) return {data:{},error:{message:'Invalid login credentials'}}; if(usr.unconfirmed) return {data:{},error:{message:'Email not confirmed'}}; session={user:{id:usr.id,email}}; emit('SIGNED_IN'); return {data:{session},error:null}; },
-        async signUp(o){ const e=o&&db.users[o.email]; if(e&&db.autoConfirm){ session={user:{id:e.id,email:o.email,phone:e.phone||null}}; emit('SIGNED_IN'); return {data:{session,user:session.user},error:null}; } return{data:{},error:null}},
+        async signInWithPassword({email,password,options}){ (db.captchas ||= []).push(['signin',options?.captchaToken||null]); const usr=db.users[email]; if(!usr||usr.password!==password) return {data:{},error:{message:'Invalid login credentials'}}; if(usr.unconfirmed) return {data:{},error:{message:'Email not confirmed'}}; session={user:{id:usr.id,email}}; emit('SIGNED_IN'); return {data:{session},error:null}; },
+        async signUp(o){ (db.captchas ||= []).push(['signup',o?.options?.captchaToken||null]); const e=o&&db.users[o.email]; if(e&&db.autoConfirm){ session={user:{id:e.id,email:o.email,phone:e.phone||null}}; emit('SIGNED_IN'); return {data:{session,user:session.user},error:null}; } return{data:{},error:null}},
         async signInWithOtp({phone}){ if(!db.smsEnabled) return {data:{},error:{message:'Unsupported phone provider'}}; db.sentCode={phone,code:'123456'}; return {data:{},error:null}; },
         async verifyOtp({phone,token,type}){ if(!db.sentCode||db.sentCode.phone!==phone||token!==db.sentCode.code) return {data:{},error:{message:'Token has expired or is invalid'}};
           if(type==='phone_change'){ const me=Object.values(db.users).find(x=>x.id===session.user.id); me.phone=phone.replace('+',''); session.user={...session.user,phone:me.phone}; emit('USER_UPDATED'); return {data:{user:session.user,session},error:null}; }

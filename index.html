@@ -169,6 +169,7 @@ body.modal-open{overflow:hidden}
 .legal{max-width:720px;margin:0 auto;line-height:1.6}.legal h1{margin:0 0 4px}.legal h2{margin:22px 0 6px;font-size:20px}.legal li{margin:4px 0}
 .danger-zone{gap:16px}
 .resend{margin-top:8px;padding:12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.cfbox{margin-top:12px;min-height:0}
 .orline{display:flex;align-items:center;gap:10px;margin:16px 0 10px;color:var(--mute);font-size:13px}.orline::before,.orline::after{content:'';flex:1;border-top:1px solid var(--line)}
 .getapp{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .frow.me{border-bottom:0;margin-bottom:6px}
@@ -2195,6 +2196,7 @@ function render() {
     const stab = $('#socialTab'); if (stab) stab.dataset.badge = cloud.user ? unreadCount() : 0;
     ab.setAttribute('aria-label', u ? 'Account: ' + (u.email || u.phone || '') + (social.incoming.length ? `, ${social.incoming.length} friend request${social.incoming.length === 1 ? '' : 's'}` : '') : 'Account: sign in'); }
   $('#view').innerHTML = VIEWS[t]();
+  if (t === 'account') mountCaptcha();
   if (t === 'handicap') hookChart();
   rtMe(); rtRounds();
 }
@@ -3706,6 +3708,38 @@ async function linkAction(kind) {
     }
   } catch (e) { console.error(e); say(e.message || 'Something went wrong.', true); }
 }
+/* ---------- Bot protection (Cloudflare Turnstile) ----------
+   Sign-in, sign-up, password reset and resend each need a fresh token from Cloudflare's check, which
+   Supabase verifies. It's usually invisible. With no site key in config.js, all of this switches off. */
+const captchaOn = () => !!window.STROKES_CONFIG?.turnstileSiteKey;
+const cap = { token: null, widget: null, el: null, loading: false, waiters: [] };
+function loadTurnstile() {
+  if (window.turnstile || cap.loading) return; cap.loading = true;
+  const sc = document.createElement('script'); sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; sc.async = true;
+  sc.onload = () => { cap.loading = false; mountCaptcha(); }; sc.onerror = () => { cap.loading = false; cap.failed = true; };
+  document.head.appendChild(sc);
+}
+// After each redraw: put the check in the account card if it's showing (the card is rebuilt on every redraw)
+function mountCaptcha() {
+  if (!captchaOn()) return;
+  const box = document.getElementById('cfBox'); if (!box) return;
+  if (!window.turnstile) return loadTurnstile();
+  if (cap.el === box && cap.widget != null) return;
+  if (cap.widget != null) { try { turnstile.remove(cap.widget); } catch {} }
+  cap.el = box;   // keep any unused token: a redraw doesn't spend it
+  cap.widget = turnstile.render(box, { sitekey: STROKES_CONFIG.turnstileSiteKey, appearance: 'interaction-only', theme: 'light',
+    callback: t => { cap.token = t; cap.waiters.splice(0).forEach(f => f(true)); },
+    'expired-callback': () => { cap.token = null; }, 'error-callback': () => { cap.token = null; } });
+}
+// Wait up to 6 seconds for the token (it normally arrives in under a second)
+function capReady() {
+  if (!captchaOn() || cap.token || cap.failed) return Promise.resolve(true);
+  mountCaptcha();
+  return new Promise(res => { cap.waiters.push(res); setTimeout(() => res(!!cap.token), 6000); });
+}
+const capOpt = () => cap.token ? { captchaToken: cap.token } : {};
+// Tokens work once: get a fresh one for the next try
+function capUsed() { cap.token = null; if (cap.widget != null && window.turnstile) { try { turnstile.reset(cap.widget); } catch {} } }
 async function phoneAction(kind) {
   const ask = msg => { cloud.msg = msg; cloud.busy = false; render(); };
   const friendly = e => { const m = e?.message || '';
@@ -3719,7 +3753,7 @@ async function phoneAction(kind) {
     cloud.phone = $('#acPhone')?.value || cloud.phone;
     if (!ph) return ask('Enter a 10-digit US number, or start with + and a country code.');
     cloud.busy = true; cloud.msg = ''; render();
-    const { error } = await cloud.sb.auth.signInWithOtp({ phone: ph });
+    const { error } = await cloud.sb.auth.signInWithOtp({ phone: ph, options: capOpt() }); capUsed();
     if (error) return ask(friendly(error));
     cloud.codeSent = true; cloud.e164 = ph; return ask(`We texted a code to ${prettyPhone(ph)}.`);
   }
@@ -3756,18 +3790,19 @@ async function authAction(kind) {
   if (kind === 'signUp' && password !== ($('#acPass2')?.value || '')) return ask("Passwords don't match. Type the same password in both boxes.");
   if (kind === 'newPass' && newPw.length < 6) return ask('Passwords need at least 6 characters.');
   if (kind === 'newPass' && newPw !== newPw2) return ask("Passwords don't match. Type the same password in both boxes.");
+  if (['signIn', 'signUp', 'reset'].includes(kind) && !(await capReady())) return ask('One moment: finishing a quick security check. Tap again in a few seconds.');
   cloud.busy = true; cloud.msg = ''; render();
   try {
     if (kind === 'signIn') {
-      const { error } = await cloud.sb.auth.signInWithPassword({ email, password }); if (error) throw error;
+      const { error } = await cloud.sb.auth.signInWithPassword({ email, password, options: capOpt() }); capUsed(); if (error) throw error;
       ask('');
     } else if (kind === 'signUp') {
-      const { data, error } = await cloud.sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + '/' } });
+      const { data, error } = await cloud.sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + '/', ...capOpt() } }); capUsed();
       if (error) throw error;
       if (!data.session) { cloud.mode = 'signin'; cloud.pendingEmail = email; }   // they'll sign in after confirming their email
       ask(data.session ? 'Account created. You\'re signed in.' : `Almost done: we sent a confirmation link to ${email}. Tap it, then sign in here.`);
     } else if (kind === 'reset') {
-      const { error } = await cloud.sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/' });
+      const { error } = await cloud.sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/', ...capOpt() }); capUsed();
       if (error) throw error;
       ask('Check your email for a link to set a new password.');
     } else if (kind === 'newPass') {
@@ -3789,7 +3824,8 @@ async function authAction(kind) {
 // Send the sign-up confirmation email again (Supabase allows one a minute per address)
 async function resendConfirm() {
   const email = cloud.pendingEmail; if (!email || cloud.resendWait) return;
-  const { error } = await cloud.sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: location.origin + '/' } });
+  if (!(await capReady())) { cloud.msg = 'One moment: finishing a quick security check. Tap again in a few seconds.'; return render(); }
+  const { error } = await cloud.sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: location.origin + '/', ...capOpt() } }); capUsed();
   if (error) {
     const sec = +(/(\d+) seconds/.exec(error.message || '') || [])[1];
     cloud.msg = sec ? `You can send another in ${sec} seconds.` : /rate limit/i.test(error.message) ? 'Too many emails were sent in the last hour. Try again in a little while.' : 'Couldn\'t send it: ' + error.message;
@@ -3986,7 +4022,7 @@ function viewAccount() {
   const welcome = cloud.sb && !cloud.user && (links.ref || store.get('strokes-join') || store.get('strokes-joinplay') || store.get('strokes-group'))
     ? `<div class="invite"><b>${links.ref ? `${esc(links.refName || '@' + links.ref)} invited you to Strokes` : store.get('strokes-group') && links.groupName ? esc(links.groupName) : 'Almost in'}</b>
         <div class="hint" style="margin:2px 0 0">${[links.ref ? 'Create your account and you\'ll be friends automatically.' : '', store.get('strokes-join') || store.get('strokes-joinplay') ? 'You\'ll be added to the round as soon as you\'re signed in.' : store.get('strokes-group') ? 'Sign in or create a free account and you\'ll join the group.' : ''].filter(Boolean).join(' ')}</div></div>` : '';
-  const acctCard = `<section class="card"><h2>Account</h2>${welcome}${acct}</section>`;
+  const acctCard = `<section class="card"><h2>Account</h2>${welcome}${acct}${!cloud.user && captchaOn() ? '<div id="cfBox" class="cfbox" aria-label="Security check"></div>' : ''}</section>`;
   return `${cloud.user ? profileCard + alertsCard() + installCard + acctCard : acctCard + profileCard + installCard}${cloud.user && !cloud.recovery ? '<section class="card row"><div><h3>Friends, feed and invites</h3><p class="hint" style="margin:2px 0 0">Your profile, friends and their rounds live on the Social tab.</p></div><a class="btn pri end" href="#social">Open Social</a></section>' : ''}`;
 }
 
