@@ -1276,6 +1276,7 @@ function inviteCard() {
       <div><b>Invite players</b><span class="hint">They add their name and handicap and show up in your list</span><button data-act="shareLink" data-k="join">Share</button></div>
       <div><b>Follow along</b><span class="hint">Watch the scorecard and game scores live</span><button data-act="shareLink" data-k="view">Share</button></div>
     </div>${joined.length ? `<p class="hint" style="margin:8px 0 0">Joined from your link: ${joined.map(p => esc(p.name)).join(', ')}</p>` : ''}
+    ${r.liveId ? '<p class="hint" style="margin:6px 0 0">Link went to the wrong people? <button class="linkish" data-act="resetLinks">Reset links</button></p>' : ''}
     ${roundLinkErr ? `<p class="warn">${esc(roundLinkErr)}</p>` : ''}` : '<a class="btn pri" href="#account">Sign in to send links</a>'}
   </section>`;
 }
@@ -1510,7 +1511,7 @@ function viewRound() {
       <div><b>Viewer</b><span class="hint">Watch the scorecard and games</span><button data-act="shareLink" data-k="view">Share</button></div>
       <div><b>Score keeper</b><span class="hint">Can enter scores</span><button data-act="shareLink" data-k="score">Share</button></div>
       <div><b>Editor</b><span class="hint">Scores, plus players, games and course</span><button data-act="shareLink" data-k="edit">Share</button></div>
-    </div><p class="hint" style="margin:8px 0 0">Anyone with a link can do what it allows, so send each one only to your group.</p>`
+    </div><p class="hint" style="margin:8px 0 0">Anyone with a link can do what it allows, so send each one only to your group.${R().liveId ? ' <button class="linkish" data-act="resetLinks">Reset links</button>' : ''}</p>`
     : '<a class="btn pri" href="#account">Sign in to share links</a>'}
   </section>`}
   ${inShared ? '' : `<section class="card row">
@@ -2279,6 +2280,9 @@ function onClick(e) {
   if (d.act === 'react') return feedAction('react', d.id, d.k);
   if (d.act === 'delComment') return feedAction('delComment', d.id);
   if (d.act === 'seasonAll') { seasonAll = !seasonAll; return render(); }
+  if (d.act === 'resetLinks') return resetRoundLinks();
+  if (d.act === 'grNewLink') { confirmBox({ title: 'Reset the group link?', ok: 'Reset link', danger: false, body: '<p>The link you shared for this group stops working. Members stay in the group.</p>' })
+      .then(async okd => { if (!okd) return; const { error } = await cloud.sb.rpc('group_new_link', { gid: d.g }); social.groupMsg = error ? error.message : 'New link ready. The old one no longer works.'; await loadGroups(cloud.user.id); render(); }); return; }
   if (d.act === 'rdYear') { roundsYear = d.y; return render(); }
   if (d.act === 'rdOpen') { roundsOpen = roundsOpen === d.id ? null : d.id; return render(); }
   if (d.act === 'rdDelRound') return confirmDeleteRound(d.id);
@@ -2337,7 +2341,9 @@ function onClick(e) {
   if (d.act === 'grAccept') { social.groupOpen = d.g; return groupAction('accept', d); }
   if (d.act === 'grLeave') return groupAction('leave', d);
   if (d.act === 'grRemove') return groupAction('remove', d);
-  if (d.act === 'grDelete') { if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Tap again to delete'; return; } return groupAction('delete', d); }
+  if (d.act === 'grDelete') { const g = social.groups.find(x => x.id === d.g);
+    confirmBox({ title: `Delete ${g?.name || 'this group'}?`, ok: 'Delete group', body: '<p>The group is removed for everyone in it, and its link stops working. Nobody loses their account, friends or rounds.</p><p class="hint" style="margin:0">This can\'t be undone.</p>' })
+      .then(okd => { if (okd) groupAction('delete', d); }); return; }
   if (d.act === 'grShare') return shareGroup(b, social.groups.find(g => g.id === d.g));
   if (d.act === 'grToRound') { if (isStarted()) editing = true; addGroupToGame(d.g); inviteFriends(social.groups.find(g => g.id === d.g)?.members.filter(m => m.status === 'joined' && social.friends.some(f => f.id === m.id)).map(m => m.id) || []);
     setupStep = R().sched && !planSetup() ? setupStep : 'players'; commit(); location.hash = '#round'; return; }
@@ -3048,7 +3054,7 @@ function socialCards() {
   </section>`;
   // Groups: your foursome, family, league
   const groups = social.groups || [], meId = cloud.user?.id;
-  const gmsg = social.groupMsg ? `<p class="${/sent|You're in/.test(social.groupMsg) ? 'hint' : 'warn'}">${esc(social.groupMsg)}</p>` : '';
+  const gmsg = social.groupMsg ? `<p class="${/sent|You're in|New link/.test(social.groupMsg) ? 'hint' : 'warn'}">${esc(social.groupMsg)}</p>` : '';
   const groupBody = g => {
     const owner = g.owner === meId, joined = g.members.filter(m => m.status === 'joined'), invited = g.members.filter(m => m.status === 'invited');
     const canAdd = social.friends.filter(f => !g.members.some(m => m.id === f.id));
@@ -3061,7 +3067,7 @@ function socialCards() {
       ${canAdd.length ? `<details class="gadd"><summary>Invite friends on Strokes (${canAdd.length})</summary><ul class="list">${canAdd.map(f => `<li class="frow">${mono(f)}${nameLine(f)}<div></div>
         <div class="fact"><button data-act="grInvite" data-g="${g.id}" data-f="${f.id}">Invite</button></div></li>`).join('')}</ul></details>` : ''}
       <div class="row" style="margin-top:10px">${owner ? `<label class="f" style="flex:1 1 200px">Group name<input data-grname="${g.id}" value="${esc(g.name)}" maxlength="40"></label>
-        <button class="linkish end" data-act="grDelete" data-g="${g.id}">Delete group</button>` : `<button class="linkish end" data-act="grLeave" data-g="${g.id}">Leave group</button>`}</div>
+        <button class="linkish" data-act="grNewLink" data-g="${g.id}">Reset link</button><button class="linkish end" data-act="grDelete" data-g="${g.id}">Delete group</button>` : `<button class="linkish end" data-act="grLeave" data-g="${g.id}">Leave group</button>`}</div>
     </div>`;
   };
   const groupsCard = `
@@ -3463,6 +3469,19 @@ async function planCalendar(btn) {
     const code = R().codes?.view; if (code) location.href = `${appUrl()}api/ics?c=${encodeURIComponent(code)}&host=1`; }
   catch (e) { console.error(e); if (btn) btn.textContent = "Couldn't make the invite"; }
 }
+// New codes for every link to this round; the old links stop working right away
+const newCode = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
+async function resetRoundLinks() {
+  const r = R(); if (!r.liveId || !cloud.user) return;
+  const okd = await confirmBox({ title: 'Reset this round\'s links?', ok: 'Reset links', danger: false,
+    body: '<p>Every link you\'ve sent for this round (invite, viewer, score keeper and editor) stops working right away. Players already in the round stay in.</p><p class="hint" style="margin:0">You\'ll need to send new links to anyone who still needs one.</p>' });
+  if (!okd) return;
+  const codes = { share_code: newCode(12), score_code: 's' + newCode(13), edit_code: 'e' + newCode(15), join_code: 'j' + newCode(12) };
+  const { error } = await cloud.sb.from('live_rounds').update(codes).eq('id', r.liveId);
+  if (error) { roundLinkErr = 'Couldn\'t reset the links: ' + error.message; return render(); }
+  r.codes = { view: codes.share_code, score: codes.score_code, edit: codes.edit_code, join: codes.join_code }; r.shareCode = codes.share_code;
+  roundLinkErr = ''; if (r.planId) stashPlan(); S.updatedAt = Date.now(); save(); render();
+}
 async function shareRoundLink(btn, kind = 'view') {
   if (!cloud.user) { cloud.msg = 'Sign in to share a live link to your round.'; location.hash = '#account'; return; }
   try {
@@ -3478,6 +3497,7 @@ async function shareRoundLink(btn, kind = 'view') {
       : kind === 'score' ? `Help keep score for our round at ${where} on Strokes. This link lets you enter scores: ${url}`
       : `Follow our round at ${where} live on Strokes: scorecard, games and who owes what. ${url}`;
     await shareOrCopy(btn, 'Strokes round', text, 'Link copied. Paste it in a text');
+    if (btn && /copied/i.test(btn.textContent)) setTimeout(bgRender, 1500); else bgRender();   // shows Reset links now that the round has links
   } catch (e) { console.error(e); if (btn) btn.textContent = 'Couldn\'t make a link'; roundLinkErr = e.message || ''; render(); }
 }
 let roundLinkErr = '';
