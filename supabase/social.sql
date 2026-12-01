@@ -570,3 +570,144 @@ end $$;
 revoke execute on function public.round_decline(text, text) from public;
 grant execute on function public.round_decline(text, text) to anon, authenticated;
 
+
+
+-- 17) Groups: your regular foursome, family, league…
+--     Members see each other's name, handicap index and Venmo, and the owner (or any member)
+--     can invite friends from the app or share a join link.
+create table if not exists public.groups (
+  id          uuid primary key default gen_random_uuid(),
+  name        text not null check (length(trim(name)) between 1 and 40),
+  owner       uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  invite_code text not null unique default substr(md5(gen_random_uuid()::text), 1, 12),
+  created_at  timestamptz not null default now()
+);
+create table if not exists public.group_members (
+  group_id   uuid not null references public.groups (id) on delete cascade,
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  status     text not null default 'invited' check (status in ('invited', 'joined')),
+  invited_by uuid references auth.users (id) on delete set null,
+  created_at timestamptz not null default now(),
+  primary key (group_id, user_id)
+);
+create index if not exists group_members_user on public.group_members (user_id);
+alter table public.groups enable row level security;
+alter table public.group_members enable row level security;
+alter table public.notifications add column if not exists group_id uuid references public.groups (id) on delete cascade;
+
+-- Am I in this group? (security definer so the policies below don't loop back on themselves)
+create or replace function public.in_group(g uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.group_members where group_id = g and user_id = auth.uid() and status = 'joined')
+$$;
+create or replace function public.invited_to(g uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.group_members where group_id = g and user_id = auth.uid())
+$$;
+
+drop policy if exists "See my groups" on public.groups;
+drop policy if exists "Rename my groups" on public.groups;
+drop policy if exists "Delete my groups" on public.groups;
+create policy "See my groups"    on public.groups for select to authenticated using (owner = (select auth.uid()) or public.invited_to(id));
+create policy "Rename my groups" on public.groups for update to authenticated using (owner = (select auth.uid())) with check (owner = (select auth.uid()));
+create policy "Delete my groups" on public.groups for delete to authenticated using (owner = (select auth.uid()));
+
+drop policy if exists "See group members" on public.group_members;
+drop policy if exists "Accept my invite" on public.group_members;
+drop policy if exists "Leave or remove" on public.group_members;
+create policy "See group members" on public.group_members for select to authenticated using (user_id = (select auth.uid()) or public.in_group(group_id));
+create policy "Accept my invite"  on public.group_members for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()) and status = 'joined');
+create policy "Leave or remove"   on public.group_members for delete to authenticated using (
+  user_id = (select auth.uid()) or exists (select 1 from public.groups g where g.id = group_id and g.owner = (select auth.uid())));
+
+-- Group members can see each other's profile (name, index, Venmo), same as friends
+drop policy if exists "See own and friends' profiles" on public.profiles;
+create policy "See own and friends' profiles" on public.profiles for select to authenticated using (
+  id = (select auth.uid())
+  or exists (select 1 from public.friendships f where f.status = 'accepted' and (
+      (f.requester = (select auth.uid()) and f.addressee = profiles.id) or
+      (f.addressee = (select auth.uid()) and f.requester = profiles.id)))
+  or exists (select 1 from public.group_members a join public.group_members b on b.group_id = a.group_id
+      where a.user_id = (select auth.uid()) and a.status = 'joined' and b.user_id = profiles.id));
+
+create or replace function public.group_create(gname text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare g uuid; me uuid := auth.uid();
+begin
+  if me is null then raise exception 'Sign in first'; end if;
+  if length(trim(coalesce(gname, ''))) = 0 then raise exception 'Give the group a name'; end if;
+  if (select count(*) from public.groups where owner = me) >= 30 then raise exception 'You have a lot of groups already'; end if;
+  insert into public.groups (name, owner) values (left(trim(gname), 40), me) returning id into g;
+  insert into public.group_members (group_id, user_id, status) values (g, me, 'joined');
+  return g;
+end $$;
+
+-- Invite a friend who's on Strokes (any member can)
+create or replace function public.group_invite(gid uuid, friend uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); gname text;
+begin
+  if not public.in_group(gid) then raise exception 'You''re not in this group'; end if;
+  if not exists (select 1 from public.friendships f where f.status = 'accepted' and
+      ((f.requester = me and f.addressee = friend) or (f.addressee = me and f.requester = friend))) then
+    raise exception 'You can only invite your friends. Share the group link instead.'; end if;
+  if (select count(*) from public.group_members where group_id = gid) >= 40 then raise exception 'This group is full'; end if;
+  insert into public.group_members (group_id, user_id, status, invited_by) values (gid, friend, 'invited', me)
+    on conflict (group_id, user_id) do nothing;
+  if found then
+    select name into gname from public.groups where id = gid;
+    insert into public.notifications (user_id, actor, actor_name, kind, group_id, body)
+      values (friend, me, coalesce((select display_name from public.profiles where id = me), ''), 'group_invite', gid, gname);
+  end if;
+end $$;
+
+-- The invite page: what group is this link for? (works signed out, shows only the name and size)
+create or replace function public.group_by_code(code text)
+returns table (id uuid, name text, owner_name text, members int, mine boolean)
+language sql stable security definer set search_path = public as $$
+  select g.id, g.name, coalesce(p.display_name, ''),
+    (select count(*)::int from public.group_members m where m.group_id = g.id and m.status = 'joined'),
+    exists (select 1 from public.group_members m where m.group_id = g.id and m.user_id = auth.uid() and m.status = 'joined')
+  from public.groups g left join public.profiles p on p.id = g.owner
+  where length(coalesce(code, '')) >= 10 and g.invite_code = code
+$$;
+
+-- Join from a group link
+create or replace function public.join_group_by_code(code text) returns text
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); g public.groups;
+begin
+  if me is null then raise exception 'Sign in first'; end if;
+  select * into g from public.groups where length(coalesce(code, '')) >= 10 and invite_code = code;
+  if g.id is null then raise exception 'This group link isn''t valid anymore'; end if;
+  if (select count(*) from public.group_members where group_id = g.id) >= 40 then raise exception 'This group is full'; end if;
+  insert into public.group_members (group_id, user_id, status) values (g.id, me, 'joined')
+    on conflict (group_id, user_id) do update set status = 'joined';
+  if me <> g.owner then
+    insert into public.notifications (user_id, actor, actor_name, kind, group_id, body)
+      values (g.owner, me, coalesce((select display_name from public.profiles where id = me), ''), 'group_join', g.id, g.name);
+  end if;
+  return g.name;
+end $$;
+
+-- A new link (the old one stops working), owner only
+create or replace function public.group_new_link(gid uuid) returns text
+language plpgsql security definer set search_path = public as $$
+declare c text := substr(md5(gen_random_uuid()::text), 1, 12);
+begin
+  update public.groups set invite_code = c where id = gid and owner = auth.uid();
+  if not found then raise exception 'Only the group''s owner can do that'; end if;
+  return c;
+end $$;
+
+revoke execute on function public.in_group(uuid), public.invited_to(uuid) from public, anon;
+grant execute on function public.in_group(uuid), public.invited_to(uuid) to authenticated;
+revoke execute on function public.group_create(text), public.group_invite(uuid, uuid), public.join_group_by_code(text), public.group_new_link(uuid) from public, anon;
+grant execute on function public.group_create(text), public.group_invite(uuid, uuid), public.join_group_by_code(text), public.group_new_link(uuid) to authenticated;
+revoke execute on function public.group_by_code(text) from public;
+grant execute on function public.group_by_code(text) to anon, authenticated;
+
+-- Live updates for the Social tab
+do $$ begin
+  alter publication supabase_realtime add table public.group_members;
+exception when others then null; end $$;

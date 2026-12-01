@@ -140,6 +140,18 @@ sup{color:var(--green);font-size:10px}
 .teeopt b{font-size:14px;display:flex;align-items:center}.teeopt span{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
 .teeopt.on{background:var(--green);border-color:var(--green);color:var(--bg)}.teeopt.on span{color:var(--on-green)}
 .startbar.flat{position:static;box-shadow:none}
+.when .whenrow{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.wbox{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;color:var(--mute)}.wbox small{font-weight:400}
+.wbox input{font:inherit;font-size:18px;font-weight:500;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:50px;width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none}
+.wbox input:focus{outline:2px solid var(--gold);outline-offset:1px}
+.whensum{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:2px;color:var(--mute);font-size:14px}.whensum b{font-family:var(--serif);font-size:22px;color:var(--ink);font-weight:700}
+.grow{border-top:1px solid var(--line)}.grow:first-of-type{border-top:0}
+.ghead{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;padding:12px 0;text-align:left;color:var(--ink);font:inherit;cursor:pointer;box-shadow:none}
+.gname{display:flex;flex-direction:column;flex:1 1 auto;min-width:0}.gname b{font-size:17px}.gname small{color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gcount{min-width:30px;height:30px;border-radius:15px;background:var(--green);color:var(--on-green);display:grid;place-items:center;font-weight:700;font-size:14px}
+.grow.invited{display:flex;align-items:center;gap:12px;padding:12px;background:var(--bg);border-radius:12px;border:0;margin:6px 0}
+.gbody{padding:0 0 14px}.gadd summary{cursor:pointer;color:var(--green);font-weight:600;padding:6px 0}
+.grouppick{margin-top:10px;gap:8px}.grouppick small{color:var(--mute);margin-left:4px}
 .orline{display:flex;align-items:center;gap:10px;margin:16px 0 10px;color:var(--mute);font-size:13px}.orline::before,.orline::after{content:'';flex:1;border-top:1px solid var(--line)}
 .getapp{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .frow.me{border-bottom:0;margin-bottom:6px}
@@ -1163,13 +1175,16 @@ function calLinks(code, sc, course, host) {
   const g = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('Golf at ' + (course || 'the course'))}&dates=${z(d)}/${z(end)}&location=${encodeURIComponent(course || '')}&details=${encodeURIComponent(`Round on Strokes: ${appUrl()}?watch=${code}`)}`;
   return `<div class="row cal"><a class="btn" href="${appUrl()}api/ics?c=${encodeURIComponent(code)}${host ? '&host=1' : ''}">📅 Add to calendar</a><a class="btn ghost" href="${g}" target="_blank" rel="noopener">Google Calendar</a></div>`;
 }
+const whenSummary = sc => sc?.date && sc?.time ? `<b>${esc(fmtWhen(schedAt(sc)))}</b><span>Everyone gets a calendar reminder 30 minutes before.</span>` : '<span>Pick a date and tee time.</span>';
 function whenCard() {
   const sc = R().sched || {};
-  return `<section class="card"><div class="grid2">
-      <label class="f">Date<input type="date" data-sched="date" value="${esc(sc.date || '')}"></label>
-      <label class="f">Tee time<input type="time" data-sched="time" value="${esc(sc.time || '')}" step="60"></label>
-      <label class="f" style="grid-column:1/-1">Notes for the group<input data-sched="notes" maxlength="140" value="${esc(sc.notes || '')}" placeholder="e.g. Meet at the range at 7:40"></label>
-    </div>${sc.date && sc.time ? `<p class="hint">${esc(fmtWhen(schedAt(sc)))}. The calendar invite reminds everyone 30 minutes before.</p>` : ''}</section>`;
+  return `<section class="card when">
+    <div class="whenrow">
+      <label class="wbox"><span>Date</span><input id="scDate" type="date" data-sched="date" value="${esc(sc.date || '')}"></label>
+      <label class="wbox"><span>Tee time</span><input id="scTime" type="time" data-sched="time" value="${esc(sc.time || '')}" step="60"></label>
+    </div>
+    <label class="wbox"><span>Note for the group <small>optional</small></span><input id="scNotes" data-sched="notes" maxlength="140" value="${esc(sc.notes || '')}" placeholder="Meet at the range at 7:40"></label>
+    <div class="whensum" id="whenSum">${whenSummary(sc)}</div></section>`;
 }
 // Invite step: who's coming, the invite link, and the calendar file
 function inviteStepCard() {
@@ -1337,7 +1352,8 @@ function friendPicker() {
   if (!social.friends.length) return '<a class="btn ghost" href="#social">+ Find friends</a>';
   if (!avail.length) return '';
   return `<select id="friendPick" style="width:auto" aria-label="Friend to add">${avail.map(f => `<option value="${esc(f.id)}">${esc(f.display_name || f.username)}${f.handicap_index != null ? ' (' + esc(showIdx(+f.handicap_index)) + ')' : ''}</option>`).join('')}</select>
-    <button class="pri" data-act="addFriend">+ Add friend to game</button>`;
+    <button class="pri" data-act="addFriend">+ Add friend to game</button>`
+    + ((social.groups || []).some(g => g.mine === 'joined') ? `<div class="row grouppick"><span class="hint" style="margin:0">Add a group:</span>${social.groups.filter(g => g.mine === 'joined').map(g => `<button data-act="grAddPlay" data-g="${g.id}">+ ${esc(g.name)} <small>${g.members.filter(m => m.status === 'joined').length}</small></button>`).join('')}</div>` : '');
 }
 // Pinned bar at the bottom of setup: Start round (or Back to scoring when editing mid-round)
 function startBar(c) {
@@ -2047,10 +2063,16 @@ function commit() { if (inShared) return renderSoon();   // shared round: change
 document.addEventListener('change', e => sharedWrap(e, onChange));
 function onChange(e) {
   const el = e.target, d = el.dataset, r = R(), v = el.type === 'checkbox' ? el.checked : el.value;
+  if (d.grname) return groupAction('rename', { g: d.grname }, el);
   if (d.sched) { const sc = r.sched || (r.sched = {});
     sc[d.sched] = d.sched === 'gap' ? Math.max(5, Math.min(20, +el.value || 10)) : el.value.trim();
     const at = sc.date && sc.time ? new Date(`${sc.date}T${sc.time}`) : null; sc.at = at && !isNaN(at) ? at.toISOString() : null;
-    if (r.liveId) publishLive(); }
+    if (r.liveId) publishLive();
+    // Save without redrawing, so the date and time pickers stay open; just update the summary and the Next button
+    if (r.planId) stashPlan(); S.updatedAt = Date.now(); save();
+    const sum = $('#whenSum'); if (sum) sum.innerHTML = whenSummary(sc);
+    if (setupStep === 'when') { const nx = $('.stepnav .pri'), ok = !!(sc.date && sc.time); if (nx) nx.disabled = !ok; const h = $('.stepnav + .hint'); if (h) h.hidden = ok; }
+    return; }
   else if (d.cupr) { const cr = S.cup.rounds[+d.cupr];
     if (d.cf === 'fmt') { cr.fmt = el.value; cr.size = CUP_FORMATS[el.value].size; cr.allow = CUP_FORMATS[el.value].allow; cr.matches = []; }
     else if (d.cf === 'size') { cr.size = +el.value; cr.matches = []; }
@@ -2140,6 +2162,17 @@ function onClick(e) {
     if (navigator.share) { navigator.share({ title: 'Strokes round summary', text }).catch(() => {}); return; }
     navigator.clipboard?.writeText(text).then(() => b.textContent = 'Copied. Paste it in your group chat', () => b.textContent = "Couldn't copy here");
     return; }
+  if (d.act === 'grNew') { social.groupNew = !social.groupNew; social.groupMsg = ''; render(); $('#grName')?.focus(); return; }
+  if (d.act === 'grOpen') { social.groupOpen = social.groupOpen === d.g ? null : d.g; social.groupMsg = ''; return render(); }
+  if (d.act === 'grInvite') { b.disabled = true; return groupAction('invite', d); }
+  if (d.act === 'grAccept') { social.groupOpen = d.g; return groupAction('accept', d); }
+  if (d.act === 'grLeave') return groupAction('leave', d);
+  if (d.act === 'grRemove') return groupAction('remove', d);
+  if (d.act === 'grDelete') { if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Tap again to delete'; return; } return groupAction('delete', d); }
+  if (d.act === 'grShare') return shareGroup(b, social.groups.find(g => g.id === d.g));
+  if (d.act === 'grToRound') { if (isStarted()) editing = true; addGroupToGame(d.g); inviteFriends(social.groups.find(g => g.id === d.g)?.members.filter(m => m.status === 'joined' && social.friends.some(f => f.id === m.id)).map(m => m.id) || []);
+    setupStep = R().sched && !planSetup() ? setupStep : 'players'; commit(); location.hash = '#round'; return; }
+  if (d.act === 'grAddPlay') { addGroupToGame(d.g); return commit(); }
   if (d.act === 'frToRound') { addFriendToGame(d.id); inviteFriends([d.id]); if (isStarted()) editing = true; setupStep = 'players'; commit(); location.hash = '#round'; return; }
   if (d.act === 'frAccept') return socialAction('accept', d.fid);
   if (d.act === 'frRemove') return socialAction('remove', d.fid);
@@ -2287,6 +2320,7 @@ document.addEventListener('submit', e => {
   if (e.target.id === 'lkPassForm') { e.preventDefault(); return linkAction('password'); }
   if (e.target.id === 'codeForm') { e.preventDefault(); return phoneAction('verify'); }
   if (e.target.id === 'findForm') { e.preventDefault(); return socialAction('find'); }
+  if (e.target.id === 'groupForm') { e.preventDefault(); return groupAction('create'); }
   if (e.target.classList.contains('cform')) { e.preventDefault(); return feedAction('comment', e.target.dataset.post); }
   if (e.target.id !== 'histForm') return;
   e.preventDefault();
@@ -2676,11 +2710,55 @@ async function loadSocialInner() {
     .sort((a, b) => String(a.display_name).localeCompare(String(b.display_name)));
   social.incoming = (rq.data || []).filter(x => x.direction === 'incoming');
   social.outgoing = (rq.data || []).filter(x => x.direction === 'outgoing');
+  await loadGroups(uid);
   await loadFeed(uid);
   social.ready = true;
   refreshLinkedPlayers();
   await syncMyIndex();
   render();
+}
+// Groups you're in (or invited to), with each member's profile
+async function loadGroups(uid) {
+  const mine = await cloud.sb.from('group_members').select('group_id, status').eq('user_id', uid);
+  if (mine.error) { social.groups = []; return; }   // database update not run yet
+  const gids = (mine.data || []).map(m => m.group_id);
+  if (!gids.length) { social.groups = []; return; }
+  const [gs, ms] = await Promise.all([
+    cloud.sb.from('groups').select('id, name, owner, invite_code, created_at').in('id', gids),
+    cloud.sb.from('group_members').select('group_id, user_id, status').in('group_id', gids)]);
+  const ids = [...new Set((ms.data || []).map(m => m.user_id))];
+  const pr = ids.length ? await cloud.sb.from('profiles').select('id, display_name, username, venmo, ghin, handicap_index').in('id', ids) : { data: [] };
+  social.groups = (gs.data || []).map(g => ({ ...g, mine: (mine.data.find(m => m.group_id === g.id) || {}).status,
+    members: (ms.data || []).filter(m => m.group_id === g.id).map(m => ({ ...(pr.data || []).find(p => p.id === m.user_id) || { id: m.user_id, display_name: 'Golfer' }, status: m.status }))
+      .sort((a, b) => (a.id === g.owner ? -1 : b.id === g.owner ? 1 : 0) || String(a.display_name).localeCompare(String(b.display_name))) }))
+    .sort((a, b) => (a.mine === 'invited' ? -1 : 0) - (b.mine === 'invited' ? -1 : 0) || a.name.localeCompare(b.name));
+  // Groups you're only invited to: you can't see the members yet, so get the owner's name and the size from the invite preview
+  await Promise.all(social.groups.filter(g => g.mine === 'invited').map(async g => {
+    const { data } = await sb_groupPreview(g.invite_code); if (data) { g.ownerName = data.owner_name; g.count = data.members; } }));
+}
+const sb_groupPreview = async code => { const { data } = await cloud.sb.rpc('group_by_code', { code }); return { data: Array.isArray(data) ? data[0] : data }; };
+async function groupAction(kind, d, btn) {
+  const sb = cloud.sb; let r;
+  social.groupMsg = '';
+  if (kind === 'create') { const nm = ($('#grName')?.value || '').trim(); if (!nm) { social.groupMsg = 'Give the group a name.'; return render(); }
+    r = await sb.rpc('group_create', { gname: nm }); if (!r.error) { social.groupNew = false; social.groupOpen = r.data; } }
+  else if (kind === 'invite') { r = await sb.rpc('group_invite', { gid: d.g, friend: d.f }); if (!r.error) social.groupMsg = 'Invite sent.'; }
+  else if (kind === 'accept') r = await sb.from('group_members').update({ status: 'joined' }).eq('group_id', d.g).eq('user_id', cloud.user.id);
+  else if (kind === 'leave') r = await sb.from('group_members').delete().eq('group_id', d.g).eq('user_id', cloud.user.id);
+  else if (kind === 'remove') r = await sb.from('group_members').delete().eq('group_id', d.g).eq('user_id', d.f);
+  else if (kind === 'delete') r = await sb.from('groups').delete().eq('id', d.g);
+  else if (kind === 'rename') { const nm = (btn?.value || '').trim(); if (!nm) return; r = await sb.from('groups').update({ name: nm.slice(0, 40) }).eq('id', d.g); }
+  else if (kind === 'join') { r = await sb.rpc('join_group_by_code', { code: d.code }); if (!r.error) social.groupMsg = `You're in ${r.data}.`; }
+  if (r?.error) social.groupMsg = r.error.message || 'That didn\'t work. Try again.';
+  await loadGroups(cloud.user.id); render();
+}
+async function shareGroup(btn, g) {
+  await shareOrCopy(btn, 'Join ' + g.name, `Join our group "${g.name}" on Strokes so we can set up rounds together: ${appUrl()}?group=${g.invite_code}`, 'Link copied. Paste it in a text');
+}
+// Add a group's members to the round you're setting up
+function addGroupToGame(gid) {
+  const g = (social.groups || []).find(x => x.id === gid); if (!g) return;
+  g.members.filter(m => m.status === 'joined' && m.id !== cloud.user?.id).forEach(addProfileToGame);
 }
 // Friends in your roster keep their latest handicap index and Venmo from their own profile
 function refreshLinkedPlayers() {
@@ -2740,10 +2818,13 @@ async function socialAction(kind, arg) {
   } catch (e) { console.error(e); say(e.message || 'Something went wrong. Try again.'); }
 }
 function addFriendToGame(fid) {
-  const f = social.friends.find(x => x.id === fid); if (!f) return;
+  const f = social.friends.find(x => x.id === fid); if (f) addProfileToGame(f);
+}
+function addProfileToGame(f) {
+  const fid = f.id;
   let p = S.players.find(x => x.friendId === fid);
   if (!p) {
-    p = { id: uid(), name: f.display_name || f.username || 'Friend', index: f.handicap_index != null ? +f.handicap_index : 18, venmo: f.venmo || '', friendId: fid };
+    p = { id: uid(), name: f.display_name || f.username || 'Friend', index: f.handicap_index != null ? +f.handicap_index : 18, venmo: f.venmo || '', ghin: f.ghin || undefined, friendId: fid };
     S.players.push(p); R().scores[p.id] = HOLES.map(() => null);
   }
   if (!R().playing.includes(p.id)) { R().playing = S.players.map(x => x.id).filter(id => id === p.id || R().playing.includes(id)); placeNew(p.id); }
@@ -2794,7 +2875,40 @@ function socialCards() {
     ${social.outgoing.length ? `<div class="fsec"><h3>Waiting to accept</h3><ul class="list">${social.outgoing.map(x => `<li class="frow">${mono(x)}${nameLine(x)}<div></div>
       <div class="fact"><button class="linkish" data-act="frRemove" data-fid="${esc(x.id)}">Cancel request</button></div></li>`).join('')}</ul></div>` : ''}
   </section>`;
-  return { profileCard, friendsCard };
+  // Groups: your foursome, family, league
+  const groups = social.groups || [], meId = cloud.user?.id;
+  const gmsg = social.groupMsg ? `<p class="${/sent|You're in/.test(social.groupMsg) ? 'hint' : 'warn'}">${esc(social.groupMsg)}</p>` : '';
+  const groupBody = g => {
+    const owner = g.owner === meId, joined = g.members.filter(m => m.status === 'joined'), invited = g.members.filter(m => m.status === 'invited');
+    const canAdd = social.friends.filter(f => !g.members.some(m => m.id === f.id));
+    return `<div class="gbody">
+      <ul class="list">${joined.map(m => `<li class="frow">${mono(m)}${nameLine(m)}<div class="fidx">${esc(showIdx(idxOf(m)))}<small>index</small></div>
+        <div class="fmeta">${m.id === g.owner ? 'Owner' : 'Member'}${m.ghin ? ` · GHIN <b class="ghin">${esc(m.ghin)}</b>` : ''}${m.venmo ? ' · Venmo @' + esc(m.venmo) : ''}</div>
+        ${owner && m.id !== meId ? `<div class="fact"><button class="linkish" data-act="grRemove" data-g="${g.id}" data-f="${m.id}">Remove</button></div>` : ''}</li>`).join('')}</ul>
+      ${invited.length ? `<p class="hint">Invited: ${invited.map(m => esc(m.display_name || 'Golfer')).join(', ')}</p>` : ''}
+      <div class="row" style="margin:10px 0"><button class="pri" data-act="grToRound" data-g="${g.id}">Add group to round</button><button data-act="grShare" data-g="${g.id}">Invite with a link</button></div>
+      ${canAdd.length ? `<details class="gadd"><summary>Invite friends on Strokes (${canAdd.length})</summary><ul class="list">${canAdd.map(f => `<li class="frow">${mono(f)}${nameLine(f)}<div></div>
+        <div class="fact"><button data-act="grInvite" data-g="${g.id}" data-f="${f.id}">Invite</button></div></li>`).join('')}</ul></details>` : ''}
+      <div class="row" style="margin-top:10px">${owner ? `<label class="f" style="flex:1 1 200px">Group name<input data-grname="${g.id}" value="${esc(g.name)}" maxlength="40"></label>
+        <button class="linkish end" data-act="grDelete" data-g="${g.id}">Delete group</button>` : `<button class="linkish end" data-act="grLeave" data-g="${g.id}">Leave group</button>`}</div>
+    </div>`;
+  };
+  const groupsCard = `
+  <section class="card" id="groups-card">
+    <div class="fhead"><h2>Groups</h2>${groups.filter(g => g.mine === 'joined').length ? `<span class="chip">${groups.filter(g => g.mine === 'joined').length}</span>` : ''}
+      <button class="end" data-act="grNew">+ New group</button></div>
+    ${social.groupNew ? `<form id="groupForm" class="fsearch"><input id="grName" maxlength="40" placeholder="Saturday foursome, Family, League…" aria-label="Group name" autofocus><button class="pri" type="submit">Create</button></form>` : ''}
+    ${gmsg}
+    ${groups.length ? groups.map(g => g.mine === 'invited'
+      ? `<div class="grow invited"><div class="gname"><b>${esc(g.name)}</b><small>${esc(g.ownerName || (g.members.find(m => m.id === g.owner) || {}).display_name || 'A friend')} invited you${g.count ? ` · ${g.count} member${g.count === 1 ? '' : 's'}` : ''}</small></div>
+          <div class="fact"><button class="pri" data-act="grAccept" data-g="${g.id}">Join</button><button class="linkish" data-act="grLeave" data-g="${g.id}">Decline</button></div></div>`
+      : `<div class="grow ${social.groupOpen === g.id ? 'open' : ''}"><button class="ghead" data-act="grOpen" data-g="${g.id}" aria-expanded="${social.groupOpen === g.id}">
+          <span class="gname"><b>${esc(g.name)}</b><small>${g.members.filter(m => m.status === 'joined').map(m => esc(short(m.display_name || 'Golfer'))).join(', ')}</small></span>
+          <span class="gcount">${g.members.filter(m => m.status === 'joined').length}</span></button>
+          ${social.groupOpen === g.id ? groupBody(g) : ''}</div>`).join('')
+      : '<div class="fempty">Make a group for the people you play with most: your Saturday foursome, family, a league. Then add the whole group to a round in one tap.</div>'}
+  </section>`;
+  return { profileCard, friendsCard, groupsCard };
 }
 
 /* ---------- Feed, notifications and live rounds ---------- */
@@ -3155,7 +3269,9 @@ function readLinks() {
   else links.ref = store.get('strokes-ref');
   if (watch) { live.code = watch; live.mode = 'card'; }
   if (q.get('join')) shared.role = 'join';
-  if (watch || ref) history.replaceState(null, '', location.pathname + (watch ? '#live' : ref ? '#account' : location.hash));
+  const grp = (q.get('group') || '').replace(/[^a-z0-9]/gi, '');
+  if (grp) { store.set('strokes-group', grp); if (!cloud.mode) cloud.mode = 'signup'; }
+  if (watch || ref || grp) history.replaceState(null, '', location.pathname + (watch ? '#live' : ref ? '#account' : grp ? '#social' : location.hash));
 }
 const appUrl = () => location.origin + location.pathname.replace(/index\.html$/, '');
 async function shareOrCopy(btn, title, text, done) {
@@ -3218,6 +3334,9 @@ async function handlePendingLinks() {
     if (!error && data) { social.msg = `You and ${data} are now friends.`; cloud.msg = `Welcome! You and ${data} are now friends on Strokes.`; await loadSocial(); render(); }
   }
   if (join) await joinByCode(join);
+  const grp = store.get('strokes-group');
+  if (grp) { store.set('strokes-group', null); await loadSocial(); await groupAction('join', { code: grp });
+    const g = (social.groups || []).find(x => x.invite_code === grp); if (g) social.groupOpen = g.id; location.hash = '#social'; render(); }
 }
 function withRound(state, fn) {   // draw someone else's round with the same scorecard code
   const saved = S;
@@ -3292,6 +3411,9 @@ function noteLine(n) {
     case 'comment': return { text: `<b>${who}</b> commented: “${esc(n.body)}”` };
     case 'reaction': return { text: `<b>${who}</b> reacted ${(REACTS.find(r => r[0] === n.body) || [, ''])[1]} to your round` };
     case 'joined': return { text: `<b>${who}</b> joined your round at ${esc(n.body)}` };
+    case 'group_invite': { const g = (social.groups || []).find(x => x.id === n.group_id);
+      return { text: `<b>${who}</b> invited you to the group ${esc(n.body)}`, act: g?.mine === 'invited' ? `<button class="pri" data-act="grAccept" data-g="${g.id}">Join</button>` : '' }; }
+    case 'group_join': return { text: `<b>${who}</b> joined your group ${esc(n.body)}` };
     case 'declined': return { text: `<b>${who}</b> can't make your round at ${esc(n.body)}` };
     case 'round_final': return { text: `<b>${who}</b> finished the round at ${esc(n.body)}. See who owes what.`, act: `<button class="pri" data-act="openSummary" data-id="${esc(n.round_id)}">See summary</button>` };
     case 'invite': return { text: `<b>${who}</b> invited you to play at ${esc(n.body)}`,
@@ -3301,10 +3423,11 @@ function noteLine(n) {
 }
 function viewSocialTab() {
   if (!cloud.sb) return `<section class="card"><h2>Social</h2><p>Social needs accounts, which aren't switched on for this site yet.</p></section>`;
+  if (!cloud.user && store.get('strokes-group')) { setTimeout(() => { location.hash = '#account'; }, 0); return ''; }
   if (!cloud.user) return `<section class="card"><h2>Social</h2><p>Sign in to add friends, see the rounds they post, and invite them to your games.</p><a class="btn pri" href="#account">Sign in</a></section>`;
   if (social.missing || social.feedMissing) return `<section class="card"><h2>Social</h2><p>Social needs a one-time database update.</p><p class="hint">Site owner: run <code>supabase/social.sql</code> in the Supabase SQL Editor.</p></section>`;
   if (!social.ready) return `<section class="card"><h2>Social</h2><p class="hint">Loading…</p></section>`;
-  const { profileCard, friendsCard } = socialCards();
+  const { profileCard, friendsCard, groupsCard } = socialCards();
   const liveRounds = social.live.filter(l => l.status === 'live');
   const notes = social.notes.slice(0, 15);
   setTimeout(markNotesRead, 1500);   // seen once the tab has been open a moment
@@ -3313,6 +3436,7 @@ function viewSocialTab() {
     ${l.my === 'joined' ? `<button class="pri" data-act="watchLive" data-id="${esc(l.id)}">Watch</button>` : `<div class="row"><button class="ghost" data-act="declineRound" data-id="${esc(l.id)}">Decline</button><button class="pri" data-act="joinRound" data-id="${esc(l.id)}">Join</button></div>`}</li>`).join('')}</ul></section>` : ''}
   ${notes.length ? `<section class="card"><h2>Notifications</h2><ul class="list notes">${notes.map(n => { const l = noteLine(n);
     return `<li class="${n.read ? '' : 'unread'}"><div>${l.text}<div class="sub">${esc(new Date(n.created_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}</div></div><div>${l.act || ''}</div></li>`; }).join('')}</ul></section>` : ''}
+  ${groupsCard}
   <section class="card feedhead"><div class="rhead"><h2 style="margin:0">Feed</h2><button class="ghost" data-act="syncNow">Refresh</button></div>
     <p class="hint" style="margin:4px 0 0">Rounds you and your friends finish show up here.${S.shareRounds === false ? ' You\'ve turned off sharing your rounds.' : ''}</p></section>
   ${social.posts.length ? social.posts.map(postCard).join('') : `<section class="card"><p class="hint" style="margin:0">Nothing yet. Finish a round on the Play tab and it shows up here.</p></section>`}
@@ -3588,9 +3712,11 @@ function viewAccount() {
     ${cloud.user ? `<label class="chk" style="margin-top:6px"><input type="checkbox" id="shareChk" data-share="1" ${S.shareRounds !== false ? 'checked' : ''}> Share my finished rounds with friends</label>` : ''}
     ${pmsg}
   </section>`;
-  const welcome = cloud.sb && !cloud.user && (links.ref || store.get('strokes-join') || store.get('strokes-joinplay'))
-    ? `<div class="invite"><b>${links.ref ? `${esc(links.refName || '@' + links.ref)} invited you to Strokes` : 'Almost in'}</b>
-        <div class="hint" style="margin:2px 0 0">${[links.ref ? 'Create your account and you\'ll be friends automatically.' : '', store.get('strokes-join') || store.get('strokes-joinplay') ? 'You\'ll be added to the round as soon as you\'re signed in.' : ''].filter(Boolean).join(' ')}</div></div>` : '';
+  if (store.get('strokes-group') && !links.groupName && cloud.sb && !links.groupAsk) { links.groupAsk = true;
+    cloud.sb.rpc('group_by_code', { code: store.get('strokes-group') }).then(({ data }) => { const g = Array.isArray(data) ? data[0] : data; if (g) { links.groupName = `${g.owner_name || 'A friend'} invited you to the group ${g.name}`; render(); } }); }
+  const welcome = cloud.sb && !cloud.user && (links.ref || store.get('strokes-join') || store.get('strokes-joinplay') || store.get('strokes-group'))
+    ? `<div class="invite"><b>${links.ref ? `${esc(links.refName || '@' + links.ref)} invited you to Strokes` : store.get('strokes-group') && links.groupName ? esc(links.groupName) : 'Almost in'}</b>
+        <div class="hint" style="margin:2px 0 0">${[links.ref ? 'Create your account and you\'ll be friends automatically.' : '', store.get('strokes-join') || store.get('strokes-joinplay') ? 'You\'ll be added to the round as soon as you\'re signed in.' : store.get('strokes-group') ? 'Sign in or create a free account and you\'ll join the group.' : ''].filter(Boolean).join(' ')}</div></div>` : '';
   const acctCard = `<section class="card"><h2>Account</h2>${welcome}${acct}</section>`;
   return `${cloud.user ? profileCard + alertsCard() + installCard + acctCard : acctCard + profileCard + installCard}${cloud.user && !cloud.recovery ? '<section class="card row"><div><h3>Friends, feed and invites</h3><p class="hint" style="margin:2px 0 0">Your profile, friends and their rounds live on the Social tab.</p></div><a class="btn pri end" href="#social">Open Social</a></section>' : ''}`;
 }
