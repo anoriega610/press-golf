@@ -12,13 +12,13 @@ function device(nm,url){ const dom=new JSDOM(html,{runScripts:'dangerously',pret
   const w=dom.window,d=w.document; return {w,d,T:s=>[...d.querySelectorAll(s)].map(e=>e.textContent.replace(/\s+/g,' ').trim()),
     click:async(s,ms=80)=>{const el=d.querySelector(s); if(!el) throw new Error(nm+' missing '+s+' @ '+w.location.hash); el.click(); await wait(ms);},
     sub:async s=>{d.querySelector(s).dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true})); await wait(300);},
-    local:()=>JSON.parse(w.localStorage.getItem('press-golf-v1'))}; }
+    local:()=>JSON.parse(w.localStorage.getItem('strokes-v1'))}; }
 const dump=(D,n)=>fs.writeFileSync(SHOTS+'_shot_'+n+'.html','<!doctype html>'+D.d.documentElement.outerHTML.replace(/<script[\s\S]*?<\/script>/g,''));
 const signIn=async(D,e)=>{ D.d.querySelector('#acEmail').value=e; D.d.querySelector('#acPass').value='golf123'; const c2=D.d.querySelector('#acPass2'); if(c2) c2.value='golf123'; await D.sub('#authForm'); await wait(200); };
 srv.db.log=[]; const A=device('alex'); await wait(120); await signIn(A,'alex@example.com');
 A.w.location.hash='#round'; await wait(60); await A.click('[data-act=discardRound]'); await A.click('[data-act=discardRound]');
 await wait(800);
-await A.click('[data-act=pickFormat][data-f=four]'); await A.click('[data-act=pickEvent][data-e=single]'); await A.click('.stepnav .pri');
+await A.click('[data-act=pickFormat][data-f=four]'); await A.click('[data-act=pickEvent][data-e=single]'); {const sel=A.d.querySelector('#coursePick'); sel.value=[...sel.options].find(o=>o.value&&o.value!=='__none').value; sel.dispatchEvent(new A.w.Event('change',{bubbles:true})); await new Promise(r=>setTimeout(r,80));} await A.click('.stepnav .pri');
 await A.click('[data-act=shareLink][data-k=join]',500); const url=shared.pop().match(/https:\S+/)[0]; console.log('URL', url);
 // 1) guest Jack
 const J=device('jack',url); await wait(400);

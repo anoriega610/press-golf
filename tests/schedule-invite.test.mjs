@@ -12,7 +12,7 @@ function device(nm,url){ const dom=new JSDOM(html,{runScripts:'dangerously',pret
   const w=dom.window,d=w.document; return {w,d,T:s=>[...d.querySelectorAll(s)].map(e=>e.textContent.replace(/\s+/g,' ').trim()),
     click:async(s,ms=80)=>{const el=d.querySelector(s); if(!el) throw new Error(nm+' missing '+s+' on '+w.location.hash+' / '+[...d.querySelectorAll('.wizhead h1')].map(e=>e.textContent)); el.click(); await wait(ms);},
     set:async(s,v)=>{const el=d.querySelector(s); el.value=v; el.dispatchEvent(new w.Event('change',{bubbles:true})); await wait(60);},
-    sub:async s=>{d.querySelector(s).dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true})); await wait(300);}, local:()=>JSON.parse(w.localStorage.getItem('press-golf-v1'))}; }
+    sub:async s=>{d.querySelector(s).dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true})); await wait(300);}, local:()=>JSON.parse(w.localStorage.getItem('strokes-v1'))}; }
 const dump=(D,n)=>fs.writeFileSync(SHOTS+'_shot_'+n+'.html','<!doctype html>'+D.d.documentElement.outerHTML.replace(/<script[\s\S]*?<\/script>/g,''));
 const head=D=>D.T('.wizhead span')[0]+' — '+D.T('.wizhead h1')[0];
 const A=device('alex'); await wait(120); A.d.querySelector('#acEmail').value='alex@example.com'; A.d.querySelector('#acPass').value='golf123'; await A.sub('#authForm'); await wait(200);

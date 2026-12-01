@@ -11,13 +11,13 @@ const dom=new JSDOM(html,{runScripts:'dangerously',pretendToBeVisual:true,url:'h
   w.addEventListener('error',e=>errs.push(e.message)); w.console.error=(...a)=>errs.push(a.map(x=>x?.message||String(x)).join(' ')); }});
 const w=dom.window,d=w.document,T=s=>[...d.querySelectorAll(s)].map(e=>e.textContent.replace(/\s+/g,' ').trim());
 const click=async(s,ms=100)=>{const el=d.querySelector(s); if(!el) throw new Error('missing '+s+' on '+w.location.hash); el.click(); await wait(ms);};
-const local=()=>JSON.parse(w.localStorage.getItem('press-golf-v1'));
+const local=()=>JSON.parse(w.localStorage.getItem('strokes-v1'));
 await wait(150); d.querySelector('#acEmail').value='alex@example.com'; d.querySelector('#acPass').value='golf123'; d.querySelector('#authForm').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true})); await wait(500);
 // play two rounds with the sample players (a live link on the first)
 async function playRound(share){
   w.location.hash='#round'; await wait(80);
   if (d.querySelector('[data-act=discardRound]')) { await click('[data-act=discardRound]'); await click('[data-act=discardRound]'); }
-  await click('[data-act=pickFormat][data-f=four]'); await click('[data-act=pickEvent][data-e=single]'); await click('.stepnav .pri');
+  await click('[data-act=pickFormat][data-f=four]'); await click('[data-act=pickEvent][data-e=single]'); {const sel=d.querySelector('#coursePick'); sel.value=[...sel.options].find(o=>o.value&&o.value!=='__none').value; sel.dispatchEvent(new w.Event('change',{bubbles:true})); await new Promise(r=>setTimeout(r,80));} await click('.stepnav .pri');
   if (share) await click('[data-act=shareLink][data-k=view]',700);
   for (let k=0;k<2;k++) await click('.stepnav .pri');
   await click('[data-act=startRound]',300);

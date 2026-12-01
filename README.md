@@ -26,11 +26,11 @@ Golf games, scoring, settle-up and handicap tracking for your group.
 ## Put it online (free, about 10 minutes)
 
 1. **Make a GitHub account** at github.com if you don't have one.
-2. **Create a repository:** click **+ → New repository**, name it `press-golf`, keep it Public, click **Create repository**.
+2. **Create a repository:** click **+ → New repository**, name it `strokes`, keep it Public, click **Create repository**.
 3. **Upload the files:** on the new repo page click **uploading an existing file**, drag in everything from this folder (including the `api` folder), then click **Commit changes**.
 4. **Make a Vercel account** at vercel.com and choose **Continue with GitHub**.
-5. **Import the project:** click **Add New → Project**, pick `press-golf`, leave every setting as it is, click **Deploy**.
-6. In about a minute you'll get an address like `press-golf.vercel.app`. That's your website.
+5. **Import the project:** click **Add New → Project**, pick `strokes`, leave every setting as it is, click **Deploy**.
+6. In about a minute you'll get an address like `strokes-yourname.vercel.app`. That's your website.
 
 From then on, every change you commit to GitHub goes live automatically.
 

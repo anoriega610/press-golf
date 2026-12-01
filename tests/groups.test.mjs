@@ -13,7 +13,7 @@ function device(nm,url){ const dom=new JSDOM(html,{runScripts:'dangerously',pret
   w.addEventListener('error',e=>errs.push(nm+': '+e.message)); w.console.error=(...a)=>errs.push(nm+' console: '+a.map(x=>x?.message||String(x)).join(' ')); }});
   const w=dom.window,d=w.document; return {w,d,T:s=>[...d.querySelectorAll(s)].map(e=>e.textContent.replace(/\s+/g,' ').trim()),
     click:async(s,ms=150)=>{const el=d.querySelector(s); if(!el) throw new Error(nm+' missing '+s+' on '+w.location.hash); el.click(); await wait(ms);},
-    sub:async s=>{d.querySelector(s).dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true})); await wait(300);}, local:()=>JSON.parse(w.localStorage.getItem('press-golf-v1'))}; }
+    sub:async s=>{d.querySelector(s).dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true})); await wait(300);}, local:()=>JSON.parse(w.localStorage.getItem('strokes-v1'))}; }
 const dump=(D,n)=>fs.writeFileSync(SHOTS+'_shot_'+n+'.html','<!doctype html>'+D.d.documentElement.outerHTML.replace(/<script[\s\S]*?<\/script>/g,''));
 const signIn=async(D,e)=>{ D.d.querySelector('#acEmail').value=e; D.d.querySelector('#acPass').value='golf123'; const c2=D.d.querySelector('#acPass2'); if(c2) c2.value='golf123'; await D.sub('#authForm'); await wait(400); };
 // --- tee time boxes keep focus
@@ -47,7 +47,7 @@ console.log('alex group:', A.T('#groups-card .gname small').join(' | '));
 dump(A,'groups');
 A.w.location.hash='#round'; await wait(100);
 await A.click('[data-act=planDone]',100).catch(()=>{});
-A.w.location.hash='#home'; await wait(80); await A.click('[data-act=newDraft]'); await A.click('[data-act=pickFormat][data-f=four]'); await A.click('[data-act=pickEvent][data-e=single]'); await A.click('.stepnav .pri');
+A.w.location.hash='#home'; await wait(80); await A.click('[data-act=newDraft]'); await A.click('[data-act=pickFormat][data-f=four]'); await A.click('[data-act=pickEvent][data-e=single]'); {const sel=A.d.querySelector('#coursePick'); sel.value=[...sel.options].find(o=>o.value&&o.value!=='__none').value; sel.dispatchEvent(new A.w.Event('change',{bubbles:true})); await new Promise(r=>setTimeout(r,80));} await A.click('.stepnav .pri');
 console.log('players step group buttons:', A.T('.grouppick button').join(','));
 await A.click('[data-act=grAddPlay]'); console.log('playing after group:', A.T('.teerow:not(.everyone) .teewho b').join(', '));
 console.log('ERRORS:', errs); process.exit(0);

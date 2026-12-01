@@ -16,5 +16,5 @@ d.querySelector('[data-act=deleteAccount]').click(); await wait(50);
 console.log('popup:', T('.modal h2')[0], '|', T('.modal li').join(' / '));
 d.querySelector('.modal [data-m="0"]').click(); await wait(50); console.log('cancel keeps account:', !!Object.values(srv.db.users).find(u=>u.id==='u-dan'));
 d.querySelector('[data-act=deleteAccount]').click(); await wait(50); d.querySelector('.modal [data-m="1"]').click(); await wait(500);
-console.log('after delete: user', !!Object.values(srv.db.users).find(u=>u.id==='u-dan'), '| profile', srv.db.profiles.some(p=>p.id==='u-dan'), '| friendships', srv.db.friendships.length, '| local data', w.localStorage.getItem('press-golf-v1'), '| alex still there', srv.db.profiles.some(p=>p.id==='u-alex'));
+console.log('after delete: user', !!Object.values(srv.db.users).find(u=>u.id==='u-dan'), '| profile', srv.db.profiles.some(p=>p.id==='u-dan'), '| friendships', srv.db.friendships.length, '| local data', w.localStorage.getItem('strokes-v1'), '| alex still there', srv.db.profiles.some(p=>p.id==='u-alex'));
 console.log('ERRORS:', errs); process.exit(0);
