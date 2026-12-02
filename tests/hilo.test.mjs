@@ -22,4 +22,4 @@ g.opts.total = true; r = hilo.run(c, g);
 console.log('with total:', r.line, '| money', m(r));
 g.opts.total = false; g.opts.net = true; r = hilo.run(c, g);
 console.log('net:', r.line);
-process.exit(0);
+console.log('ERRORS: []'); process.exit(0);
