@@ -2639,17 +2639,18 @@ function viewGames(onlyFavs) {
   const list = Object.entries(GAMES).filter(([, G]) => !G.hidden), kinds = ['Individual', 'Head to Head', 'Team'];
   const favs = (S.favGames || []).map(k => [k, GAMES[k]]).filter(([, G]) => G && !G.hidden);
   const sub = { Individual: 'Everyone plays their own ball against the whole group.', 'Head to Head': 'One player against one player.', Team: 'Pick teams on the Singles or Teams step, then choose one of these.' };
-  const card = ([k, G], top) => `<article class="gcard" ${top ? '' : `id="game-${k}"`}><div class="ghead"><h3>${esc(G.name)}</h3><span class="chip">${esc(gamePlayers(G))}</span>${favBtn('favGames', k, G.name)}</div>
+  const card = ([k, G], top) => `<article class="gcard" ${top ? '' : `id="game-${k}"`}><div class="ghead"><h3>${esc(G.name)}</h3>${favBtn('favGames', k, G.name)}</div>
     <p>${esc(G.blurb)}</p>
-    <dl class="gfacts"><div><dt>Format</dt><dd>${esc(gameTeams(G))}</dd></div><div><dt>Money</dt><dd>${esc(G.unit)} (default $${G.stake})</dd></div>
+    <dl class="gfacts"><div><dt>Players</dt><dd>${esc(gamePlayers(G))}</dd></div><div><dt>Format</dt><dd>${esc(gameTeams(G))}</dd></div><div><dt>Money</dt><dd>${esc(G.unit)} (default $${G.stake})</dd></div>
       ${G.opts?.length ? `<div><dt>Options</dt><dd>${G.opts.map(o => esc(o.label)).join('; ')}</dd></div>` : ''}</dl></article>`;
   if (onlyFavs) return `<section class="card" id="gk-Favorites"><h2>Favorite Games</h2>${favs.length ? `<p class="hint" style="margin:0 0 6px">These show first when you add games to a round.</p>${favs.map(x => card(x, true)).join('')}` : '<p class="hint" style="margin:0">Tap <b>☆ Favorite</b> on any game and it shows here, and first on the Games step when you set up a round.</p>'}</section>`;
   return `<section class="card gintro"><p class="hint" style="margin:0">${list.length} games, plus the multi-round Ryder Cup. Pick any of them on the Games step when you set up a round.</p>
     <nav class="row gjump" aria-label="Game types">${favs.length ? '<a class="btn ghost small" href="#games" data-act="gjump" data-k="Favorites">★ Favorites</a>' : ''}${kinds.map(t => `<a class="btn ghost small" href="#games" data-act="gjump" data-k="${t}">${t}</a>`).join('')}</nav></section>
   <section class="card" id="gk-Favorites"><h2>Your Favorites</h2>${favs.length ? `<p class="hint" style="margin:0 0 6px">These show first when you add games to a round.</p>${favs.map(x => card(x, true)).join('')}` : '<p class="hint" style="margin:0">Tap <b>☆ Favorite</b> on any game below and it shows here, and first on the Games step when you set up a round.</p>'}</section>
   ${kinds.map(t => `<section class="card" id="gk-${t.replace(/ /g, '')}"><h2>${t} Games</h2><p class="hint" style="margin:0 0 6px">${sub[t]}</p>${list.filter(([, G]) => gameKind(G) === t).map(x => card(x)).join('')}</section>`).join('')}
-  <section class="card" id="gk-Cup"><h2>Multi-Round</h2><article class="gcard"><div class="ghead"><h3>Ryder Cup</h3><span class="chip">2–16 players</span></div>
-    <p>Two teams play for points over 1 to 5 rounds: four-ball, foursomes, scramble, singles, Stableford or Modified Stableford. Standings carry over between rounds. Choose Multi-round on the Event step.</p></article></section>
+  <section class="card" id="gk-Cup"><h2>Multi-Round</h2><article class="gcard"><div class="ghead"><h3>Ryder Cup</h3></div>
+    <p>Two teams play for points over 1 to 8 rounds: four-ball, foursomes, scramble, singles, Stableford or Modified Stableford. Standings carry over between rounds. Choose Multi-round on the Event step.</p>
+    <dl class="gfacts"><div><dt>Players</dt><dd>2–16 players</dd></div><div><dt>Format</dt><dd>Two teams, 1 to 8 rounds</dd></div></dl></article></section>
   <div class="row"><a class="btn pri" href="#round">Set Up a Round</a></div>`;
 }
 const VIEWS = { home: viewHome, round: viewRound, discover: viewDiscover, player: viewPlayer, leagues: viewLeagues, social: viewSocialTab, handicap: viewHandicap, account: viewAccount, rounds: viewRounds, privacy: viewPrivacy, terms: viewTerms,

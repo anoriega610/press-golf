@@ -27,7 +27,7 @@ const EXPECT = {
   'hilo': [/setup: Hi-Lo \| team game: true \| pairs: pairs \| players: 4-4/, /two points: All square \| money 0,0,0,0 \| sums to zero: true/,
     /log: Hole 1: low Team 1, high Team 2 \/ Hole 2: low push, high push \/ Hole 3: low Team 1, high Team 2/, /with total: Team 2 \(Jordan & Chris\) up 1 point \| money -2,-2,2,2/, /net: Team 2 \(Jordan & Chris\) up 3 points/],
   'leagues': [/tabs: Home, Play, Social, Leagues, Discover/, /guide button on Play: true/, /guide sections: Your Favorites, Individual Games, Head to Head Games, Team Games, Multi-Round \| games listed: 16 \| tab lit: #discover/,
-    /hi-lo card: Hi-LoExactly 4 players☆Favorite \| Two teams of 2/, /handicap from home: true/, /average shows qualify box: true \| name kept: Sunday League/,
+    /hi-lo card: Hi-Lo☆Favorite \| Exactly 4 players/, /handicap from home: true/, /average shows qualify box: true \| name kept: Sunday League/,
     /created: Sunday League \| \[10,8,6\] points \| page: true/, /invited: invited \| note to Nick: true/,
     /points board: 1Alex Noriegalow 68 218 \| 2Jo Parklow 68 110 \| 2Nick Noriegalow 70 110 \| 4Sam Leelow 75 16/,
     /average board: 1Alex Noriegalow 68 270\.0 \| –Jo Park1 more to qualify/, /stableford best-1 board: 1Alex Noriegalow 68 21 count40 \| 1Jo Parklow 68 140 \| 3Nick/,
