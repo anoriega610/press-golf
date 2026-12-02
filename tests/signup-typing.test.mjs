@@ -15,6 +15,8 @@ const dom = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true
 const w = dom.window, d = w.document, T = s => [...d.querySelectorAll(s)].map(e => e.textContent.replace(/\s+/g, ' ').trim());
 await wait(300);
 console.log('lands on:', w.location.hash, '| sign-up form:', !!d.querySelector('#acPass2'));
+const fn = d.querySelector('#acFirst'); fn.focus(); fn.value = 'Jo'; fn.dispatchEvent(new w.Event('input', { bubbles: true }));
+const ln = d.querySelector('#acLast'); ln.focus(); ln.value = 'Park'; ln.dispatchEvent(new w.Event('input', { bubbles: true }));
 const em = d.querySelector('#acEmail'); em.focus(); em.value = 'friend@gmail.com'; em.dispatchEvent(new w.Event('input', { bubbles: true }));
 const pw = d.querySelector('#acPass'); pw.focus(); pw.value = 'golf1234'; pw.dispatchEvent(new w.Event('input', { bubbles: true }));
 em.dispatchEvent(new w.Event('change', { bubbles: true }));                 // "clicked out of" the email box
@@ -22,4 +24,5 @@ const bip = new w.Event('beforeinstallprompt'); bip.prompt = () => {}; w.dispatc
 await wait(1800);                                                           // the slow group lookup lands
 console.log('banner:', T('.invite b')[0]);
 console.log('after background redraws: email =', d.querySelector('#acEmail').value, '| password kept:', d.querySelector('#acPass').value === 'golf1234', '| focus kept:', d.activeElement?.id);
+console.log('names kept:', d.querySelector('#acFirst').value, d.querySelector('#acLast').value);
 console.log('ERRORS:', errs); process.exit(0);

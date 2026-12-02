@@ -17,7 +17,7 @@ function device(nm,opts={}){ let perm=opts.perm||'default', sub=null; const subs
   const w=dom.window,d=w.document; return {w,d,subs,T:s=>[...d.querySelectorAll(s)].map(e=>e.textContent.replace(/\s+/g,' ').trim()),
     click:async(s,ms=80)=>{const el=d.querySelector(s); if(!el) throw new Error(nm+' missing '+s+' @ '+w.location.hash); el.click(); await wait(ms);},
     sub:async s=>{d.querySelector(s).dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true})); await wait(300);}}; }
-const signIn=async(D,e)=>{ D.d.querySelector('#acEmail').value=e; D.d.querySelector('#acPass').value='golf123'; const c2=D.d.querySelector('#acPass2'); if(c2) c2.value='golf123'; await D.sub('#authForm'); await wait(300); };
+const signIn=async(D,e)=>{ D.d.querySelector('#acEmail').value=e; D.d.querySelector('#acPass').value='golf123'; const c2=D.d.querySelector('#acPass2'); if(c2) c2.value='golf123'; if(D.d.querySelector('#acFirst')){ D.d.querySelector('#acFirst').value='Dan'; D.d.querySelector('#acLast').value='Test'; } await D.sub('#authForm'); await wait(300); };
 // Android phone
 const A=device('alex'); await wait(150);
 console.log('signed out, alerts card:', A.T('#alerts h2').length);

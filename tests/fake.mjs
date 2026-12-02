@@ -115,6 +115,6 @@ export function makeServer(){
         if(name==='find_player'){ const q=args.q.trim().toLowerCase().replace(/^@/,''); return {data:db.profiles.filter(p=>p.id!==u&&(p.username===q||Object.entries(db.users).find(([e,v])=>v.id===p.id)?.[0]===q)).map(p=>({id:p.id,display_name:p.display_name,username:p.username})),error:null}; }
         if(name==='my_requests') return {data:db.friendships.filter(f=>f.status==='pending'&&(f.requester===u||f.addressee===u)).map(f=>{const o=f.requester===u?f.addressee:f.requester;const p=db.profiles.find(x=>x.id===o);return{id:f.id,direction:f.requester===u?'outgoing':'incoming',other_id:o,display_name:p.display_name,username:p.username};}),error:null}; } };
   }
-  function addUser(email,name){ const uid='u-'+name.toLowerCase(); db.users[email]={id:uid,password:'golf123'}; db.profiles.push({id:uid,display_name:name,username:null,venmo:'',ghin:'',handicap_index:null}); return uid; }
+  function addUser(email,name){ const uid='u-'+name.toLowerCase(); db.users[email]={id:uid,password:'golf123'}; db.profiles.push({id:uid,display_name:name,first_name:name,last_name:'Test',username:null,venmo:'',ghin:'',handicap_index:null}); return uid; }
   return {db, client, addUser, rtState, bus};
 }

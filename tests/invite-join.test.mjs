@@ -14,7 +14,7 @@ function device(nm,url){ const dom=new JSDOM(html,{runScripts:'dangerously',pret
     sub:async s=>{d.querySelector(s).dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true})); await wait(300);},
     local:()=>JSON.parse(w.localStorage.getItem('strokes-v1'))}; }
 const dump=(D,n)=>fs.writeFileSync(SHOTS+'_shot_'+n+'.html','<!doctype html>'+D.d.documentElement.outerHTML.replace(/<script[\s\S]*?<\/script>/g,''));
-const signIn=async(D,e)=>{ D.d.querySelector('#acEmail').value=e; D.d.querySelector('#acPass').value='golf123'; const c2=D.d.querySelector('#acPass2'); if(c2) c2.value='golf123'; await D.sub('#authForm'); await wait(200); };
+const signIn=async(D,e)=>{ D.d.querySelector('#acEmail').value=e; D.d.querySelector('#acPass').value='golf123'; const c2=D.d.querySelector('#acPass2'); if(c2) c2.value='golf123'; if(D.d.querySelector('#acFirst')){ D.d.querySelector('#acFirst').value='Sam'; D.d.querySelector('#acLast').value='Lee'; } await D.sub('#authForm'); await wait(200); };
 srv.db.log=[]; const A=device('alex'); await wait(120); await signIn(A,'alex@example.com');
 A.w.location.hash='#round'; await wait(60); await A.click('[data-act=discardRound]'); await A.click('[data-act=discardRound]');
 await wait(800);
@@ -39,7 +39,7 @@ console.log('sam after signup:', Sm.w.location.hash, '|', Sm.T('main h2')[0]);
 await wait(800);
 const names=()=>A.local().round.playing.map(id=>A.local().players.find(p=>p.id===id)?.name);
 console.log('host round now:', names().join(', '));
-const nickP=A.local().players.find(p=>p.name==='Nick' && p.friendId); console.log('nick linked to his account:', !!nickP, '| index', nickP?.index);
+const nickP=A.local().players.find(p=>/^Nick/.test(p.name) && p.friendId); console.log('nick linked to his account:', !!nickP, '| index', nickP?.index);
 // play and finish
 await A.click('.stepnav .pri'); await A.click('.stepnav .pri');
 console.log('before start:', A.d.querySelector('.wizhead h1')?.textContent, '|', A.T('.startbar')[0]?.slice(0,80));

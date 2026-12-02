@@ -2291,7 +2291,7 @@ function commit() { if (inShared) return renderSoon();   // shared round: change
    ========================================================= */
 document.addEventListener('change', e => sharedWrap(e, onChange));
 // The sign-in email box remembers what's typed, so no redraw can empty it
-document.addEventListener('input', e => { if (e.target.id === 'acEmail') cloud.email = e.target.value; });
+document.addEventListener('input', e => { if (e.target.id === 'acEmail') cloud.email = e.target.value; if (e.target.id === 'acFirst') cloud.first = e.target.value; if (e.target.id === 'acLast') cloud.last = e.target.value; });
 function onChange(e) {
   const el = e.target, d = el.dataset, r = R(), v = el.type === 'checkbox' ? el.checked : el.value;
   if (d.grname) return groupAction('rename', { g: d.grname }, el);
@@ -2902,6 +2902,14 @@ function pushUp() {
 }
 /* ---------- Your profile: edited on Account, read everywhere else ---------- */
 const prof = () => S.profile || (S.profile = { name: '', username: '', venmo: '', ghin: '', index: null, updatedAt: 0 });
+// First and last name: required for accounts; scorecards and leaderboards show "First Last"
+const cleanName = v => String(v || '').trim().replace(/\s+/g, ' ').slice(0, 30);
+const fullName = (f, l) => [cleanName(f), cleanName(l)].filter(Boolean).join(' ');
+const splitName = n => { const w = cleanName(n).split(' '); return w.length > 1 ? [w.slice(0, -1).join(' '), w[w.length - 1]] : [w[0] || '', '']; };
+const hasFullName = pf => !!(cleanName(pf.first) && cleanName(pf.last));
+// In the social feed people show by @username (their name if they haven't picked one)
+const handleOf = id => { if (id === cloud.user?.id) { const pf = prof(); return pf.username ? '@' + pf.username : (pf.name || 'You'); }
+  const f = social.friends.find(x => x.id === id); return f ? (f.username ? '@' + f.username : f.display_name) : null; };
 function applyProfileToMe() {   // your player in every round mirrors your profile
   const me = P(S.meId), pf = prof(); if (!me) return false;
   let ch = false;
@@ -2917,28 +2925,58 @@ async function reconcileProfile() {
   if (serverAt > (pf.updatedAt || 0) && (sp.display_name || sp.username || sp.venmo)) {
     Object.assign(pf, { name: sp.display_name || pf.name, username: sp.username || '', venmo: sp.venmo || '', ghin: sp.ghin || '',
       index: sp.handicap_index != null ? +sp.handicap_index : pf.index, updatedAt: serverAt });
+    if (sp.first_name && sp.last_name) Object.assign(pf, { first: sp.first_name, last: sp.last_name });
     applyProfileToMe(); S.updatedAt = Date.now(); save();
   } else if ((pf.updatedAt || 0) > serverAt) await pushProfile();
+  // A name saved on another device fills in here; a name saved here (before the server had one) goes up
+  if (sp.first_name && sp.last_name && !hasFullName(pf)) { Object.assign(pf, { first: sp.first_name, last: sp.last_name, name: fullName(sp.first_name, sp.last_name) }); applyProfileToMe(); save(); }
+  else if (hasFullName(pf) && !(social.profile.first_name && social.profile.last_name)) await pushProfile();
+}
+// Accounts made before names were required are asked once for their first and last name
+function askForName() {
+  if (!cloud.user || !social.profile || hasFullName(prof()) || document.querySelector('.namebox')) return;
+  const pf = prof(), now = social.profile.display_name || pf.name || '', [f0, l0] = / /.test(cleanName(now)) ? splitName(now) : ['', ''];
+  const back = document.createElement('div'); back.className = 'modal-back namebox';
+  back.innerHTML = `<form class="modal" role="dialog" aria-modal="true" aria-labelledby="npT">
+    <h2 id="npT">Add Your Name</h2>
+    <p class="mbody">Scorecards and leaderboards show first and last names so everyone knows who's who.${now ? ` Right now friends see you as <b>${esc(now)}</b>.` : ''}</p>
+    <div class="grid4"><label class="f">First name<input id="npFirst" value="${esc(f0)}" maxlength="30" autocomplete="given-name" required></label>
+    <label class="f">Last name<input id="npLast" value="${esc(l0)}" maxlength="30" autocomplete="family-name" required></label></div>
+    <p class="warn" id="npMsg" hidden></p>
+    <div class="row mact"><button class="pri" type="submit">Save Name</button></div></form>`;
+  back.querySelector('form').addEventListener('submit', async e => {
+    e.preventDefault(); e.stopPropagation();
+    const f = cleanName(back.querySelector('#npFirst').value), l = cleanName(back.querySelector('#npLast').value), m = back.querySelector('#npMsg');
+    if (!f || !l) { m.textContent = 'Add both your first and last name.'; m.hidden = false; return; }
+    const before = { ...pf }; Object.assign(pf, { first: f, last: l, name: fullName(f, l), updatedAt: Date.now() });
+    const { error } = await pushProfile();
+    if (error) { Object.assign(pf, before); m.textContent = "Couldn't save your name. Check your connection and try again."; m.hidden = false; return; }
+    back.remove(); document.body.classList.remove('modal-open'); applyProfileToMe(); S.updatedAt = Date.now(); save(); render();
+  });
+  document.body.appendChild(back); document.body.classList.add('modal-open');
+  (back.querySelector('#npFirst').value ? back.querySelector('#npLast') : back.querySelector('#npFirst')).focus();
 }
 async function pushProfile() {
   if (!cloud.user) return { error: null };
   const pf = prof();
-  const row = { id: cloud.user.id, display_name: pf.name || 'Golfer', username: pf.username || null, venmo: pf.venmo || '', ghin: pf.ghin || '',
+  const row = { id: cloud.user.id, display_name: (hasFullName(pf) && fullName(pf.first, pf.last)) || pf.name || 'Golfer', username: pf.username || null, venmo: pf.venmo || '', ghin: pf.ghin || '',
     handicap_index: pf.index == null ? null : Math.round(pf.index * 10) / 10, updated_at: new Date(pf.updatedAt || Date.now()).toISOString() };
+  if (hasFullName(pf)) Object.assign(row, { first_name: cleanName(pf.first), last_name: cleanName(pf.last) });   // never blank out a name saved elsewhere
   const { error } = await cloud.sb.from('profiles').upsert(row);
   if (!error) social.profile = { ...(social.profile || {}), ...row };
   return { error };
 }
 async function saveProfileForm() {
   const say = m => { cloud.pmsg = m; render(); };
-  const name = ($('#pfName')?.value || '').trim().slice(0, 40), uname = ($('#pfUser')?.value || '').trim().replace(/^@/, '').toLowerCase();
+  const first = cleanName($('#pfFirst')?.value), last = cleanName($('#pfLast')?.value), name = fullName(first, last), uname = ($('#pfUser')?.value || '').trim().replace(/^@/, '').toLowerCase();
   const venmo = ($('#pfVenmo')?.value || '').trim().replace(/^@/, '').replace(/\s/g, '').slice(0, 30), ghin = ($('#pfGhin')?.value || '').replace(/\D/g, '').slice(0, 10);
+  if (cloud.user && !(first && last)) return say('Add your first and last name. They show on scorecards and leaderboards.');
   const rawIdx = ($('#pfIdx')?.value || '').trim(), n = parseFloat(rawIdx.replace('+', ''));
   if (!name) return say('Add the name your friends know you by.');
   if (uname && !/^[a-z0-9_]{3,20}$/.test(uname)) return say('Usernames are 3–20 characters: lowercase letters, numbers or _.');
   if (rawIdx && (isNaN(n) || n > 54)) return say('Handicap index should be a number up to 54 (use + for plus handicaps).');
   const pf = prof(), before = { ...pf };
-  Object.assign(pf, { name, username: cloud.user ? uname : pf.username, venmo, ghin, index: rawIdx ? (rawIdx.startsWith('+') ? -Math.abs(n) : n) : null, updatedAt: Date.now() });
+  Object.assign(pf, { name, first, last, username: cloud.user ? uname : pf.username, venmo, ghin, index: rawIdx ? (rawIdx.startsWith('+') ? -Math.abs(n) : n) : null, updatedAt: Date.now() });
   if (cloud.user) {
     const { error } = await pushProfile();
     if (error) { Object.assign(pf, before); return say(error.code === '23505' ? 'That username is taken. Try another.' : error.message); }
@@ -2960,7 +2998,7 @@ async function loadSocialInner() {
   const pr = await cloud.sb.from('profiles').select('*').eq('id', uid).maybeSingle();
   if (pr.error) { social.missing = tableMissing(pr.error); console.error(pr.error); return render(); }
   social.missing = false; social.profile = pr.data || null;
-  await reconcileProfile();
+  await reconcileProfile(); askForName();
   const [fr, rq] = await Promise.all([
     cloud.sb.from('friendships').select('id, requester, addressee, status').eq('status', 'accepted'),
     cloud.sb.rpc('my_requests')]);
@@ -2968,7 +3006,7 @@ async function loadSocialInner() {
   const other = f => f.requester === uid ? f.addressee : f.requester;
   const ids = (fr.data || []).map(other);
   let profs = [];
-  if (ids.length) { const r = await cloud.sb.from('profiles').select('id, display_name, username, venmo, ghin, handicap_index, updated_at').in('id', ids); profs = r.data || []; }
+  if (ids.length) { const r = await cloud.sb.from('profiles').select('id, display_name, first_name, last_name, username, venmo, ghin, handicap_index, updated_at').in('id', ids); profs = r.data || []; }
   social.friends = (fr.data || []).map(f => ({ fid: f.id, ...(profs.find(p => p.id === other(f)) || { id: other(f), display_name: 'Friend' }) }))
     .sort((a, b) => String(a.display_name).localeCompare(String(b.display_name)));
   social.incoming = (rq.data || []).filter(x => x.direction === 'incoming');
@@ -2990,7 +3028,7 @@ async function loadGroups(uid) {
     cloud.sb.from('groups').select('id, name, owner, invite_code, created_at').in('id', gids),
     cloud.sb.from('group_members').select('group_id, user_id, status').in('group_id', gids)]);
   const ids = [...new Set((ms.data || []).map(m => m.user_id))];
-  const pr = ids.length ? await cloud.sb.from('profiles').select('id, display_name, username, venmo, ghin, handicap_index').in('id', ids) : { data: [] };
+  const pr = ids.length ? await cloud.sb.from('profiles').select('id, display_name, first_name, last_name, username, venmo, ghin, handicap_index').in('id', ids) : { data: [] };
   // People still only invited show by name alone (their details stay private until they join)
   const known = new Set((pr.data || []).map(p => p.id));
   if (ids.some(i => !known.has(i))) { const inv = await cloud.sb.rpc('group_invitee_names', { gids }); if (!inv.error) pr.data = [...(pr.data || []), ...(inv.data || []).filter(p => !known.has(p.id))]; }
@@ -3040,6 +3078,7 @@ function refreshLinkedPlayers() {
     const f = social.friends.find(x => x.id === p.friendId); if (!f) continue;
     if (f.handicap_index != null && +f.handicap_index !== p.index) { p.index = +f.handicap_index; changed = true; }
     if (f.venmo && f.venmo !== p.venmo) { p.venmo = f.venmo; changed = true; }
+    if (f.first_name && f.last_name && f.display_name && f.display_name !== p.name) { p.name = f.display_name; changed = true; }
   }
   if (changed) { S.updatedAt = Date.now(); save(); }
 }
@@ -3058,19 +3097,6 @@ async function socialAction(kind, arg) {
   const say = m => { social.msg = m; render(); };
   try {
     if (kind === 'saveProfile') { return saveProfileForm(); }
-    if (kind === 'saveProfileOld') {
-      const name = ($('#pfName')?.value || '').trim().slice(0, 40), uname = ($('#pfUser')?.value || '').trim().replace(/^@/, '').toLowerCase();
-      const venmo = ($('#pfVenmo')?.value || '').trim().replace(/^@/, '').replace(/\s/g, '').slice(0, 30), ghin = ($('#pfGhin')?.value || '').replace(/\D/g, '').slice(0, 10);
-      if (!name) return say('Add the name your friends know you by.');
-      if (uname && !/^[a-z0-9_]{3,20}$/.test(uname)) return say('Usernames are 3–20 characters: lowercase letters, numbers or _.');
-      const me = P(S.meId);
-      const row = { id: uid, display_name: name, username: uname || null, venmo, ghin, handicap_index: me?.index ?? null, updated_at: new Date().toISOString() };
-      const { error } = await cloud.sb.from('profiles').upsert(row);
-      if (error) return say(error.code === '23505' ? 'That username is taken. Try another.' : error.message);
-      social.profile = row;
-      if (me) { if (venmo) me.venmo = venmo; S.updatedAt = Date.now(); save(); }
-      return say('Profile saved.');
-    }
     if (kind === 'find') {
       const q = ($('#frQ')?.value || '').trim(); social.q = q;
       if (q.length < 3) return say('Type their exact username, email or phone number.');
@@ -3667,11 +3693,11 @@ function viewLive() {
 }
 
 function postCard(p) {
-  const uid = cloud.user.id, mine = p.user_id === uid, who = nameOf(p.user_id) || 'Friend', sm = p.summary || {};
+  const uid = cloud.user.id, mine = p.user_id === uid, who = handleOf(p.user_id) || 'Friend', sm = p.summary || {};
   const me = (sm.players || []).find(x => x.me), coms = social.comments.filter(x => x.post_id === p.id), rx = social.reactions.filter(x => x.post_id === p.id);
   const date = new Date(p.played_on + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   return `<article class="card post">
-    <div class="rhead"><div class="row" style="gap:10px;flex-wrap:nowrap"><span class="avatar in" aria-hidden="true">${esc(who[0].toUpperCase())}</span>
+    <div class="rhead"><div class="row" style="gap:10px;flex-wrap:nowrap"><span class="avatar in" aria-hidden="true">${esc(who.replace('@', '')[0].toUpperCase())}</span>
       <div><b>${esc(who)}</b><div class="sub hint" style="margin:0">${esc(p.course)} · ${esc(date)}</div></div></div>
       ${mine ? `<button class="ghost" data-act="delPost" data-id="${esc(p.id)}" aria-label="Delete post">Delete</button>` : ''}</div>
     <div class="row" style="align-items:flex-end;gap:20px;margin:12px 0 4px">
@@ -3681,14 +3707,14 @@ function postCard(p) {
     ${(sm.players || []).length > 1 ? `<details><summary>Leaderboard</summary><ul class="list">${[...sm.players].sort((a, b) => a.gross - b.gross).map(x => `<li><div>${esc(x.name)}</div><div class="row" style="gap:14px"><span>${esc(x.gross)}</span>${x.money ? `<span class="${cls(x.money)}">${fmt(x.money)}</span>` : ''}</div></li>`).join('')}</ul></details>` : ''}
     <div class="reacts">${REACTS.map(([k, e]) => { const n = rx.filter(x => x.kind === k).length, on = rx.some(x => x.kind === k && x.user_id === uid);
       return `<button class="${on ? 'on' : ''}" data-act="react" data-id="${esc(p.id)}" data-k="${k}" aria-pressed="${on}" aria-label="React ${k}">${e}${n ? ` <span>${n}</span>` : ''}</button>`; }).join('')}</div>
-    ${coms.length ? `<ul class="coms">${coms.map(x => `<li><b>${esc(nameOf(x.user_id) || x.author_name || 'Golfer')}</b> ${esc(x.body)}${x.user_id === uid || mine ? ` <button class="linkish" data-act="delComment" data-id="${esc(x.id)}" aria-label="Delete comment">Delete</button>` : ''}</li>`).join('')}</ul>` : ''}
+    ${coms.length ? `<ul class="coms">${coms.map(x => `<li><b>${esc(handleOf(x.user_id) || x.author_name || 'Golfer')}</b> ${esc(x.body)}${x.user_id === uid || mine ? ` <button class="linkish" data-act="delComment" data-id="${esc(x.id)}" aria-label="Delete comment">Delete</button>` : ''}</li>`).join('')}</ul>` : ''}
     <form class="cform row" data-post="${esc(p.id)}" style="margin-top:8px;flex-wrap:nowrap">
       <input data-cinput="${esc(p.id)}" placeholder="Add a comment" maxlength="500" aria-label="Comment" style="flex:1 1 auto;width:auto">
       <button type="submit">Post</button></form>
   </article>`;
 }
 function noteLine(n) {
-  const who = esc(n.actor_name || nameOf(n.actor) || 'Someone');
+  const who = esc(handleOf(n.actor) || n.actor_name || 'Someone');
   const lr = social.live.find(l => l.id === n.round_id);
   switch (n.kind) {
     case 'friend_request': return { text: `<b>${who}</b> sent you a friend request`, act: `<a class="btn" href="#friends-card">Review</a>` };
@@ -3863,7 +3889,9 @@ async function authAction(kind) {
   const email = ($('#acEmail')?.value || cloud.email || '').trim(), password = $('#acPass')?.value || '';
   const newPw = $('#acNew')?.value || '', newPw2 = $('#acNew2')?.value || '';   // read before the form redraws
   cloud.email = email;                                   // keep what was typed if the form redraws
+  if (kind === 'signUp') { cloud.first = cleanName($('#acFirst')?.value ?? cloud.first); cloud.last = cleanName($('#acLast')?.value ?? cloud.last); }
   const ask = msg => { cloud.msg = msg; cloud.busy = false; render(); };
+  if (kind === 'signUp' && !(cloud.first && cloud.last)) return ask('Add your first and last name. They show on scorecards and leaderboards.');
   if (kind !== 'signOut' && kind !== 'newPass' && !/^\S+@\S+\.\S+$/.test(email)) return ask('Enter your email address.');
   const fix = (kind === 'signUp' || kind === 'signIn') && emailTypo(email);
   if (fix && cloud.typoOk !== email) { cloud.typoFix = fix; cloud.pwHold = [password, $('#acPass2')?.value || '']; return ask(`Did you mean ${fix}?`); }
@@ -3879,8 +3907,9 @@ async function authAction(kind) {
       const { error } = await cloud.sb.auth.signInWithPassword({ email, password, options: capOpt() }); capUsed(); if (error) throw error;
       ask('');
     } else if (kind === 'signUp') {
-      const { data, error } = await cloud.sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + '/', ...capOpt() } }); capUsed();
+      const { data, error } = await cloud.sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + '/', data: { first_name: cloud.first, last_name: cloud.last }, ...capOpt() } }); capUsed();
       if (error) throw error;
+      const pf = prof(); if (!hasFullName(pf)) { Object.assign(pf, { first: cloud.first, last: cloud.last, name: fullName(cloud.first, cloud.last), updatedAt: Date.now() }); applyProfileToMe(); save(); }
       if (!data.session) { cloud.mode = 'signin'; cloud.pendingEmail = email; }   // they'll sign in after confirming their email
       ask(data.session ? 'Account created. You\'re signed in.' : `Almost done: we sent a confirmation link to ${email}. Tap it, then sign in here.`);
     } else if (kind === 'reset') {
@@ -4065,6 +4094,8 @@ function viewAccount() {
         <p class="hint">Message and data rates may apply.</p>`}${msg}`;
   else if (cloud.mode === 'signup') acct = `${methodSeg()}<p>Create an account to keep your games, players and handicap history on every device.</p>
     <form id="authForm" class="grid4" style="margin-top:8px">
+      <label class="f">First name<input id="acFirst" autocomplete="given-name" maxlength="30" value="${esc(cloud.first || '')}" required></label>
+      <label class="f">Last name<input id="acLast" autocomplete="family-name" maxlength="30" value="${esc(cloud.last || '')}" required></label>
       <label class="f">Email<input id="acEmail" type="email" autocomplete="email" value="${esc(cloud.email)}" required></label>
       <label class="f">Password<input id="acPass" type="password" autocomplete="new-password" minlength="6" required></label>
       <label class="f">Confirm password<input id="acPass2" type="password" autocomplete="new-password" minlength="6" required></label>
@@ -4085,7 +4116,8 @@ function viewAccount() {
     <h2>Your Profile</h2>
     <p class="hint" style="margin:0 0 10px">This is the one place to change your name, handicap and Venmo. Your player in every round, the Pay tab and your friends all read from here.</p>
     <form id="profileForm" class="grid4">
-      <label class="f">Name<input id="pfName" value="${esc(pf.name)}" maxlength="40" autocomplete="name" required></label>
+      ${(([f0, l0]) => `<label class="f">First name<input id="pfFirst" value="${esc(f0)}" maxlength="30" autocomplete="given-name" required></label>
+      <label class="f">Last name<input id="pfLast" value="${esc(l0)}" maxlength="30" autocomplete="family-name"${cloud.user ? ' required' : ''}></label>`)(hasFullName(pf) ? [pf.first, pf.last] : splitName(pf.name))}
       ${cloud.user ? `<label class="f">Username<input id="pfUser" value="${esc(pf.username)}" placeholder="e.g. alexn" maxlength="21" autocapitalize="none" autocomplete="off"></label>` : ''}
       <label class="f">Handicap index<input id="pfIdx" value="${pf.index == null ? '' : esc(showIdx(pf.index))}" inputmode="decimal" placeholder="e.g. 12.4"></label>
       <label class="f">Venmo username<input id="pfVenmo" value="${esc(pf.venmo)}" placeholder="@username" autocapitalize="none"></label>

@@ -15,7 +15,7 @@ function device(nm,url){ const dom=new JSDOM(html,{runScripts:'dangerously',pret
     click:async(s,ms=150)=>{const el=d.querySelector(s); if(!el) throw new Error(nm+' missing '+s+' on '+w.location.hash); el.click(); await wait(ms);},
     sub:async s=>{d.querySelector(s).dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true})); await wait(300);}, local:()=>JSON.parse(w.localStorage.getItem('strokes-v1'))}; }
 const dump=(D,n)=>fs.writeFileSync(SHOTS+'_shot_'+n+'.html','<!doctype html>'+D.d.documentElement.outerHTML.replace(/<script[\s\S]*?<\/script>/g,''));
-const signIn=async(D,e)=>{ D.d.querySelector('#acEmail').value=e; D.d.querySelector('#acPass').value='golf123'; const c2=D.d.querySelector('#acPass2'); if(c2) c2.value='golf123'; await D.sub('#authForm'); await wait(400); };
+const signIn=async(D,e)=>{ D.d.querySelector('#acEmail').value=e; D.d.querySelector('#acPass').value='golf123'; const c2=D.d.querySelector('#acPass2'); if(c2) c2.value='golf123'; if(D.d.querySelector('#acFirst')){ D.d.querySelector('#acFirst').value='Dan'; D.d.querySelector('#acLast').value='Test'; } await D.sub('#authForm'); await wait(400); };
 // --- tee time boxes keep focus
 const A=device('alex'); await wait(120); await signIn(A,'alex@example.com');
 A.w.location.hash='#round'; await wait(60); await A.click('[data-act=discardRound]'); await A.click('[data-act=discardRound]'); A.w.location.hash='#home'; await wait(80);

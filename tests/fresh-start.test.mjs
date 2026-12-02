@@ -22,7 +22,7 @@ const B = open('https://s.test/#home', sampleSave.includes('"sample":true') ? sa
 console.log('old sample cleared:', !B.T('.home').join(' ').includes('Round in Progress'), '| no Alex:', !B.T('.hello').join(' ').includes('Alex'));
 // someone who saved their profile while the sample showed: it looked like their own round
 const D2 = open('https://s.test/?demo=1#account'); await wait(250);
-D2.d.querySelector('#pfName').value = 'Jake'; D2.d.querySelector('#profileForm').dispatchEvent(new D2.w.Event('submit', { bubbles: true, cancelable: true })); await wait(900);
+D2.d.querySelector('#pfFirst').value = 'Jake'; D2.d.querySelector('#profileForm').dispatchEvent(new D2.w.Event('submit', { bubbles: true, cancelable: true })); await wait(900);
 const kept = D2.w.localStorage.getItem('strokes-v1');
 console.log('profile saved over sample:', JSON.parse(kept).sample === false && JSON.parse(kept).round.started === true);
 const C = open('https://s.test/#home', kept); await wait(300);

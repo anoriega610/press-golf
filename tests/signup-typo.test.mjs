@@ -12,7 +12,7 @@ const click = async (s, ms = 300) => { const el = d.querySelector(s); if (!el) t
 await wait(200);
 console.log('phone option hidden:', !d.querySelector('[data-act=authMethod]'));
 await click('[data-act=mode][data-mode=signup]', 80);
-d.querySelector('#acEmail').value = '4jhowe4@gmail.con'; d.querySelector('#acPass').value = 'golf123'; d.querySelector('#acPass2').value = 'golf123';
+d.querySelector('#acFirst').value = 'Jake'; d.querySelector('#acLast').value = 'Howe'; d.querySelector('#acEmail').value = '4jhowe4@gmail.con'; d.querySelector('#acPass').value = 'golf123'; d.querySelector('#acPass2').value = 'golf123';
 d.querySelector('#authForm').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })); await wait(200);
 console.log('typo caught:', T('#view .warn')[0], '| buttons:', T('[data-act=typoUse],[data-act=typoKeep]').join(' / '));
 await click('[data-act=typoUse]', 600);
