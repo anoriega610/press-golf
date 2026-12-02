@@ -12,6 +12,10 @@ create table if not exists public.profiles (
   updated_at     timestamptz not null default now()
 );
 
+-- First and last name (required at sign-up; older accounts are asked to add theirs). display_name = "First Last".
+alter table public.profiles add column if not exists first_name text not null default '';
+alter table public.profiles add column if not exists last_name  text not null default '';
+
 -- 2) Friend requests and friendships (one row per pair of people)
 create table if not exists public.friendships (
   id         uuid primary key default gen_random_uuid(),
@@ -27,8 +31,12 @@ create unique index if not exists friendships_one_per_pair
 -- 3) Everyone who signs up gets a profile automatically (named after their email)
 create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
+declare
+  fname text := left(trim(coalesce(new.raw_user_meta_data ->> 'first_name', '')), 30);
+  lname text := left(trim(coalesce(new.raw_user_meta_data ->> 'last_name', '')), 30);
 begin
-  insert into public.profiles (id, display_name) values (new.id, coalesce(nullif(split_part(coalesce(new.email, ''), '@', 1), ''), 'Golfer'))
+  insert into public.profiles (id, display_name, first_name, last_name)
+  values (new.id, coalesce(nullif(trim(fname || ' ' || lname), ''), nullif(split_part(coalesce(new.email, ''), '@', 1), ''), 'Golfer'), fname, lname)
   on conflict (id) do nothing;
   return new;
 end $$;
