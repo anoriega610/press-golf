@@ -89,6 +89,8 @@ begin
           when 'round_final'    then 'Round results'
           when 'comment'        then 'New comment'
           when 'group_invite'   then 'Group invite'
+          when 'league_invite'  then 'League invite'
+          when 'league_join'    then 'New league member'
           when 'group_join'     then 'New group member'
           else 'Strokes' end,
         case n.kind
@@ -101,9 +103,11 @@ begin
           when 'round_final'    then 'Final results' || coalesce(' from ' || nullif(n.body, ''), '') || ' are in. See who owes who.'
           when 'comment'        then coalesce(nullif(n.actor_name, ''), 'Someone') || ': ' || left(n.body, 100)
           when 'group_invite'   then coalesce(nullif(n.actor_name, ''), 'A friend') || ' invited you to the group ' || n.body || '.'
+          when 'league_invite'  then coalesce(nullif(n.actor_name, ''), 'A friend') || ' invited you to the league ' || n.body || '.'
+          when 'league_join'    then coalesce(nullif(n.actor_name, ''), 'Someone') || ' joined your league ' || n.body || '.'
           when 'group_join'     then coalesce(nullif(n.actor_name, ''), 'Someone') || ' joined ' || n.body || '.'
           else 'You have a new notification.' end,
-        case when n.kind in ('friend_request', 'friend_accept', 'referral', 'group_invite', 'group_join') then '/#social' else '/#home' end
+        case when n.kind in ('friend_request', 'friend_accept', 'referral', 'group_invite', 'group_join') then '/#social' when n.kind in ('league_invite', 'league_join') then '/#leagues' else '/#home' end
       from public.push_subs s where s.user_id = n.user_id;
   end loop;
 

@@ -789,3 +789,174 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke execute on function public.people_you_may_know() from public, anon;
 grant  execute on function public.people_you_may_know() to authenticated;
+
+-- 20) Leagues: multi-round, self-run. The commissioner (owner) picks the scoring; members' finished
+--     rounds that were marked for the league post a score row each. Everyone in the league sees the
+--     leaderboard: names, usernames, indexes and league scores (not Venmo or GHIN).
+create table if not exists public.leagues (
+  id          uuid primary key default gen_random_uuid(),
+  name        text not null check (length(trim(name)) between 1 and 40),
+  owner       uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  settings    jsonb not null default '{}'::jsonb,
+  invite_code text not null unique default substr(md5(gen_random_uuid()::text), 1, 12),
+  created_at  timestamptz not null default now()
+);
+create table if not exists public.league_members (
+  league_id  uuid not null references public.leagues (id) on delete cascade,
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  status     text not null default 'invited' check (status in ('invited', 'joined')),
+  created_at timestamptz not null default now(),
+  primary key (league_id, user_id)
+);
+create index if not exists league_members_user on public.league_members (user_id);
+create table if not exists public.league_scores (
+  id         uuid primary key default gen_random_uuid(),
+  league_id  uuid not null references public.leagues (id) on delete cascade,
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  round_ref  text not null,
+  played_on  date not null default current_date,
+  course     text not null default '' check (length(course) <= 80),
+  holes      int not null check (holes between 1 and 18),
+  gross      int check (gross between 1 and 200),
+  net        int check (net between -20 and 200),
+  points     int check (points between 0 and 108),
+  gross_points int check (gross_points between 0 and 108),
+  course_hcp int,
+  posted_by  uuid default auth.uid() references auth.users (id) on delete set null,
+  created_at timestamptz not null default now(),
+  unique (league_id, user_id, round_ref)
+);
+alter table public.league_scores add column if not exists gross_points int check (gross_points between 0 and 108);
+create index if not exists league_scores_league on public.league_scores (league_id, played_on);
+grant select, insert, update, delete on public.leagues, public.league_members, public.league_scores to authenticated;
+alter table public.leagues enable row level security;
+alter table public.league_members enable row level security;
+alter table public.league_scores enable row level security;
+alter table public.notifications add column if not exists league_id uuid references public.leagues (id) on delete cascade;
+
+create or replace function public.in_league(l uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.league_members where league_id = l and user_id = auth.uid() and status = 'joined')
+$$;
+create or replace function public.invited_to_league(l uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.league_members where league_id = l and user_id = auth.uid())
+$$;
+create or replace function public.league_owner(l uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.leagues where id = l and owner = auth.uid())
+$$;
+
+drop policy if exists "See my leagues" on public.leagues;
+drop policy if exists "Edit my leagues" on public.leagues;
+drop policy if exists "Delete my leagues" on public.leagues;
+create policy "See my leagues"    on public.leagues for select to authenticated using (owner = (select auth.uid()) or public.invited_to_league(id));
+create policy "Edit my leagues"   on public.leagues for update to authenticated using (owner = (select auth.uid())) with check (owner = (select auth.uid()));
+create policy "Delete my leagues" on public.leagues for delete to authenticated using (owner = (select auth.uid()));
+
+drop policy if exists "See league members" on public.league_members;
+drop policy if exists "Accept league invite" on public.league_members;
+drop policy if exists "Leave or remove from league" on public.league_members;
+create policy "See league members"   on public.league_members for select to authenticated using (user_id = (select auth.uid()) or public.in_league(league_id));
+create policy "Accept league invite" on public.league_members for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()) and status = 'joined');
+create policy "Leave or remove from league" on public.league_members for delete to authenticated using (user_id = (select auth.uid()) or public.league_owner(league_id));
+
+-- Scores: members see them all; you can post for yourself or another member you played with; the
+-- poster, the player or the commissioner can remove one
+drop policy if exists "See league scores" on public.league_scores;
+drop policy if exists "Post league scores" on public.league_scores;
+drop policy if exists "Fix league scores" on public.league_scores;
+drop policy if exists "Remove league scores" on public.league_scores;
+create policy "See league scores"  on public.league_scores for select to authenticated using (public.in_league(league_id));
+create policy "Post league scores" on public.league_scores for insert to authenticated with check (
+  public.in_league(league_id) and posted_by = (select auth.uid())
+  and exists (select 1 from public.league_members m where m.league_id = league_scores.league_id and m.user_id = league_scores.user_id and m.status = 'joined'));
+create policy "Fix league scores" on public.league_scores for update to authenticated
+  using (posted_by = (select auth.uid()) or public.league_owner(league_id)) with check (public.in_league(league_id));
+create policy "Remove league scores" on public.league_scores for delete to authenticated using (
+  posted_by = (select auth.uid()) or user_id = (select auth.uid()) or public.league_owner(league_id));
+
+-- Who's in the league: name, username and index for members and invitees (for the leaderboard)
+create or replace function public.league_people(lids uuid[])
+returns table (league_id uuid, id uuid, display_name text, username text, handicap_index numeric, status text)
+language sql stable security definer set search_path = public as $$
+  select m.league_id, p.id, p.display_name, p.username, p.handicap_index, m.status
+  from public.league_members m join public.profiles p on p.id = m.user_id
+  where m.league_id = any(lids) and public.in_league(m.league_id)
+$$;
+
+create or replace function public.league_create(lname text, lsettings jsonb) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare l uuid; me uuid := auth.uid();
+begin
+  if me is null then raise exception 'Sign in first'; end if;
+  if length(trim(coalesce(lname, ''))) = 0 then raise exception 'Give the league a name'; end if;
+  if (select count(*) from public.leagues where owner = me) >= 20 then raise exception 'You have a lot of leagues already'; end if;
+  insert into public.leagues (name, owner, settings) values (left(trim(lname), 40), me, coalesce(lsettings, '{}'::jsonb)) returning id into l;
+  insert into public.league_members (league_id, user_id, status) values (l, me, 'joined');
+  return l;
+end $$;
+
+-- The commissioner invites friends who are on Strokes (others join with the league link)
+create or replace function public.league_invite(lid uuid, friend uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); lname text;
+begin
+  if not public.league_owner(lid) then raise exception 'Only the commissioner can invite people'; end if;
+  if not exists (select 1 from public.friendships f where f.status = 'accepted' and
+      ((f.requester = me and f.addressee = friend) or (f.addressee = me and f.requester = friend))) then
+    raise exception 'You can only invite your friends. Share the league link instead.'; end if;
+  if (select count(*) from public.league_members where league_id = lid) >= 100 then raise exception 'This league is full'; end if;
+  insert into public.league_members (league_id, user_id, status) values (lid, friend, 'invited') on conflict (league_id, user_id) do nothing;
+  if found then
+    select name into lname from public.leagues where id = lid;
+    insert into public.notifications (user_id, actor, actor_name, kind, league_id, body)
+      values (friend, me, coalesce((select display_name from public.profiles where id = me), ''), 'league_invite', lid, lname);
+  end if;
+end $$;
+
+create or replace function public.league_by_code(code text)
+returns table (id uuid, name text, owner_name text, members int, mine boolean)
+language sql stable security definer set search_path = public as $$
+  select l.id, l.name, coalesce(p.display_name, ''),
+    (select count(*)::int from public.league_members m where m.league_id = l.id and m.status = 'joined'),
+    exists (select 1 from public.league_members m where m.league_id = l.id and m.user_id = auth.uid() and m.status = 'joined')
+  from public.leagues l left join public.profiles p on p.id = l.owner
+  where length(coalesce(code, '')) >= 10 and l.invite_code = code
+$$;
+
+create or replace function public.join_league_by_code(code text) returns text
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); l public.leagues;
+begin
+  if me is null then raise exception 'Sign in first'; end if;
+  select * into l from public.leagues where length(coalesce(code, '')) >= 10 and invite_code = code;
+  if l.id is null then raise exception 'This league link isn''t valid anymore'; end if;
+  if (select count(*) from public.league_members where league_id = l.id) >= 100 then raise exception 'This league is full'; end if;
+  insert into public.league_members (league_id, user_id, status) values (l.id, me, 'joined')
+    on conflict (league_id, user_id) do update set status = 'joined';
+  if me <> l.owner then
+    insert into public.notifications (user_id, actor, actor_name, kind, league_id, body)
+      values (l.owner, me, coalesce((select display_name from public.profiles where id = me), ''), 'league_join', l.id, l.name);
+  end if;
+  return l.name;
+end $$;
+
+create or replace function public.league_new_link(lid uuid) returns text
+language plpgsql security definer set search_path = public as $$
+declare c text := substr(md5(gen_random_uuid()::text), 1, 12);
+begin
+  update public.leagues set invite_code = c where id = lid and owner = auth.uid();
+  if not found then raise exception 'Only the commissioner can do that'; end if;
+  return c;
+end $$;
+
+revoke execute on function public.in_league(uuid), public.invited_to_league(uuid), public.league_owner(uuid), public.league_people(uuid[]),
+  public.league_create(text, jsonb), public.league_invite(uuid, uuid), public.join_league_by_code(text), public.league_new_link(uuid) from public, anon;
+grant execute on function public.in_league(uuid), public.invited_to_league(uuid), public.league_owner(uuid), public.league_people(uuid[]),
+  public.league_create(text, jsonb), public.league_invite(uuid, uuid), public.join_league_by_code(text), public.league_new_link(uuid) to authenticated;
+revoke execute on function public.league_by_code(text) from public;
+grant execute on function public.league_by_code(text) to anon, authenticated;
+do $$ begin
+  alter publication supabase_realtime add table public.league_scores;
+exception when others then null; end $$;
