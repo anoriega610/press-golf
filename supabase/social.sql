@@ -621,6 +621,7 @@ create policy "Leave or remove"   on public.group_members for delete to authenti
   user_id = (select auth.uid()) or exists (select 1 from public.groups g where g.id = group_id and g.owner = (select auth.uid())));
 
 -- Group members can see each other's profile (name, index, Venmo), same as friends
+-- Profiles: yourself, friends, and people who have joined a group you've joined (not just invited)
 drop policy if exists "See own and friends' profiles" on public.profiles;
 create policy "See own and friends' profiles" on public.profiles for select to authenticated using (
   id = (select auth.uid())
@@ -628,7 +629,16 @@ create policy "See own and friends' profiles" on public.profiles for select to a
       (f.requester = (select auth.uid()) and f.addressee = profiles.id) or
       (f.addressee = (select auth.uid()) and f.requester = profiles.id)))
   or exists (select 1 from public.group_members a join public.group_members b on b.group_id = a.group_id
-      where a.user_id = (select auth.uid()) and a.status = 'joined' and b.user_id = profiles.id));
+      where a.user_id = (select auth.uid()) and a.status = 'joined' and b.user_id = profiles.id and b.status = 'joined'));
+
+-- Names (only) of people invited to groups you've joined, since their full profile stays hidden until they join
+create or replace function public.group_invitee_names(gids uuid[]) returns table (id uuid, display_name text, username text)
+language sql stable security definer set search_path = public as $$
+  select distinct p.id, p.display_name, p.username from public.group_members m join public.profiles p on p.id = m.user_id
+  where m.group_id = any(gids) and m.status = 'invited' and public.in_group(m.group_id)
+$$;
+revoke execute on function public.group_invitee_names(uuid[]) from public, anon;
+grant  execute on function public.group_invitee_names(uuid[]) to authenticated;
 
 create or replace function public.group_create(gname text) returns uuid
 language plpgsql security definer set search_path = public as $$

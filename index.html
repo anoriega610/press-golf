@@ -2991,6 +2991,9 @@ async function loadGroups(uid) {
     cloud.sb.from('group_members').select('group_id, user_id, status').in('group_id', gids)]);
   const ids = [...new Set((ms.data || []).map(m => m.user_id))];
   const pr = ids.length ? await cloud.sb.from('profiles').select('id, display_name, username, venmo, ghin, handicap_index').in('id', ids) : { data: [] };
+  // People still only invited show by name alone (their details stay private until they join)
+  const known = new Set((pr.data || []).map(p => p.id));
+  if (ids.some(i => !known.has(i))) { const inv = await cloud.sb.rpc('group_invitee_names', { gids }); if (!inv.error) pr.data = [...(pr.data || []), ...(inv.data || []).filter(p => !known.has(p.id))]; }
   social.groups = (gs.data || []).map(g => ({ ...g, mine: (mine.data.find(m => m.group_id === g.id) || {}).status,
     members: (ms.data || []).filter(m => m.group_id === g.id).map(m => ({ ...(pr.data || []).find(p => p.id === m.user_id) || { id: m.user_id, display_name: 'Golfer' }, status: m.status }))
       .sort((a, b) => (a.id === g.owner ? -1 : b.id === g.owner ? 1 : 0) || String(a.display_name).localeCompare(String(b.display_name))) }))

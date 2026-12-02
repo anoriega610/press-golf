@@ -1,6 +1,6 @@
 // Service worker: lets Strokes open and keep scoring with weak or no signal on the course.
 // Bump VERSION whenever these files change so phones pick up the new copies.
-const VERSION = 'strokes-v53';
+const VERSION = 'strokes-v54';
 const SHELL = [
   '/', '/index.html', '/courses.json', '/config.js', '/manifest.webmanifest',
   '/vendor/supabase-2.119.0.js',
