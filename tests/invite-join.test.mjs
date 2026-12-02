@@ -23,7 +23,7 @@ await A.click('[data-act=shareLink][data-k=join]',500); const url=shared.pop().m
 // 1) guest Jack
 const J=device('jack',url); await wait(400);
 console.log('guest page options:', J.T('#joinForm button').join(' / '), '| account buttons:', J.T('[data-act=joinWithAccount]').join(' / '));
-dump(J,'join_guest'); J.d.querySelector('#jnName').value='Jack'; await J.sub('#joinForm'); dump(J,'join_done'); console.log('jack:', J.T('main h2')[0], '| get app:', J.T('.getapp b')[0]);
+dump(J,'join_guest'); J.d.querySelector('#jnFirst').value='Jack'; J.d.querySelector('#jnLast').value='Ryan'; await J.sub('#joinForm'); dump(J,'join_done'); console.log('jack:', J.T('main h2')[0], '| get app:', J.T('.getapp b')[0]);
 // 2) signed-in Nick: one tap
 const N=device('nick'); await wait(120); await signIn(N,'nick@example.com'); N.d.querySelector('#pfIdx').value='8.1'; N.d.querySelector('#pfVenmo').value='nick-v'; await N.sub('#profileForm');
 const N2=device('nick-link',url); await wait(400);
@@ -54,6 +54,6 @@ console.log('server scores for:', Object.keys(lr.state.round.scores).join(','), 
 console.log('scored holes:', A.T('main .rhead .hint')[0], '| buttons:', A.T('main button').filter(t=>/Finish|Done/.test(t)).join(','));
 await A.click('[data-act=finishRound]',900);
 A.w.location.hash='#round'; await wait(80);
-console.log('next round playing:', names().join(', '), '| Jack still saved:', A.local().players.some(p=>p.name==='Jack'), '| Nick still saved:', A.local().players.some(p=>p.name==='Nick'));
+console.log('next round playing:', names().join(', '), '| Jack still saved:', A.local().players.some(p=>p.name==='Jack Ryan'), '| Nick still saved:', A.local().players.some(p=>p.name==='Nick'));
 console.log('summary kept everyone:', A.local().lastSummary.state.players.map(p=>p.name).join(', '));
 console.log('ERRORS:', errs.length, [...new Set(errs)]); process.exit(0);

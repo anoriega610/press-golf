@@ -18,13 +18,13 @@ A.w.location.hash='#round'; await wait(60); await A.click('[data-act=discardRoun
 await A.click('[data-act=shareLink][data-k=join]',500); const url=shared.pop().match(/https:\S+/)[0];
 const J=device('jack',url); await wait(400);
 console.log('visibility:', J.d.visibilityState, '| form fields:', [...J.d.querySelectorAll('#joinForm input')].map(i=>i.id).join(','));
-const nm=J.d.querySelector('#jnName'); nm.focus(); nm.value='Jac'; nm.setSelectionRange(3,3); J.d.querySelector('#jnGhin').value='1234567';
+const nm=J.d.querySelector('#jnFirst'); nm.focus(); nm.value='Jac'; nm.setSelectionRange(3,3); J.d.querySelector('#jnGhin').value='1234567';
 await wait(9000);
 await A.click('.stepnav .pri',400);
-const nm2=J.d.querySelector('#jnName');
+const nm2=J.d.querySelector('#jnFirst');
 console.log('after refreshes: name =', JSON.stringify(nm2.value), '| ghin =', J.d.querySelector('#jnGhin').value, '| focused:', J.d.activeElement===nm2, '| caret:', nm2.selectionStart, '| page redrew:', nm2!==nm);
-nm2.value='Jack'; await J.sub('#joinForm'); console.log('jack:', J.T('main h2')[0]);
+nm2.value='Jack'; J.d.querySelector('#jnLast').value='Ryan'; await J.sub('#joinForm'); console.log('jack:', J.T('main h2')[0]);
 await wait(9000);
-const jp=A.local().players.find(p=>p.name==='Jack'); console.log('host has Jack ghin:', jp?.ghin, '| on:', A.T('.wizhead h1')[0], '| check button:', A.T('[data-act=checkGhin]').join(','));
+const jp=A.local().players.find(p=>p.name==='Jack Ryan'); console.log('host has Jack ghin:', jp?.ghin, '| on:', A.T('.wizhead h1')[0], '| check button:', A.T('[data-act=checkGhin]').join(','));
 await A.click('[data-act=step][data-s=players]'); console.log('check button:', A.T('[data-act=checkGhin]').join(',')); await A.click('[data-act=checkGhin]'); console.log('note:', A.T('main .hint').find(t=>/Golfer Lookup/.test(t)));
 console.log('ERRORS:', errs); process.exit(0);

@@ -135,6 +135,10 @@ sup{color:var(--green);font-size:10px}
 .gcard p{margin:6px 0 8px;line-height:1.5}
 .gfacts{display:grid;gap:4px;margin:0;font-size:14px}.gfacts div{display:grid;grid-template-columns:76px 1fr;gap:8px}
 .gfacts dt{color:var(--mute);font-weight:600}.gfacts dd{margin:0}
+.editchk{display:flex;gap:6px;align-items:center;font-size:13px;margin-top:6px;color:var(--ink)}.editchk small{color:var(--mute)}.editchk input:disabled+*{opacity:.6}
+.claimset{border:0;padding:0;margin:4px 0 12px;display:grid;gap:8px}.claimset legend{font-weight:700;margin-bottom:6px;padding:0}
+.claimopt{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer}.claimopt.on{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+.claimopt small{color:var(--mute);width:100%;margin-left:24px}
 .roundbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:10px 14px;border-radius:12px;background:var(--card);color:var(--ink);text-decoration:none;font-size:14px;box-shadow:0 1px 0 rgba(0,0,0,.08)}
 .roundbar .rbgo{margin-left:auto;font-weight:700;color:var(--green)}.rbdot{width:8px;height:8px;border-radius:50%;background:#2E9E5B;box-shadow:0 0 0 3px rgba(46,158,91,.2)}
 .playagain .gfacts div{grid-template-columns:70px 1fr}
@@ -1166,7 +1170,8 @@ function viewSetup() {
       <thead><tr><th>Playing</th><th>Name</th><th>Handicap index</th><th>Venmo username</th><th></th></tr></thead>
       <tbody>${S.players.map(p => { const on = r.playing.includes(p.id); return `<tr>
         <td><input type="checkbox" id="pl-${p.id}" data-play="${p.id}" ${on ? 'checked' : ''} aria-label="${esc(p.name)} is playing"></td>
-        <td><input id="pn-${p.id}" data-p="${p.id}" data-k="name" value="${esc(p.name)}" aria-label="Name" ${p.id === S.meId ? 'disabled' : ''}>${p.id === S.meId ? '<a class="chip good" style="margin-top:4px;text-decoration:none" href="#account">You · edit in Account</a>' : ''}${p.friendId ? `<span class="chip good" style="margin-top:4px">${(() => { const m = social.members.find(x => x.user_id === p.friendId); return m ? (m.status === 'joined' ? 'Joined' : m.status === 'declined' ? 'Declined' : 'Invite sent') : 'Friend'; })()}</span>` : ''}</td>
+        <td><input id="pn-${p.id}" data-p="${p.id}" data-k="name" value="${esc(p.name)}" aria-label="Name" ${p.id === S.meId ? 'disabled' : ''}>${p.id === S.meId ? '<a class="chip good" style="margin-top:4px;text-decoration:none" href="#account">You · edit in Account</a>' : ''}${p.friendId ? `<span class="chip good" style="margin-top:4px">${(() => { const m = social.members.find(x => x.user_id === p.friendId); return m ? (m.status === 'joined' ? 'Joined' : m.status === 'declined' ? 'Declined' : 'Invite sent') : 'Friend'; })()}</span>` : p.id !== S.meId && on ? '<span class="chip" style="margin-top:4px" title="They can take over this spot by opening your invite link">Stand-in</span>' : ''}
+          ${on && p.id !== S.meId ? `<label class="chk editchk"><input type="checkbox" data-editor="${p.id}" ${(r.editors || []).includes(p.id) ? 'checked' : ''} ${p.friendId ? '' : 'disabled'}> Allowed to edit scores${p.friendId ? '' : ' <small>(needs their account)</small>'}</label>` : ''}</td>
         <td><input id="pi-${p.id}" data-p="${p.id}" data-k="index" ${p.id === S.meId ? 'disabled' : ''} inputmode="decimal" value="${showIdx(p.index)}" aria-label="Handicap index">${p.ghin && p.id !== S.meId ? `<button class="linkish" style="margin-top:4px" data-act="checkGhin" data-g="${esc(p.ghin)}">Check GHIN ${esc(p.ghin)}</button>` : ''}</td>
         <td><input id="pv-${p.id}" data-p="${p.id}" data-k="venmo" ${p.id === S.meId ? 'disabled' : ''} placeholder="@username" value="${esc(p.venmo)}" aria-label="Venmo username"></td>
         <td><button class="ghost" data-act="delPlayer" data-id="${p.id}" aria-label="Remove ${esc(p.name)}">Remove</button></td></tr>`; }).join('')}
@@ -1176,6 +1181,7 @@ function viewSetup() {
       ${friendPicker()}
       <button data-act="addPlayer">+ Add Player</button>
     </div>
+    <p class="hint">No need to wait on anyone: add a friend by name now and they're a <b>stand-in</b>. When they open your invite link, they take over that spot, scores and all. Tick <b>Allowed to edit scores</b> for anyone with an account and they can enter scores from their phone too.</p>
     <p class="hint">Enter each player's handicap index from the GHIN app, <a href="https://www.ghin.com/" target="_blank" rel="noopener">ghin.com</a> or 18Birdies. Use + for plus handicaps.</p>
     ${ghinNote && route() === 'round' ? `<p class="hint">${ghinNote}</p>` : ''}
   </section>
@@ -2689,23 +2695,29 @@ function joinCardHtml() {
   if (done) return `<section class="card"><h2>You're in ✓</h2>${whenLine}<p class="hint" style="margin:2px 0 0">${host} can see you in the player list. This page shows the scorecard and games once the round starts.</p>
     ${when ? calLinks(live.code, sc, course) : ''}${getAppCard()}</section>`;
   if (store.get('strokes-out-' + live.code)) return `<section class="card"><h2>Got It</h2>${whenLine}<p class="hint" style="margin:2px 0 0">${host} will see you can't make it. Changed your mind? <button class="linkish" data-act="joinUndoOut">Join After All</button></p></section>`;
-  if (live.data.status !== 'live' || st.round?.started) return '';
-  const head = `<section class="card"><h2>${host} Invited You to Play</h2>${whenLine || `<p class="hint" style="margin:2px 0 10px">${esc(course)}.</p>`}`;
+  if (live.data.status !== 'live') return '';
+  const spots = (st.players || []).filter(p => !p.friendId && p.id !== st.hostId), started = !!st.round?.started;
+  if (live.claim === undefined && spots.length && started) live.claim = null;
+  const pick = spots.length ? `<fieldset class="claimset"><legend>${started ? 'The round already started. Which spot is yours?' : 'Already on the card?'}</legend>
+    ${spots.map(p => `<label class="claimopt ${live.claim === p.id ? 'on' : ''}"><input type="radio" name="jnClaim" value="${esc(p.id)}" ${live.claim === p.id ? 'checked' : ''}> I'm <b>${esc(p.name)}</b>${(st.round?.scores?.[p.id] || []).some(x => x != null) ? ` <small>${(st.round.scores[p.id] || []).filter(x => x != null).length} holes scored, kept for you</small>` : ''}</label>`).join('')}
+    <label class="claimopt ${!live.claim ? 'on' : ''}"><input type="radio" name="jnClaim" value="" ${!live.claim ? 'checked' : ''}> I'm someone new</label></fieldset>` : '';
+  const head = `<section class="card"><h2>${host} Invited You to Play</h2>${whenLine || `<p class="hint" style="margin:2px 0 10px">${esc(course)}${started ? ' · in progress' : ''}.</p>`}${pick}`;
   const err = live.joinErr ? `<p class="warn">${esc(live.joinErr)}</p>` : '';
   const out = when ? '<button type="button" class="linkish" data-act="joinDecline" style="margin-top:10px">Can\'t Make It</button>' : '';
   // Signed in: one tap, from your profile
   if (cloud.user && !live.guestForm) return `${head}
     <div class="frow me"><span class="mono" aria-hidden="true">${esc((pf.name || '?')[0].toUpperCase())}</span><div class="fname">${esc(pf.name || 'You')}${pf.username ? `<small>@${esc(pf.username)}</small>` : ''}</div>
       <div class="fidx">${esc(showIdx(pf.index))}<small>index</small></div><div class="fmeta">${pf.venmo ? 'Venmo @' + esc(pf.venmo) : 'Add Venmo in Account for one-tap payouts'}</div></div>
-    <button class="pri tall" data-act="joinAsMe" ${live.joining ? 'disabled' : ''}>${live.joining ? 'Adding…' : when ? `I'm in` : 'Join the round'}</button>
+    <button class="pri tall" data-act="joinAsMe" ${live.joining ? 'disabled' : ''}>${live.joining ? 'Adding…' : live.claim ? 'Take My Spot' : when ? `I'm in` : 'Join the Round'}</button>
     <div class="row" style="margin-top:6px">${out}<button class="linkish" data-act="joinGuestForm">Not You? Join as a Guest</button></div>${err}</section>`;
   return `${head}<p class="hint" style="margin:0 0 10px">Join as a guest:</p>
     <form id="joinForm" class="grid2">
-      <label class="f" style="grid-column:1/-1">Your name<input id="jnName" value="${esc(cloud.user ? pf.name || '' : '')}" maxlength="30" autocomplete="name" required></label>
+      <label class="f">First name<input id="jnFirst" value="${esc(cloud.user ? pf.first || splitName(pf.name)[0] : live.jf || '')}" maxlength="30" autocomplete="given-name" required></label>
+      <label class="f">Last name<input id="jnLast" value="${esc(cloud.user ? pf.last || splitName(pf.name)[1] : live.jl || '')}" maxlength="30" autocomplete="family-name" required></label>
       <label class="f">Handicap index<input id="jnIdx" inputmode="decimal" value="${esc(cloud.user && pf.index != null ? showIdx(pf.index) : '')}" placeholder="e.g. 14.2"></label>
       <label class="f">Venmo username<input id="jnVenmo" value="${esc(cloud.user ? pf.venmo || '' : '')}" placeholder="optional"></label>
       <label class="f" style="grid-column:1/-1">GHIN number<input id="jnGhin" inputmode="numeric" maxlength="10" value="${esc(cloud.user ? pf.ghin || '' : '')}" placeholder="optional, so the host can check your index"></label>
-      <button class="pri" style="grid-column:1/-1" type="submit" ${live.joining ? 'disabled' : ''}>${live.joining ? 'Adding…' : when ? "I'm in" : 'Add me to the round'}</button>
+      <button class="pri" style="grid-column:1/-1" type="submit" ${live.joining ? 'disabled' : ''}>${live.joining ? 'Adding…' : live.claim ? 'Take My Spot' : when ? "I'm in" : 'Add Me to the Round'}</button>
     </form>${out}${err}
     <p class="hint" style="margin:6px 0 0">By joining you agree to the <a href="${appUrl()}#terms" target="_blank" rel="noopener">Terms</a> and <a href="${appUrl()}#privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p>
     ${cloud.user ? '' : `<div class="orline"><span>or</span></div>
@@ -2725,25 +2737,26 @@ function getAppCard() {
 async function joinAsMe() {
   const pf = prof(), name = pf.name || cloud.user?.user_metadata?.name || (cloud.user?.email || '').split('@')[0] || 'Player';
   live.joining = true; live.joinErr = ''; render();
-  const { data, error } = await cloud.sb.rpc('round_add_player', { code: live.code, pname: name, pindex: pf.index ?? null, pvenmo: pf.venmo || '', pghin: pf.ghin || '' });
+  const { data, error } = await cloud.sb.rpc('round_add_player', { code: live.code, pname: name, pindex: pf.index ?? null, pvenmo: pf.venmo || '', pghin: pf.ghin || '', pclaim: live.claim || null });
   live.joining = false;
   if (error) { live.joinErr = error.message || 'Couldn\'t add you. Try again.'; return render(); }
   store.set('strokes-joined-' + live.code, data); store.set('strokes-out-' + live.code, null); ping(live.id); render();
 }
 async function joinDecline() {
-  const name = $('#jnName').value.trim();
+  const name = fullName($('#jnFirst')?.value || '', $('#jnLast')?.value || '') || prof().name || '';
   if (!name) { live.joinErr = 'Add your name so they know who can\'t make it.'; return render(); }
   const { error } = await cloud.sb.rpc('round_decline', { code: live.code, pname: name });
   if (error) { live.joinErr = error.message || 'Couldn\'t send that. Try again.'; return render(); }
   store.set('strokes-out-' + live.code, '1'); ping(live.id); render();
 }
 async function joinPlay() {
-  const name = $('#jnName').value.trim(), raw = $('#jnIdx').value.trim(), venmo = $('#jnVenmo').value.trim().replace(/^@/, ''), ghin = $('#jnGhin').value.replace(/\D/g, '');
+  const first = cleanName($('#jnFirst').value), last = cleanName($('#jnLast').value), name = fullName(first, last), raw = $('#jnIdx').value.trim(), venmo = $('#jnVenmo').value.trim().replace(/^@/, ''), ghin = $('#jnGhin').value.replace(/\D/g, '');
   const index = raw === '' ? null : raw.startsWith('+') ? -parseFloat(raw.slice(1)) : parseFloat(raw);
-  if (!name) { live.joinErr = 'Add your name.'; return render(); }
+  live.jf = first; live.jl = last;
+  if (!first || !last) { live.joinErr = 'Add your first and last name so everyone knows who\'s who.'; return render(); }
   if (raw && !Number.isFinite(index)) { live.joinErr = 'Handicap index should be a number, like 14.2 (or +2.1).'; return render(); }
   live.joining = true; live.joinErr = ''; render();
-  const { data, error } = await cloud.sb.rpc('round_add_player', { code: live.code, pname: name, pindex: index, pvenmo: venmo, pghin: ghin });
+  const { data, error } = await cloud.sb.rpc('round_add_player', { code: live.code, pname: name, pindex: index, pvenmo: venmo, pghin: ghin, pclaim: live.claim || null });
   live.joining = false;
   if (error) { live.joinErr = error.message || 'Couldn\'t add you. Try again.'; return render(); }
   store.set('strokes-joined-' + live.code, data); ping(live.id); render();
@@ -2828,6 +2841,8 @@ function onChange(e) {
   else if (d.me) { S.meId = v; applyProfileToMe(); }
   else if (d.share) S.shareRounds = !!v;
   else if (d.findable) { setFindable(!!v); return; }
+  else if (el.name === 'jnClaim') { live.claim = el.value || null; return bgRender(); }
+  else if (d.editor) { const r = R(), set = new Set(r.editors || []); v ? set.add(d.editor) : set.delete(d.editor); r.editors = [...set]; }
   else if (el.name === 'lgFormat') { lg.form = readLeagueForm(); return render(); }
   else if (d.course) { if (v) applyCourse(r, findCourse(v)); else { const was = r.courseId; r.courseId = null; r.noCourse = false; if (was) r.courseName = ''; } }   // picking a course fills everything in
   else if (d.teeidx) r.teeIdx = +v;
@@ -3854,7 +3869,7 @@ async function markNotesRead() {
 function liveState() {
   const r = R();
   r.playing.forEach(i => r.scores[i] ||= HOLES.map(() => null));   // the server only takes scores for players it has a row for
-  return { v: 2, host: prof().name || P(S.meId)?.name || 'Host',
+  return { v: 2, host: prof().name || P(S.meId)?.name || 'Host', hostId: S.meId,
     players: S.players.filter(p => r.playing.includes(p.id)).map(({ id, name, index, venmo, friendId }) => ({ id, name, index, venmo, friendId })),
     round: JSON.parse(JSON.stringify(r)) };
 }
@@ -3964,6 +3979,16 @@ async function fetchLive() {
   }
   if (error || !data) { live.err = error ? 'Couldn\'t load this round. ' + (error.message || '') : 'This round link isn\'t valid anymore.'; }
   else { live.data = data; live.at = Date.now(); live.err = ''; }
+  // Ticked "Allowed to edit scores" by the host? Get this round's scoring link and switch to scoring
+  if (data && cloud.user && data.status === 'live' && !['score', 'edit'].includes(shared.role) && !live.edAsk) {
+    const st = data.state || {}, me = (st.players || []).find(p => p.friendId === cloud.user.id);
+    if (me && (st.round?.editors || []).includes(me.id)) {
+      live.edAsk = true;
+      const { data: code } = await cloud.sb.rpc('round_editor_code', { rid: data.id });
+      live.edAsk = false;
+      if (code) { live.code = code; shared.role = 'score'; shared.mode = 'enter'; return fetchLive(); }
+    }
+  }
   if (route() === 'live') bgRender();
 }
 
@@ -4080,6 +4105,12 @@ async function pullHostRound() {
   for (const j of data.state?.joins || []) {
     if ((r.joinSeen ||= []).includes(j.id)) continue;
     r.joinSeen.push(j.id);
+    const standIn = j.claims && S.players.find(p => p.id === j.claims && !p.friendId && p.id !== S.meId);
+    if (standIn) {   // they took over a stand-in: keep the spot and its scores, use their details
+      Object.assign(standIn, { name: j.name || standIn.name, index: j.index ?? standIn.index, venmo: j.venmo || standIn.venmo, ghin: j.ghin || standIn.ghin, friendId: j.friendId || undefined, guest: !j.friendId || undefined });
+      if (!r.playing.includes(standIn.id)) { r.playing.push(standIn.id); r.scores[standIn.id] ||= HOLES.map(() => null); }
+      continue;
+    }
     if (j.friendId && S.players.some(p => p.friendId === j.friendId)) { const p = S.players.find(x => x.friendId === j.friendId); if (!r.playing.includes(p.id)) { r.playing.push(p.id); r.scores[p.id] ||= HOLES.map(() => null); placeNew(p.id); } continue; }
     S.players.push({ id: j.id, name: j.name, index: j.index ?? 18, venmo: j.venmo || '', ghin: j.ghin || undefined, friendId: j.friendId || undefined, guest: !j.friendId || undefined });
     r.playing.push(j.id); r.scores[j.id] = HOLES.map(() => null); placeNew(j.id);
