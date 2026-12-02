@@ -85,8 +85,8 @@ export function makeServer(){
       removeChannel(ch){ const i=bus.indexOf(ch); if(i>=0) bus.splice(i,1); return Promise.resolve('ok'); },
       async rpc(name,args){ const u=U();
         const byCode=(c,roles)=>db.live_rounds.find(x=>c&&c.length>=10&&roles.some(k=>x[k]===c));
-        const setupPart=st=>{ const c=clone(st); delete c.joins; delete c.outs; ['scores','wolf','picks','hole','liveId','shareCode','codes'].forEach(k=>delete c.round[k]); return JSON.stringify(c); };
-        const merge=(o,nw)=>{ const m=clone(nw); m.round.scores={...(nw.round.scores||{}),...(o.round.scores||{})}; m.round.wolf=clone(o.round.wolf||{}); m.round.picks=clone(o.round.picks||{}); m.joins=clone(o.joins||[]); m.outs=clone(o.outs||[]); return m; };
+        const setupPart=st=>{ const c=clone(st); delete c.joins; delete c.outs; delete c.votes; ['scores','wolf','picks','hole','liveId','shareCode','codes'].forEach(k=>delete c.round[k]); return JSON.stringify(c); };
+        const merge=(o,nw)=>{ const m=clone(nw); m.round.scores={...(nw.round.scores||{}),...(o.round.scores||{})}; m.round.wolf=clone(o.round.wolf||{}); m.round.picks=clone(o.round.picks||{}); m.joins=clone(o.joins||[]); m.outs=clone(o.outs||[]); m.votes=clone(o.votes||{}); return m; };
         if(name==='round_by_code'){ const r=byCode(args.code,['share_code','score_code','edit_code','join_code']); return {data:r?[{id:r.id,course:r.course,state:clone(r.state),status:r.status,updated_at:r.updated_at||r.created_at,role:r.edit_code===args.code?'edit':r.score_code===args.code?'score':r.join_code===args.code?'join':'view',setup_rev:r.setup_rev}]:[],error:null}; }
         if(name==='round_score'){ const r=byCode(args.code,['score_code','edit_code']); if(!r||r.status!=='live') return {data:null,error:{message:"This link can't enter scores (the round may be over)"}};
           const a=r.state.round.scores[args.pid]; if(!Array.isArray(a)) return {data:null,error:{message:"That player isn't in this round"}}; a[args.hole]=args.val??null; r.updated_at=new Date().toISOString(); db.log?.push(['score',args.pid,args.hole,args.val]); return {data:null,error:null}; }
@@ -98,6 +98,11 @@ export function makeServer(){
           const pid='j'+Math.random().toString(36).slice(2,10); r.state.joins.push({id:pid,name:args.pname.trim().slice(0,40),index:args.pindex,venmo:args.pvenmo||'',ghin:String(args.pghin||'').replace(/\D/g,'').slice(0,10),friendId:u||null,claims:cl});
           if(u&&u!==r.host&&!db.round_members.find(x=>x.round_id===r.id&&x.user_id===u)){ const row={round_id:r.id,user_id:u,status:'joined',created_at:new Date().toISOString()}; db.round_members.push(row); afterInsert('round_members',row); }
           return {data:cl||pid,error:null}; }
+        if(name==='round_vote'){ const r=byCode(args.code,['join_code']); if(!r||r.status!=='live') return {data:null,error:{message:"This invite link isn't valid anymore"}};
+          if(!(r.state.joins||[]).some(x=>x.id===args.pid||x.claims===args.pid)) return {data:null,error:{message:"Say you're in first, then vote"}};
+          const opts=r.state.round?.sched?.vote||[]; if(!opts.length) return {data:null,error:{message:"The host isn't taking votes for this round"}};
+          if((args.picks||[]).some(k=>!opts.includes(k))) return {data:null,error:{message:"That game isn't on the list"}};
+          r.state.votes={...(r.state.votes||{}),[args.pid]:[...(args.picks||[])]}; return {data:null,error:null}; }
         if(name==='round_editor_code'){ const r=db.live_rounds.find(x=>x.id===args.rid&&x.status==='live'); if(!r||!u) return {data:null,error:null};
           const me=(r.state.players||[]).find(p=>p.friendId===u); return {data:r.host===u||(me&&(r.state.round?.editors||[]).includes(me.id))?r.score_code:null,error:null}; }
         if(name==='delete_my_account'){ if(!u) return {data:null,error:{message:'Sign in first'}}; for(const t of ['profiles']) db[t]=db[t].filter(r=>r.id!==u); db.user_state=db.user_state.filter(r=>r.user_id!==u); db.friendships=db.friendships.filter(f=>f.requester!==u&&f.addressee!==u); db.group_members=db.group_members.filter(m=>m.user_id!==u); db.groups=db.groups.filter(g=>g.owner!==u); db.live_rounds=db.live_rounds.filter(l=>l.host!==u); db.posts=db.posts.filter(p=>p.user_id!==u); for(const k in db.users) if(db.users[k].id===u) delete db.users[k]; return {data:null,error:null}; }

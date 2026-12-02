@@ -25,17 +25,28 @@ await A.click('.stepnav .pri'); console.log('2', head(A));
 const sel=A.d.querySelector('#coursePick'); sel.value=[...sel.options].filter(o=>o.value)[2].value; sel.dispatchEvent(new A.w.Event('change',{bubbles:true})); await wait(80);
 await A.click('.stepnav .pri',900); console.log('3', head(A));
 console.log('invite page:', A.T('main .card h2')[0], '|', A.T('main .card .grid2 a, main .card .grid2 button').join(' / '), '| going:', A.T('main .list .fname').join(', '), '| bar:', A.T('.startbar b')[0]);
+for (const k of ['skins','wolf','hilo']) { const b=A.d.querySelector(`[data-voteopt=${k}]`); b.checked=true; b.dispatchEvent(new A.w.Event('change',{bubbles:true})); await wait(120); }
+console.log('vote shortlist:', A.T('.votepick .chk.on').join(', '), '| forecast line:', A.d.querySelectorAll('.wx').length);
+await wait(1500);
 await A.click('[data-act=shareLink][data-k=join]',500); const url=shared.pop().match(/https:\S+\?join=\S+/)[0]; console.log('link ok:', !!url);
 dump(A,'plan_invite');
 const J=device('jack',url); await wait(400); J.d.querySelector('#jnFirst').value='Jack'; J.d.querySelector('#jnLast').value='Ryan'; J.d.querySelector('#jnIdx').value='9.4'; await J.sub('#joinForm'); console.log('jack:', J.T('main h2')[0]);
+console.log('jack vote card:', J.T('main h2')[1], '|', J.T('.votepick b').join(', '));
+for (const k of ['skins','hilo']) { const b=J.d.querySelector(`[data-myvote=${k}]`); b.checked=true; b.dispatchEvent(new J.w.Event('change',{bubbles:true})); await wait(60); }
+await J.click('[data-act=saveVote]',400); console.log('jack voted:', J.T('main .card .hint').find(t=>/saved/.test(t)));
 const K=device('kim',url); await wait(400); K.d.querySelector('#jnFirst').value='Kim'; K.d.querySelector('#jnLast').value='Lee'; await K.sub('#joinForm');
+{ const b=K.d.querySelector('[data-myvote=skins]'); b.checked=true; b.dispatchEvent(new K.w.Event('change',{bubbles:true})); await wait(60); await K.click('[data-act=saveVote]',400); }
 const Sm=device('sam',url); await wait(400); Sm.d.querySelector('#jnFirst').value='Sam'; Sm.d.querySelector('#jnLast').value='Fox'; await Sm.click('[data-act=joinDecline]',300);
 await wait(9000);
 console.log('host invite going:', A.T('main .list .fname').join(', '), '| out:', A.T('main .card .hint').find(t=>/Can't make/.test(t)));
+console.log('host tally:', A.T('main .card .hint').find(t=>/votes? so far/.test(t)));
 console.log('codes before done:', JSON.stringify(A.local().round.codes)); await A.click('[data-act=planDone]'); console.log('plan codes:', JSON.stringify(A.local().plans[0]?.round.codes)); console.log('home:', A.w.location.hash, '|', A.T('.upcoming .plan-row .pinfo b')[0], '|', A.T('.upcoming .plan-row button').join(' / '));
 dump(A,'plan_home');
 await A.click('[data-act=planSetup]'); console.log('4', head(A));
 await walkTo(A.d, A.w, 'tees'); console.log('6', head(A), '| playing:', A.T('.teerow:not(.everyone) .teewho b').join(', '));
+await walkTo(A.d, A.w, 'games'); console.log('vote on games step:', A.T('.voteres h3')[0], '|', A.T('.voteres .hint')[0], '|', A.T('.voteres button')[0]);
+const vb = A.d.querySelector('[data-act=useVote]'); console.log('vote button:', vb?.textContent); vb.click(); await wait(100);
+await wait(800); console.log('games after vote:', A.local().round.games.map(g=>g.type).join(','), '|', A.T('.voteres .chip')[0]);
 await walkTo(A.d, A.w, 'start'); console.log('8', head(A), '| bar:', A.T('.startbar button').join(' / '));
 await A.click('[data-act=planDone]'); console.log('home again:', A.T('.upcoming .plan-row button').join(' / '));
 const lr=srv.db.live_rounds.at(-1); console.log('server playing names:', lr.state.round.playing.map(id=>lr.state.players.find(p=>p.id===id)?.name).join(', '), '| sched:', lr.state.round.sched?.date, lr.state.round.sched?.time);

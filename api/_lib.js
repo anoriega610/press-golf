@@ -37,6 +37,8 @@ export function normalize(c) {
     id: 'oga-' + c.id,
     name: c.course_name || c.name || 'Course',
     city: [c.city, c.state].filter(Boolean).join(', '),
+    lat: num(c.latitude ?? c.lat ?? c.location?.latitude) || undefined,
+    lon: num(c.longitude ?? c.lng ?? c.lon ?? c.location?.longitude) || undefined,
     holeCount: holes.length,
     par: holes.map(h => num(h.par)),
     si: holes.map(h => num(h.handicap_index ?? h.handicap ?? h.stroke_index)),
