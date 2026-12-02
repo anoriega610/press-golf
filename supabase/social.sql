@@ -468,11 +468,11 @@ language sql immutable set search_path = public as $$
            coalesce(new_state -> 'round' -> 'scores', '{}'::jsonb) || coalesce(old_state -> 'round' -> 'scores', '{}'::jsonb)),
          '{round,wolf}', coalesce(old_state -> 'round' -> 'wolf', '{}'::jsonb)),
          '{round,picks}', coalesce(old_state -> 'round' -> 'picks', '{}'::jsonb))
-         || jsonb_build_object('joins', coalesce(old_state -> 'joins', '[]'::jsonb), 'outs', coalesce(old_state -> 'outs', '[]'::jsonb))
+         || jsonb_build_object('joins', coalesce(old_state -> 'joins', '[]'::jsonb), 'outs', coalesce(old_state -> 'outs', '[]'::jsonb), 'votes', coalesce(old_state -> 'votes', '{}'::jsonb))
 $$;
 create or replace function public.round_setup_part(s jsonb) returns jsonb
 language sql immutable set search_path = public as $$
-  select s #- '{joins}' #- '{outs}' #- '{round,scores}' #- '{round,wolf}' #- '{round,picks}' #- '{round,hole}' #- '{round,liveId}' #- '{round,shareCode}' #- '{round,codes}'
+  select s #- '{joins}' #- '{outs}' #- '{votes}' #- '{round,scores}' #- '{round,wolf}' #- '{round,picks}' #- '{round,hole}' #- '{round,liveId}' #- '{round,shareCode}' #- '{round,codes}'
 $$;
 
 -- Editors (edit link)
@@ -982,3 +982,25 @@ grant execute on function public.league_by_code(text) to anon, authenticated;
 do $$ begin
   alter publication supabase_realtime add table public.league_scores;
 exception when others then null; end $$;
+
+-- 21) Game votes for scheduled rounds: after saying "I'm in", each player picks the games they'd like
+--     from the host's shortlist (round.sched.vote). The host sees the tally.
+create or replace function public.round_vote(code text, pid text, picks text[]) returns void
+language plpgsql security definer set search_path = public as $$
+declare r public.live_rounds; opts jsonb; p text;
+begin
+  select * into r from public.live_rounds where length(coalesce(code, '')) >= 10 and join_code = code and status = 'live';
+  if r.id is null then raise exception 'This invite link isn''t valid anymore'; end if;
+  if not exists (select 1 from jsonb_array_elements(coalesce(r.state -> 'joins', '[]'::jsonb)) x where x ->> 'id' = pid or x ->> 'claims' = pid) then
+    raise exception 'Say you''re in first, then vote'; end if;
+  opts := coalesce(r.state -> 'round' -> 'sched' -> 'vote', '[]'::jsonb);
+  if jsonb_array_length(opts) = 0 then raise exception 'The host isn''t taking votes for this round'; end if;
+  if coalesce(array_length(picks, 1), 0) > 6 then raise exception 'Pick up to 6 games'; end if;
+  foreach p in array coalesce(picks, '{}') loop
+    if not opts ? p then raise exception 'That game isn''t on the list'; end if;
+  end loop;
+  update public.live_rounds set state = jsonb_set(state, '{votes}', coalesce(state -> 'votes', '{}'::jsonb) || jsonb_build_object(pid, to_jsonb(coalesce(picks, '{}')))), updated_at = now()
+    where id = r.id;
+end $$;
+revoke execute on function public.round_vote(text, text, text[]) from public;
+grant execute on function public.round_vote(text, text, text[]) to anon, authenticated;
