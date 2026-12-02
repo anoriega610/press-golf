@@ -12,7 +12,7 @@ function open(url, seed) { const dom = new JSDOM(html, { runScripts: 'dangerousl
 const A = open('https://s.test/#home'); await wait(250);
 console.log('new person home:', A.T('.home h2').join(' | '), '| round in progress:', A.T('.home').join(' ').includes('Round in Progress'), '| greeting:', A.T('.hello')[0], '| set up button:', !!A.d.querySelector('[data-act=newDraft]'));
 A.w.location.hash = '#round'; await wait(60);
-console.log('play starts at:', A.T('.wizhead h1')[0]);
+console.log('play starts at:', A.T('.wizhead h1')[0], '| play again:', !!A.d.querySelector('[data-act=playAgain]'));
 // the demo still works
 const D = open('https://s.test/?demo=1#home'); await wait(250);
 console.log('demo shows sample:', D.T('.home').join(' ').includes('Round in Progress'));

@@ -1,3 +1,4 @@
+import { walkTo, stepOf } from './walk.mjs';
 import {JSDOM} from 'jsdom'; import fs from 'fs';
 import { fileURLToPath } from 'url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), SHOTS = (process.env.SHOT_DIR || (await import('os')).tmpdir()) + '/';
@@ -12,11 +13,12 @@ const dump=n=>fs.writeFileSync(SHOTS+'_shot_'+n+'.html','<!doctype html>'+d.docu
 const head=()=>T('.wizhead span')[0]+' — '+T('.wizhead h1')[0];
 await wait(200);
 await click('[data-act=discardRound]'); await click('[data-act=discardRound]');
+console.log('play home:', T('.wizhead h1')[0], '|', T('main button').filter(t => /Start a Round|Schedule a Round|Continue Setup/.test(t)).join(', '));
+await click('[data-act=playContinue]');
 console.log(head());
 await click('.stepnav .pri'); console.log(head());
-console.log('format buttons:', [...d.querySelectorAll('[data-act=pickFormat]')].map(b=>b.querySelector('b').textContent+(b.disabled?' (off)':'')).join(', '), '|', T('.wizhead p')[0]);
-await click('[data-act=pickFormat][data-f=four]'); console.log(head());
-await click('[data-act=pickEvent][data-e=single]'); console.log(head());
+console.log('format buttons:', [...d.querySelectorAll('[data-act=pickHow]')].map(b=>b.querySelector('b').textContent+(b.disabled?' (off)':'')).join(', '), '|', T('.wizhead p')[0]);
+await click('[data-act=pickHow][data-v=four]'); console.log(head());
 // choose a built-in course with several tees
 const sel=d.querySelector('#coursePick'); const opts=[...sel.options].filter(o=>o.value); sel.value=opts[3].value; sel.dispatchEvent(new w.Event('change',{bubbles:true})); await wait(80);
 console.log('course tees table:', T('.teetable tbody tr').slice(0,6).join(' | '));
@@ -33,11 +35,11 @@ dump('step_players');
 await click('.stepnav .pri'); console.log(head());
 await click('.stepnav .pri'); console.log(head());
 // with 2 players: Multi-group is off and Singles or Teams is skipped
-for (let i = 0; i < 6; i++) await click('.stepnav button:first-child');
+while (!/Who's Playing/.test(head())) await click('.stepnav button:first-child');
 console.log('back at:', head());
 for (let k = 0; k < 2; k++) { const c = [...d.querySelectorAll('[data-play]')].filter(x => x.checked).at(-1); c.checked=false; c.dispatchEvent(new w.Event('change',{bubbles:true})); await wait(60); }
-await click('.stepnav .pri'); console.log('2 players format:', [...d.querySelectorAll('[data-act=pickFormat]')].map(b=>b.querySelector('b').textContent+(b.disabled?' (off)':'')).join(', '));
-await click('[data-act=pickFormat][data-f=four]'); await click('[data-act=pickEvent][data-e=single]'); await click('.stepnav .pri'); await click('.stepnav .pri');
+await click('.stepnav .pri'); console.log('2 players format:', [...d.querySelectorAll('[data-act=pickHow]')].map(b=>b.querySelector('b').textContent+(b.disabled?' (off)':'')).join(', '));
+await click('[data-act=pickHow][data-v=four]'); await click('.stepnav .pri'); await click('.stepnav .pri');
 console.log('2 players after tees:', head());
 console.log('strokes summary:', T('main h2').filter(t=>/Strokes/.test(t)).join(','), '| allowance control:', !!d.querySelector('#f-allow'), '| rows:', T('main .list li b').slice(0,4).join(', '));
 dump('step_games');

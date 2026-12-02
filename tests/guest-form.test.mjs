@@ -1,3 +1,4 @@
+import { walkTo, stepOf } from './walk.mjs';
 import {JSDOM} from 'jsdom'; import fs from 'fs'; import {makeServer} from './fake.mjs';
 import { fileURLToPath } from 'url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), SHOTS = (process.env.SHOT_DIR || (await import('os')).tmpdir()) + '/';
@@ -13,7 +14,7 @@ function device(nm,url){ const dom=new JSDOM(html,{runScripts:'dangerously',pret
     click:async(s,ms=80)=>{const el=d.querySelector(s); if(!el) throw new Error(nm+' missing '+s); el.click(); await wait(ms);},
     sub:async s=>{d.querySelector(s).dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true})); await wait(300);}, local:()=>JSON.parse(w.localStorage.getItem('strokes-v1'))}; }
 const A=device('alex'); await wait(120); A.d.querySelector('#acEmail').value='alex@example.com'; A.d.querySelector('#acPass').value='golf123'; await A.sub('#authForm'); await wait(200);
-A.w.location.hash='#round'; await wait(60); await A.click('[data-act=discardRound]'); await A.click('[data-act=discardRound]');
+A.w.location.hash='#round'; await wait(60); await A.click('[data-act=discardRound]'); await A.click('[data-act=discardRound]'); await walkTo(A.d, A.w, 'players');
 await A.click('[data-act=shareLink][data-k=join]',500); const url=shared.pop().match(/https:\S+/)[0];
 const J=device('jack',url); await wait(400);
 console.log('visibility:', J.d.visibilityState, '| form fields:', [...J.d.querySelectorAll('#joinForm input')].map(i=>i.id).join(','));

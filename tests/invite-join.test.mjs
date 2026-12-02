@@ -17,7 +17,7 @@ function device(nm,url){ const dom=new JSDOM(html,{runScripts:'dangerously',pret
 const dump=(D,n)=>fs.writeFileSync(SHOTS+'_shot_'+n+'.html','<!doctype html>'+D.d.documentElement.outerHTML.replace(/<script[\s\S]*?<\/script>/g,''));
 const signIn=async(D,e)=>{ D.d.querySelector('#acEmail').value=e; D.d.querySelector('#acPass').value='golf123'; const c2=D.d.querySelector('#acPass2'); if(c2) c2.value='golf123'; if(D.d.querySelector('#acFirst')){ D.d.querySelector('#acFirst').value='Sam'; D.d.querySelector('#acLast').value='Lee'; } await D.sub('#authForm'); await wait(200); };
 srv.db.log=[]; const A=device('alex'); await wait(120); await signIn(A,'alex@example.com');
-A.w.location.hash='#round'; await wait(60); await A.click('[data-act=discardRound]'); await A.click('[data-act=discardRound]');
+A.w.location.hash='#round'; await wait(60); await A.click('[data-act=discardRound]'); await A.click('[data-act=discardRound]'); await walkTo(A.d, A.w, 'players');
 await wait(800);
 await A.click('[data-act=shareLink][data-k=join]',500); const url=shared.pop().match(/https:\S+/)[0]; console.log('URL', url);
 // 1) guest Jack

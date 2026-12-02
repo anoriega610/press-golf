@@ -27,7 +27,7 @@ d.querySelector('#authForm').dispatchEvent(new w.Event('submit', { bubbles: true
 
 // bottom bar and the Game Guide
 console.log('tabs:', T('#tabs a span').join(', '));
-await go('#round'); console.log('guide button on Play:', !!d.querySelector('.wizhead a[href="#discover"]'));
+await go('#round'); console.log('guide button on Play:', !!d.querySelector('main a[href="#discover"]'), '| play home:', T('.wizhead h1')[0]);
 await go('#games'); console.log('guide sections:', T('main h2').join(', '), '| games listed:', d.querySelectorAll('.gcard').length, '| tab lit:', d.querySelector('#tabs a.on')?.getAttribute('href'));
 console.log('hi-lo card:', T('#game-hilo .ghead').join(''), '|', T('#game-hilo dd')[0]);
 dump('guide');
@@ -69,10 +69,10 @@ console.log('stableford best-1 board:', board(), '|', T('main .wizhead p')[0]);
 await go('#leagues'); console.log('list:', T('.lglist li').join(' | '));
 
 // a league round: pick it on the Event step, play 18 with Nick, finish → scores post
-await go('#round');
+await go('#round'); await walkTo(d, w, 'players');
 d.querySelector('#friendPick').value = 'u-nick'; await click('[data-act=addFriend]', 150);
-await walkTo(d, w, 'event');
-console.log('event options:', T('[data-act=pickEvent] b').join(' | '));
+await walkTo(d, w, 'how');
+console.log('event options:', T('[data-act=pickHow] b').join(' | '));
 await walkTo(d, w, 'start', { league: L.id });
 await click('[data-act=startRound]', 100);
 console.log('round header:', T('.rhead .chip')[0]);

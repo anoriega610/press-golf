@@ -18,6 +18,7 @@ await wait(150); d.querySelector('#acEmail').value='alex@example.com'; d.querySe
 async function playRound(share){
   w.location.hash='#round'; await wait(80);
   if (d.querySelector('[data-act=discardRound]')) { await click('[data-act=discardRound]'); await click('[data-act=discardRound]'); }
+  await walkTo(d, w, 'players');
   if (share) await click('[data-act=shareLink][data-k=view]',700);
   await walkTo(d, w, 'start');
   await click('[data-act=startRound]',300);
