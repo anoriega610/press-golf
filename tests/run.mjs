@@ -18,6 +18,8 @@ const EXPECT = {
   'delete-account': [/cancel keeps account: true/, /after delete: user false \| profile false \| friendships 0 \| local data null \| alex still there true/],
   'reset-links': [/popup: Reset this round's links\?/, /link changed: true/, /old link form: false \| Round unavailable/, /new link form: true/],
   'signup-typo': [/phone option hidden: true/, /typo caught: Did you mean 4jhowe4@gmail\.com\?/, /signed up as: 4jhowe4@gmail\.com \| signed in: true/],
+  'hilo': [/setup: Hi-Lo \| team game: true \| pairs: pairs \| players: 4-4/, /two points: All square \| money 0,0,0,0 \| sums to zero: true/,
+    /log: Hole 1: low Team 1, high Team 2 \/ Hole 2: low push, high push \/ Hole 3: low Team 1, high Team 2/, /with total: Team 2 \(Jordan & Chris\) up 1 point \| money -2,-2,2,2/, /net: Team 2 \(Jordan & Chris\) up 3 points/],
   'names': [/sign-up fields: First name, Last name, Email/, /without names: Add your first and last name/, /name prompt: Add Your Name \| .*friends see you as anoriega610/, /only first name: Add both/,
     /saved: true \| Alex \/ Noriega \/ Alex Noriega/, /profile form: Alex Noriega/, /leaderboard: 1 Nick Noriega8\.4 \| – Alex Noriega You/, /feed author: @nickn/, /second device asks again: false \| name there: Alex Noriega/],
   'signup-typing': [/sign-up form: true/, /banner: Alex invited you to the group Denver/, /email = friend@gmail\.com \| password kept: true \| focus kept: acPass/, /names kept: Jo Park/],

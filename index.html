@@ -859,6 +859,25 @@ const GAMES = {
         rows: [[A, pa], [B, -pa]].sort((x, y) => y[1] - x[1]).map(([t, v]) => ({ id: t[0], label: tn(t), disp: v > 0 ? '+' + v : v < 0 ? '−' + -v : '0' })) };
     }
   },
+  hilo: {
+    name: 'Hi-Lo', stake: 1, unit: '$ per point, per player', min: 4, max: 4, col: 'Points', teams: 'pairs', group: true, team: true,
+    blurb: 'Two teams of 2, two points a hole: the low balls play each other and the high balls play each other. Lower score wins each point; ties push. Turn on Total for a third point for the lower team total.',
+    opts: [{ k:'net', label:'Use net scores', def:true }, { k:'total', label:'Total: a third point for the lower team total', def:false }],
+    run(c, g) {
+      const [A, B] = teamsOf(c.ids), log = []; let pa = 0;
+      const pt = (x, y) => x < y ? 1 : x > y ? -1 : 0, word = v => v > 0 ? teamName(A) : v < 0 ? teamName(B) : 'push';
+      for (const h of HOLES) {
+        if (!c.done(h)) continue;
+        const sc = t => t.map(i => g.opts.net ? c.net(i, h) : c.gross(i, h)).sort((x, y) => x - y), a = sc(A), b = sc(B);
+        const lo = pt(a[0], b[0]), hi = pt(a[1], b[1]), to = g.opts.total ? pt(a[0] + a[1], b[0] + b[1]) : 0, d = lo + hi + to; pa += d;
+        log.push(`Hole ${h + 1}: low ${word(lo)}, high ${word(hi)}${g.opts.total ? `, total ${word(to)}` : ''}${d ? ` (${d > 0 ? teamName(A) : teamName(B)} +${Math.abs(d)})` : ''}`);
+      }
+      const money = zero(c.ids); A.forEach(i => money[i] = pa * g.stake); B.forEach(i => money[i] = -pa * g.stake);
+      const tn = t => `${teamName(t)} (${t.map(c.name).join(' & ')})`;
+      return { money, log, line: !log.length ? 'Not started' : pa ? `${tn(pa > 0 ? A : B)} up ${Math.abs(pa)} point${Math.abs(pa) === 1 ? '' : 's'}` : 'All square',
+        rows: [[A, pa], [B, -pa]].sort((x, y) => y[1] - x[1]).map(([t, v]) => ({ id: t[0], label: tn(t), disp: v > 0 ? '+' + v : v < 0 ? '−' + -v : '0' })) };
+    }
+  },
   teambb: {
     name: 'Team best ball', stake: 10, unit: '$ buy-in each', min: 4, max: 16, col: 'Score', teams: 'any', team: true,
     blurb: 'Every team counts its best net score on each hole (or its 2 best). Lowest team total after 18 takes the pot; ties split it. Works for 2 to 4 teams of any size.',
