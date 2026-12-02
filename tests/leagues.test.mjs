@@ -65,6 +65,17 @@ await click('[data-act=lgEdit]');
 const s2 = d.querySelector('input[name=lgFormat][value=stableford]'); s2.checked = true; s2.dispatchEvent(new w.Event('change', { bubbles: true })); await wait(60);
 d.querySelector('#lgBest').value = '1'; d.querySelector('#leagueForm').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })); await wait(500);
 console.log('stableford best-1 board:', board(), '|', T('main .wizhead p')[0]);
+// the commissioner fixes a score
+await click('[data-act=lgFix]'); const fx = d.querySelector('#lgFixForm'); const sid = fx.dataset.s;
+d.querySelector('#fxGross').value = '77'; d.querySelector('#fxNet').value = '69'; if (d.querySelector('#fxPts')) d.querySelector('#fxPts').value = '41';
+fx.dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })); await wait(500);
+const fixed = db.league_scores.find(x => x.id === sid); console.log('fixed:', fixed.gross, fixed.net, fixed.points, '|', T('main .hint').find(t => /Score fixed/.test(t)));
+// a 9-hole league counts only 9-hole rounds
+db.league_scores.push({ id: 's9', league_id: L.id, user_id: 'u-sam', round_ref: 'r9', played_on: '2026-11-30', course: 'Torrey Pines', holes: 9, gross: 40, net: 38, points: 19, gross_points: 15, course_hcp: 2, posted_by: 'u-alex' });
+await click('[data-act=lgEdit]'); d.querySelector('#lgHoles').value = '9'; d.querySelector('#lgBest').value = '0';
+d.querySelector('#leagueForm').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })); await wait(500);
+console.log('9-hole board:', board(), '|', T('main .wizhead p')[0]);
+await click('[data-act=lgEdit]'); d.querySelector('#lgHoles').value = '18'; d.querySelector('#leagueForm').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })); await wait(500);
 // leagues list shows my place
 await go('#leagues'); console.log('list:', T('.lglist li').join(' | '));
 

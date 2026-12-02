@@ -18,7 +18,7 @@ export function makeServer(){
   const canInsert={
     friendships:(r,u)=>r.requester===u, posts:(r,u)=>r.user_id===u, comments:(r,u)=>r.user_id===u&&visible.comments(r,u), reactions:(r,u)=>r.user_id===u&&visible.reactions(r,u),
     live_rounds:(r,u)=>r.host===u, round_members:(r,u)=>db.live_rounds.some(l=>l.id===r.round_id&&l.host===u)&&friends(u,r.user_id) };
-  const canUpdate={ leagues:(r,u)=>r.owner===u, league_members:(r,u)=>r.user_id===u, groups:(r,u)=>r.owner===u, group_members:(r,u)=>r.user_id===u, profiles:(r,u)=>r.id===u, friendships:(r,u)=>r.addressee===u, live_rounds:(r,u)=>r.host===u, round_members:(r,u)=>r.user_id===u, notifications:(r,u)=>r.user_id===u, posts:(r,u)=>r.user_id===u };
+  const canUpdate={ league_scores:(r,u)=>r.posted_by===u||lOwner(r.league_id,u), leagues:(r,u)=>r.owner===u, league_members:(r,u)=>r.user_id===u, groups:(r,u)=>r.owner===u, group_members:(r,u)=>r.user_id===u, profiles:(r,u)=>r.id===u, friendships:(r,u)=>r.addressee===u, live_rounds:(r,u)=>r.host===u, round_members:(r,u)=>r.user_id===u, notifications:(r,u)=>r.user_id===u, posts:(r,u)=>r.user_id===u };
   const canDelete={ leagues:(r,u)=>r.owner===u, league_members:(r,u)=>r.user_id===u||lOwner(r.league_id,u), league_scores:(r,u)=>r.posted_by===u||r.user_id===u||lOwner(r.league_id,u), live_rounds:(r,u)=>r.host===u, groups:(r,u)=>r.owner===u, group_members:(r,u)=>r.user_id===u||db.groups.some(g=>g.id===r.group_id&&g.owner===u), friendships:(r,u)=>r.requester===u||r.addressee===u, posts:(r,u)=>r.user_id===u, comments:(r,u)=>r.user_id===u||db.posts.some(p=>p.id===r.post_id&&p.user_id===u), reactions:(r,u)=>r.user_id===u, round_members:(r,u)=>r.user_id===u, push_subs:(r,u)=>r.user_id===u };
   const afterInsert=(t,r)=>{
     setTimeout(()=>pg(t,'INSERT',r),0);

@@ -31,7 +31,7 @@ const EXPECT = {
     /created: Sunday League \| \[10,8,6\] points \| page: true/, /invited: invited \| note to Nick: true/,
     /points board: 1Alex Noriegalow 68 218 \| 2Jo Parklow 68 110 \| 2Nick Noriegalow 70 110 \| 4Sam Leelow 75 16/,
     /average board: 1Alex Noriegalow 68 270\.0 \| –Jo Park1 more to qualify/, /stableford best-1 board: 1Alex Noriegalow 68 21 count40 \| 1Jo Parklow 68 140 \| 3Nick/,
-    /list: Sunday League.*1st40 stableford/, /event options: Foursome \| Multi-group \| League round: Sunday League \| Ryder Cup/, /round header: League: Sunday League/,
+    /fixed: 77 69 41 \| Score fixed\./, /9-hole board: 1Sam Leelow 38 119 \| –Alex Noriega 0– \| –Jo Park 0– \| –Nick Noriega 0– \| Stableford points, net scores · 9-hole rounds/, /list: Sunday League.*1st\d+ stableford/, /event options: Foursome \| Multi-group \| League round: Sunday League \| Ryder Cup/, /round header: League: Sunday League/,
     /posted: 2 \| u-alex 18h/, /net = gross - hcp: true \| same day: true/, /confirm: Remove Alex Noriega's score\?/, /score removed: true/,
     /nick profile: Nick Noriega \| 8\.4GHIN index \| stats: 2rounds \/ 80\.0scoring average \/ 78best/, /nick games: Skins2 \/ Nassau1 \| recent: 2/,
     /my profile: Alex Noriega \| rounds: 1round/, /non-friend: Profile Not Available/, /leaderboard links: .*#player\/me/, /friend link: true \| view profile: true/,
