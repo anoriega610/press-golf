@@ -2342,6 +2342,7 @@ function onChange(e) {
     if (d.k === 'stake') g.stake = Math.max(0, +v || 0); else g.opts[d.k.slice(4)] = v; }
   else if (d.me) { S.meId = v; applyProfileToMe(); }
   else if (d.share) S.shareRounds = !!v;
+  else if (d.findable) { setFindable(!!v); return; }
   else if (d.course) { if (v) applyCourse(r, findCourse(v)); else { const was = r.courseId; r.courseId = null; r.noCourse = false; if (was) r.courseName = ''; } }   // picking a course fills everything in
   else if (d.teeidx) r.teeIdx = +v;
   else if (d.ptee) { if (v === '') delete r.ptee[d.ptee]; else r.ptee[d.ptee] = +v; }
@@ -2375,6 +2376,7 @@ function onClick(e) {
   if (d.act === 'phoneRestart') return phoneAction('restart');
   if (d.act === 'phoneResend') { cloud.codeSent = false; return phoneAction('send'); }
   if (d.act === 'frRequest') return socialAction('request', d.id);
+  if (d.act === 'hideSuggest') { S.hideSuggest = [...new Set([...(S.hideSuggest || []), d.id])].slice(-200); S.updatedAt = Date.now(); save(); return render(); }
   if (d.act === 'react') return feedAction('react', d.id, d.k);
   if (d.act === 'delComment') return feedAction('delComment', d.id);
   if (d.act === 'seasonAll') { seasonAll = !seasonAll; return render(); }
@@ -2985,6 +2987,14 @@ async function pushProfile() {
   if (!error) social.profile = { ...(social.profile || {}), ...row };
   return { error };
 }
+// "Let people find me by name" lives on the server profile (searching by exact username or email always works)
+async function setFindable(on) {
+  if (!cloud.user) return;
+  const { error } = await cloud.sb.from('profiles').update({ findable: on }).eq('id', cloud.user.id);
+  if (!error) social.profile = { ...(social.profile || {}), findable: on };
+  cloud.pmsg = error ? "Couldn't save that setting. Check your connection and try again." : on ? 'Saved: friends can find you by name.' : 'Saved: only people with your exact username or email can find you.';
+  bgRender();
+}
 async function saveProfileForm() {
   const say = m => { cloud.pmsg = m; render(); };
   const first = cleanName($('#pfFirst')?.value), last = cleanName($('#pfLast')?.value), name = fullName(first, last), uname = ($('#pfUser')?.value || '').trim().replace(/^@/, '').toLowerCase();
@@ -3030,6 +3040,8 @@ async function loadSocialInner() {
     .sort((a, b) => String(a.display_name).localeCompare(String(b.display_name)));
   social.incoming = (rq.data || []).filter(x => x.direction === 'incoming');
   social.outgoing = (rq.data || []).filter(x => x.direction === 'outgoing');
+  const sg = await cloud.sb.rpc('people_you_may_know');   // people you've played with, group-mates, friends of friends
+  social.suggest = sg.error ? [] : (sg.data || []);
   await loadGroups(uid);
   await loadFeed(uid);
   social.ready = true;
@@ -3118,11 +3130,11 @@ async function socialAction(kind, arg) {
     if (kind === 'saveProfile') { return saveProfileForm(); }
     if (kind === 'find') {
       const q = ($('#frQ')?.value || '').trim(); social.q = q;
-      if (q.length < 3) return say('Type their exact username, email or phone number.');
+      if (q.length < 3) return say('Type at least 3 letters of their name, or their username or email.');
       const { data, error } = await cloud.sb.rpc('find_player', { q });
       if (error) throw error;
       social.results = data || [];
-      return say(social.results.length ? '' : 'No one found. Usernames, emails and phone numbers have to match exactly.');
+      return say(social.results.length ? '' : 'No one found. Try their first and last name, or their exact username or email. Not on Strokes yet? Send them your invite link.');
     }
     if (kind === 'request') {
       const { error } = await cloud.sb.from('friendships').insert({ requester: uid, addressee: arg });
@@ -3179,16 +3191,18 @@ function socialCards() {
     <div class="fhead"><h2>Friends</h2>${social.friends.length ? `<span class="chip">${social.friends.length}</span>` : ''}
       ${pf2.username ? '<button class="end" data-act="shareInvite">Invite to Strokes</button>' : '<a class="btn end" href="#account">Add a Username</a>'}</div>
     <form id="findForm" class="fsearch">
-      <input id="frQ" type="search" value="${esc(social.q)}" placeholder="Find by username, email or phone" autocapitalize="none" aria-label="Find a friend">
+      <input id="frQ" type="search" value="${esc(social.q)}" placeholder="Search by name, username or email" autocapitalize="none" aria-label="Find a friend">
       <button class="pri" type="submit">Find</button>
     </form>
     ${msg}
-    ${social.results.length ? `<div class="fsec"><h3>Search Results</h3><ul class="list">${social.results.map(x => `<li class="frow">${mono(x)}${nameLine(x)}<div class="fidx">${st(x.id)}</div></li>`).join('')}</ul></div>` : ''}
+    ${social.results.length ? `<div class="fsec" id="results"><h3>Search Results</h3><ul class="list">${social.results.map(x => `<li class="frow">${mono(x)}${nameLine(x)}<div class="fidx">${st(x.id)}</div></li>`).join('')}</ul></div>` : ''}
     ${social.incoming.length ? `<div class="fsec"><h3>Friend Requests</h3><ul class="list">${social.incoming.map(x => `<li class="frow">${mono(x)}${nameLine(x)}<div></div>
       <div class="fact"><button class="pri" data-act="frAccept" data-fid="${esc(x.id)}">Accept</button><button class="linkish" data-act="frRemove" data-fid="${esc(x.id)}">Decline</button></div></li>`).join('')}</ul></div>` : ''}
     <div class="fsec">${social.incoming.length || social.results.length ? '<h3>Your Friends</h3>' : ''}
       ${social.friends.length ? `<ul class="list">${social.friends.map(friendRow).join('')}</ul>`
         : `<div class="fempty">No friends yet. ${pf2.username ? 'Tap <b>Invite to Strokes</b> and text the link: anyone who signs up from it is added here.' : 'Add a username in Account, then invite your group.'}</div>`}</div>
+    ${(social.suggest || []).filter(x => !(S.hideSuggest || []).includes(x.id)).length ? `<div class="fsec" id="suggest"><h3>People You May Know</h3><ul class="list">${social.suggest.filter(x => !(S.hideSuggest || []).includes(x.id)).map(x => `<li class="frow">${mono(x)}<div class="fname">${esc(x.display_name || 'Golfer')}<small>${x.username ? '@' + esc(x.username) + ' · ' : ''}${esc(x.reason)}</small></div><div></div>
+      <div class="fact">${st(x.id)}<button class="linkish" data-act="hideSuggest" data-id="${esc(x.id)}" aria-label="Hide ${esc(x.display_name || 'this suggestion')}">Hide</button></div></li>`).join('')}</ul></div>` : ''}
     ${social.outgoing.length ? `<div class="fsec"><h3>Waiting to Accept</h3><ul class="list">${social.outgoing.map(x => `<li class="frow">${mono(x)}${nameLine(x)}<div></div>
       <div class="fact"><button class="linkish" data-act="frRemove" data-fid="${esc(x.id)}">Cancel Request</button></div></li>`).join('')}</ul></div>` : ''}
   </section>`;
@@ -4130,7 +4144,7 @@ function viewAccount() {
     </form>
     <div class="row" style="margin-top:10px"><button data-act="mode" data-mode="signup">Create Account</button><button class="ghost" data-act="reset">Forgot Password?</button></div>${msg}`;
   const pf = prof(), calc = calcIndex(sortedHistory());
-  const pmsg = cloud.pmsg ? `<p class="${/saved/i.test(cloud.pmsg) ? 'hint' : 'warn'}">${esc(cloud.pmsg)}</p>` : '';
+  const pmsg = cloud.pmsg ? `<p class="${/saved/i.test(cloud.pmsg) && !/couldn/i.test(cloud.pmsg) ? 'hint' : 'warn'}">${esc(cloud.pmsg)}</p>` : '';
   const profileCard = `<section class="card" id="profile">
     <h2>Your Profile</h2>
     <p class="hint" style="margin:0 0 10px">This is the one place to change your name, handicap and Venmo. Your player in every round, the Pay tab and your friends all read from here.</p>
@@ -4147,7 +4161,8 @@ function viewAccount() {
     ${ghinNote ? `<p class="hint">${ghinNote}</p>` : ''}
     ${pf.ghinAt ? `<p class="hint">Index updated from GHIN ${esc(ago(pf.ghinAt))}.</p>` : ''}
     ${calc.index != null && calc.index !== pf.index ? `<p class="hint">Your scores on My handicap work out to <b style="color:var(--ink)">${esc(showIdx(calc.index))}</b>. <button class="linkish" data-act="applyIdx">Use That</button></p>` : ''}
-    ${cloud.user ? `<label class="chk" style="margin-top:6px"><input type="checkbox" id="shareChk" data-share="1" ${S.shareRounds !== false ? 'checked' : ''}> Share my finished rounds with friends</label>` : ''}
+    ${cloud.user ? `<label class="chk" style="margin-top:6px"><input type="checkbox" id="shareChk" data-share="1" ${S.shareRounds !== false ? 'checked' : ''}> Share my finished rounds with friends</label>
+    <label class="chk"><input type="checkbox" id="findChk" data-findable="1" ${social.profile?.findable !== false ? 'checked' : ''}> Let people find me by searching my name</label>` : ''}
     ${pmsg}
   </section>`;
   if (store.get('strokes-group') && !links.groupName && cloud.sb && !links.groupAsk) { links.groupAsk = true;
