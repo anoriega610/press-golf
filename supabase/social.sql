@@ -536,9 +536,12 @@ grant execute on function public.round_pick(text, text, text) to anon, authentic
 
 -- 15) Invite links: people add themselves to a round's player list (the host's app picks them up)
 drop function if exists public.round_add_player(text, text, numeric, text);   -- replaced by the version with a GHIN number
-create or replace function public.round_add_player(code text, pname text, pindex numeric, pvenmo text, pghin text default '') returns text
+-- Add yourself with the invite link, before or during the round. pclaim takes over a stand-in the host
+-- put on the card (a player with no account yet): the spot and its scores become yours.
+drop function if exists public.round_add_player(text, text, numeric, text, text);
+create or replace function public.round_add_player(code text, pname text, pindex numeric, pvenmo text, pghin text default '', pclaim text default null) returns text
 language plpgsql security definer set search_path = public as $$
-declare r public.live_rounds; pid text; me uuid := auth.uid(); j jsonb; nm text := left(trim(coalesce(pname, '')), 30);
+declare r public.live_rounds; pid text; me uuid := auth.uid(); j jsonb; nm text := left(trim(coalesce(pname, '')), 40);
 begin
   select * into r from public.live_rounds where length(coalesce(code, '')) >= 10 and join_code = code and status = 'live';
   if r.id is null then raise exception 'This invite link isn''t valid anymore'; end if;
@@ -550,10 +553,17 @@ begin
     select x ->> 'id' into pid from jsonb_array_elements(j) x where x ->> 'friendId' = me::text limit 1;
     if pid is not null then return pid; end if;
   end if;
+  if pclaim is not null then
+    if not exists (select 1 from jsonb_array_elements(coalesce(r.state -> 'players', '[]'::jsonb)) p
+                   where p ->> 'id' = pclaim and coalesce(p ->> 'friendId', '') = '' and pclaim <> coalesce(r.state ->> 'hostId', '')) then
+      raise exception 'That spot is already taken. Join as a new player instead.'; end if;
+    if exists (select 1 from jsonb_array_elements(j) x where x ->> 'claims' = pclaim) then
+      raise exception 'Someone already took that spot. Join as a new player instead.'; end if;
+  end if;
   pid := 'j' || substr(md5(gen_random_uuid()::text), 1, 8);
   update public.live_rounds
     set state = jsonb_set(state, '{joins}', j || jsonb_build_array(jsonb_build_object('id', pid, 'name', nm, 'index', pindex,
-                'venmo', left(coalesce(pvenmo, ''), 40), 'ghin', left(regexp_replace(coalesce(pghin, ''), '\D', '', 'g'), 10), 'friendId', me))), updated_at = now()
+                'venmo', left(coalesce(pvenmo, ''), 40), 'ghin', left(regexp_replace(coalesce(pghin, ''), '\D', '', 'g'), 10), 'friendId', me, 'claims', pclaim))), updated_at = now()
     where id = r.id;
   if me is not null and me <> r.host then
     insert into public.round_members (round_id, user_id, status) values (r.id, me, 'joined')
@@ -561,10 +571,22 @@ begin
   elsif me is null then   -- a guest without an account: tell the host directly
     insert into public.notifications (user_id, actor, actor_name, kind, round_id, body) values (r.host, null, nm, 'joined', r.id, coalesce(r.course, ''));
   end if;
-  return pid;
+  return coalesce(pclaim, pid);
 end $$;
-revoke execute on function public.round_add_player(text, text, numeric, text, text) from public;
-grant execute on function public.round_add_player(text, text, numeric, text, text) to anon, authenticated;
+revoke execute on function public.round_add_player(text, text, numeric, text, text, text) from public;
+grant execute on function public.round_add_player(text, text, numeric, text, text, text) to anon, authenticated;
+
+-- Score editors: the host ticks "Allowed to edit scores" for players with accounts; their phones get the
+-- score-keeping link for this round (nobody else does)
+create or replace function public.round_editor_code(rid uuid) returns text
+language sql stable security definer set search_path = public as $$
+  select r.score_code from public.live_rounds r
+  where r.id = rid and r.status = 'live' and auth.uid() is not null and (r.host = auth.uid() or exists (
+    select 1 from jsonb_array_elements(coalesce(r.state -> 'players', '[]'::jsonb)) p
+    where p ->> 'friendId' = auth.uid()::text and coalesce(r.state -> 'round' -> 'editors', '[]'::jsonb) ? (p ->> 'id')))
+$$;
+revoke execute on function public.round_editor_code(uuid) from public, anon;
+grant execute on function public.round_editor_code(uuid) to authenticated;
 
 
 -- 16) Scheduled rounds: "Can't make it" from the invite page (the host sees who's out)
