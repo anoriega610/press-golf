@@ -1,8 +1,9 @@
+import { appHtml } from './app.mjs';
 // With a Turnstile site key set, sign-in and sign-up send a one-time Cloudflare token to Supabase,
 // and a fresh token is used for each try. (Cloudflare itself is stood in for here.)
 import { JSDOM } from 'jsdom'; import fs from 'fs'; import { fileURLToPath } from 'url'; import { makeServer } from './fake.mjs';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const html = fs.readFileSync(ROOT + 'index.html', 'utf8'), courses = fs.readFileSync(ROOT + 'courses.json', 'utf8');
+const html = appHtml(), courses = fs.readFileSync(ROOT + 'courses.json', 'utf8');
 const errs = [], wait = ms => new Promise(r => setTimeout(r, ms));
 const srv = makeServer(); srv.db.autoConfirm = true; srv.addUser('alex@example.com', 'Alex');
 let n = 0, renders = 0;

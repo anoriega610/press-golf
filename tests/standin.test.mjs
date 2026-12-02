@@ -1,9 +1,10 @@
+import { appHtml } from './app.mjs';
 // Stand-ins: start the round with a friend typed in, they open the invite link mid-round and take over
 // that spot (scores kept). "Allowed to edit scores" lets them enter scores from their own phone.
 import { walkTo } from './walk.mjs';
 import { JSDOM } from 'jsdom'; import fs from 'fs'; import { makeServer } from './fake.mjs'; import { fileURLToPath } from 'url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), SHOTS = (process.env.SHOT_DIR || (await import('os')).tmpdir()) + '/';
-const html = fs.readFileSync(ROOT + 'index.html', 'utf8'), courses = fs.readFileSync(ROOT + 'courses.json', 'utf8');
+const html = appHtml(), courses = fs.readFileSync(ROOT + 'courses.json', 'utf8');
 const errs = [], shared = [], wait = ms => new Promise(r => setTimeout(r, ms));
 const srv = makeServer(); srv.db.autoConfirm = true; srv.addUser('alex@example.com', 'Alex'); srv.addUser('nick@example.com', 'Nick');
 srv.db.friendships.push({ id: 'f1', requester: 'u-alex', addressee: 'u-nick', status: 'accepted' });

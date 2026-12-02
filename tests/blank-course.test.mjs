@@ -1,8 +1,9 @@
+import { appHtml } from './app.mjs';
 // A new round starts with no course; Next waits for one. Pay lists nothing until the round starts.
 // Data saved under the app's old storage name ("press-golf-v1") moves to "strokes-v1".
 import { JSDOM } from 'jsdom'; import { walkTo } from './walk.mjs'; import fs from 'fs'; import { fileURLToPath } from 'url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const html = fs.readFileSync(ROOT + 'index.html', 'utf8'), courses = fs.readFileSync(ROOT + 'courses.json', 'utf8');
+const html = appHtml(), courses = fs.readFileSync(ROOT + 'courses.json', 'utf8');
 const errs = [], wait = ms => new Promise(r => setTimeout(r, ms));
 function open(seed) { const dom = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://s.test/?demo=1#round', beforeParse(w) {
   w.ResizeObserver = class { observe() {} disconnect() {} }; w.fetch = async () => ({ ok: true, json: async () => JSON.parse(courses) }); w.matchMedia = () => ({ matches: false }); w.scrollTo = () => {}; w.CSS = { escape: s => s };

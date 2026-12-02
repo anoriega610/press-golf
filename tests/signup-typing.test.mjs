@@ -1,8 +1,9 @@
+import { appHtml } from './app.mjs';
 // Someone opens a group invite link on a slow phone and starts typing before the page finishes its
 // background work (group name lookup, sign-in check, install offer). Nothing they type may disappear.
 import { JSDOM } from 'jsdom'; import fs from 'fs'; import { fileURLToPath } from 'url'; import { makeServer } from './fake.mjs';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const html = fs.readFileSync(ROOT + 'index.html', 'utf8'), courses = fs.readFileSync(ROOT + 'courses.json', 'utf8');
+const html = appHtml(), courses = fs.readFileSync(ROOT + 'courses.json', 'utf8');
 const errs = [], wait = ms => new Promise(r => setTimeout(r, ms));
 const srv = makeServer(); srv.db.autoConfirm = true; srv.addUser('alex@example.com', 'Alex');
 srv.db.groups.push({ id: 'g1', name: 'Denver', owner: 'u-alex', invite_code: 'gdenver12345', created_at: new Date().toISOString() });

@@ -1,8 +1,9 @@
+import { appHtml } from './app.mjs';
 // Hi-Lo: two teams of 2; low ball v low ball and high ball v high ball each win a point (ties push),
 // with an optional third point for the lower team total. Paid per point, per player.
-// The game's code is lifted out of index.html and run against a small stand-in round.
+// The game's code is lifted out of js/05-games.js and run against a small stand-in round.
 import fs from 'fs'; import { fileURLToPath } from 'url';
-const ROOT = fileURLToPath(new URL('..', import.meta.url)), html = fs.readFileSync(ROOT + 'index.html', 'utf8');
+const ROOT = fileURLToPath(new URL('..', import.meta.url)), html = appHtml();
 const src = html.slice(html.indexOf('  hilo: {'), html.indexOf('\n  teambb: {')).trim().replace(/,$/, '');
 const ids = ['a1', 'a2', 'b1', 'b2'], team = { a1: 1, a2: 1, b1: 2, b2: 2 }, names = { a1: 'Alex', a2: 'Nick', b1: 'Jordan', b2: 'Chris' };
 const HOLES = Array.from({ length: 18 }, (_, i) => i), scores = { a1: [], a2: [], b1: [], b2: [] };

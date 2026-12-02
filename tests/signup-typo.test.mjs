@@ -1,6 +1,7 @@
+import { appHtml } from './app.mjs';
 import { JSDOM } from 'jsdom'; import fs from 'fs'; import { fileURLToPath } from 'url'; import { makeServer } from './fake.mjs';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const html = fs.readFileSync(ROOT + 'index.html', 'utf8'), courses = fs.readFileSync(ROOT + 'courses.json', 'utf8');
+const html = appHtml(), courses = fs.readFileSync(ROOT + 'courses.json', 'utf8');
 const errs = [], wait = ms => new Promise(r => setTimeout(r, ms));
 const srv = makeServer(); srv.db.autoConfirm = true; srv.addUser('4jhowe4@gmail.com', 'Jake');   // the stand-in database only signs up known emails
 const dom = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://s.test/#account', beforeParse(w) {

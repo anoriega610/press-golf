@@ -1,10 +1,11 @@
+import { appHtml } from './app.mjs';
 import { walkTo, stepOf } from './walk.mjs';
 // Leagues: create one with a scoring choice, invite a friend, join by link, standings for each format,
 // a league round from the Event step posts scores when it finishes, the commissioner's tools, the Game
 // Guide, and player profile pages.
 import { JSDOM } from 'jsdom'; import fs from 'fs'; import { fileURLToPath } from 'url'; import { makeServer } from './fake.mjs';
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), SHOTS = (process.env.SHOT_DIR || (await import('os')).tmpdir()) + '/';
-const html = fs.readFileSync(ROOT + 'index.html', 'utf8'), courses = fs.readFileSync(ROOT + 'courses.json', 'utf8');
+const html = appHtml(), courses = fs.readFileSync(ROOT + 'courses.json', 'utf8');
 const errs = [], wait = ms => new Promise(r => setTimeout(r, ms));
 const srv = makeServer(); srv.db.autoConfirm = true; const db = srv.db;
 for (const [k, f, l, ix] of [['alex', 'Alex', 'Noriega', 11.7], ['nick', 'Nick', 'Noriega', 8.4], ['sam', 'Sam', 'Lee', 3.2], ['jo', 'Jo', 'Park', 20]]) {

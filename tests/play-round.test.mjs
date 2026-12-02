@@ -1,8 +1,9 @@
+import { appHtml } from './app.mjs';
 import { walkTo } from './walk.mjs';
 import {JSDOM} from 'jsdom'; import fs from 'fs';
 import { fileURLToPath } from 'url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), SHOTS = (process.env.SHOT_DIR || (await import('os')).tmpdir()) + '/';
-const html=fs.readFileSync(ROOT+'index.html','utf8');
+const html=appHtml();
 const courses=fs.readFileSync(ROOT+'courses.json','utf8');
 const errs=[];
 const dom=new JSDOM(html,{runScripts:'dangerously',url:'https://strokes.test/?demo=1#round',beforeParse(w){

@@ -1,8 +1,27 @@
 // Service worker: lets Strokes open and keep scoring with weak or no signal on the course.
 // Bump VERSION whenever these files change so phones pick up the new copies.
-const VERSION = 'strokes-v66';
+const VERSION = 'strokes-v67';
 const SHELL = [
   '/', '/index.html', '/courses.json', '/config.js', '/manifest.webmanifest',
+  '/css/app.css',
+  '/js/01-helpers.js',
+  '/js/02-data.js',
+  '/js/03-handicap.js',
+  '/js/04-context.js',
+  '/js/05-games.js',
+  '/js/06-settle.js',
+  '/js/07-setup.js',
+  '/js/08-round.js',
+  '/js/09-home.js',
+  '/js/10-pages.js',
+  '/js/11-render.js',
+  '/js/12-events.js',
+  '/js/13-saving.js',
+  '/js/14-accounts.js',
+  '/js/15-social.js',
+  '/js/16-realtime.js',
+  '/js/17-install.js',
+  '/js/18-boot.js',
   '/vendor/supabase-2.119.0.js',
   '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png', '/icons/favicon-32.png', '/icons/icon.svg',
 ];

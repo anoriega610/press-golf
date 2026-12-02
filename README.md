@@ -12,7 +12,9 @@ Golf games, scoring, settle-up and handicap tracking for your group.
 
 | File | What it does |
 |---|---|
-| `index.html` | The whole app: screens, game engine, handicap math |
+| `index.html` | The page itself: header, tab bar, and the list of app files to load |
+| `css/app.css` | All the styling |
+| `js/01-…18-*.js` | The app, split by job (games, setup, scoring, leagues, accounts…). They load in order and share one scope; `18-boot.js` starts it up |
 | `courses.json` | Built-in San Diego course list (tees, ratings, slopes, yardages) |
 | `api/search.js` | Server code: `/api/search?q=pebble` searches OpenGolfAPI |
 | `api/course.js` | Server code: `/api/course?id=…` loads one course and converts it to Strokes' format |
@@ -42,7 +44,7 @@ Install Node.js (nodejs.org), open a terminal in this folder and run:
 npx vercel dev
 ```
 
-Then open http://localhost:3000. (Opening `index.html` by double-clicking also works, but course search needs the server, so it only works through `vercel dev` or the live site.)
+Then open http://localhost:3000. (Opening `index.html` straight from the folder won't load the app files; use `vercel dev` or `python3 -m http.server`. but course search needs the server, so it only works through `vercel dev` or the live site.)
 
 ## Accounts (Supabase)
 

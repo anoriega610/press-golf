@@ -1,8 +1,9 @@
+import { appHtml } from './app.mjs';
 // Finding friends: search by name (start of each word), username or email; People You May Know from
 // group-mates and friends of friends; hiding a suggestion; turning off "find me by name".
 import { JSDOM } from 'jsdom'; import fs from 'fs'; import { fileURLToPath } from 'url'; import { makeServer } from './fake.mjs';
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), SHOTS = (process.env.SHOT_DIR || (await import('os')).tmpdir()) + '/';
-const html = fs.readFileSync(ROOT + 'index.html', 'utf8'), courses = fs.readFileSync(ROOT + 'courses.json', 'utf8');
+const html = appHtml(), courses = fs.readFileSync(ROOT + 'courses.json', 'utf8');
 const errs = [], wait = ms => new Promise(r => setTimeout(r, ms));
 const srv = makeServer(); srv.db.autoConfirm = true;
 const people = [['alex', 'Alex', 'Noriega'], ['nick', 'Nick', 'Noriega'], ['sam', 'Sam', 'Lee'], ['jo', 'Jo', 'Park'], ['eve', 'Eve', 'Nolan']];

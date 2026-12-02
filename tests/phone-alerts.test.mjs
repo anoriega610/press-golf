@@ -1,7 +1,8 @@
+import { appHtml } from './app.mjs';
 import {JSDOM} from 'jsdom'; import fs from 'fs'; import {makeServer} from './fake.mjs';
 import { fileURLToPath } from 'url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), SHOTS = (process.env.SHOT_DIR || (await import('os')).tmpdir()) + '/';
-const html=fs.readFileSync(ROOT+'index.html','utf8'), courses=fs.readFileSync(ROOT+'courses.json','utf8');
+const html=appHtml(), courses=fs.readFileSync(ROOT+'courses.json','utf8');
 const errs=[], wait=ms=>new Promise(r=>setTimeout(r,ms));
 const srv=makeServer(); srv.db.autoConfirm=true; srv.addUser('alex@example.com','Alex'); srv.addUser('nick@example.com','Nick');
 function device(nm,opts={}){ let perm=opts.perm||'default', sub=null; const subs=[];

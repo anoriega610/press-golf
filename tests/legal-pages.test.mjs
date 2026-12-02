@@ -1,6 +1,7 @@
+import { appHtml } from './app.mjs';
 import { JSDOM } from 'jsdom'; import fs from 'fs'; import { fileURLToPath } from 'url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const html = fs.readFileSync(ROOT + 'index.html', 'utf8'), errs = [], wait = ms => new Promise(r => setTimeout(r, ms));
+const html = appHtml(), errs = [], wait = ms => new Promise(r => setTimeout(r, ms));
 const dom = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://s.test/#privacy', beforeParse(w) {
   w.ResizeObserver = class { observe() {} disconnect() {} }; w.fetch = async () => ({ ok: true, json: async () => ({ courses: [] }) }); w.matchMedia = () => ({ matches: false }); w.scrollTo = () => {};
   w.addEventListener('error', e => errs.push(e.message)); } });

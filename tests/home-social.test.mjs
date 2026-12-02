@@ -1,8 +1,9 @@
+import { appHtml } from './app.mjs';
 // Home shows your entered GHIN index (not one worked out from posted scores), then a friends leaderboard,
 // then the round buttons; stats show top games. Social runs Profile, Friends, Groups, Feed, Notifications.
 import { JSDOM } from 'jsdom'; import fs from 'fs'; import { fileURLToPath } from 'url'; import { makeServer } from './fake.mjs';
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), SHOTS = (process.env.SHOT_DIR || (await import('os')).tmpdir()) + '/';
-const html = fs.readFileSync(ROOT + 'index.html', 'utf8'), courses = fs.readFileSync(ROOT + 'courses.json', 'utf8');
+const html = appHtml(), courses = fs.readFileSync(ROOT + 'courses.json', 'utf8');
 const errs = [], wait = ms => new Promise(r => setTimeout(r, ms));
 const srv = makeServer(); srv.db.autoConfirm = true;
 for (const [e, n, i] of [['alex@example.com', 'Alex', null], ['nick@example.com', 'Nick', 8.4], ['dan@example.com', 'Dan', 15.1], ['sam@example.com', 'Sam', 3.2]]) { srv.addUser(e, n); srv.db.profiles.find(p => p.display_name === n).handicap_index = i; }

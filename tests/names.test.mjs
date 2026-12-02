@@ -1,8 +1,9 @@
+import { appHtml } from './app.mjs';
 // First and last names: an older account without them is asked once and the name saves to the server;
 // friends show by full name in the round and leaderboard, by @username in the feed.
 import { JSDOM } from 'jsdom'; import fs from 'fs'; import { fileURLToPath } from 'url'; import { makeServer } from './fake.mjs';
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), SHOTS = (process.env.SHOT_DIR || (await import('os')).tmpdir()) + '/';
-const html = fs.readFileSync(ROOT + 'index.html', 'utf8'), courses = fs.readFileSync(ROOT + 'courses.json', 'utf8');
+const html = appHtml(), courses = fs.readFileSync(ROOT + 'courses.json', 'utf8');
 const errs = [], wait = ms => new Promise(r => setTimeout(r, ms));
 const srv = makeServer(); srv.db.autoConfirm = true;
 srv.addUser('alex@example.com', 'Alex'); srv.addUser('nick@example.com', 'Nick');

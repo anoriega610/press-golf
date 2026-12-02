@@ -1,8 +1,9 @@
+import { appHtml } from './app.mjs';
 import { walkTo } from './walk.mjs';
 import {JSDOM} from 'jsdom'; import fs from 'fs'; import {makeServer} from './fake.mjs';
 import { fileURLToPath } from 'url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), SHOTS = (process.env.SHOT_DIR || (await import('os')).tmpdir()) + '/';
-const html=fs.readFileSync(ROOT+'index.html','utf8'), courses=fs.readFileSync(ROOT+'courses.json','utf8');
+const html=appHtml(), courses=fs.readFileSync(ROOT+'courses.json','utf8');
 const errs=[], shared=[], wait=ms=>new Promise(r=>setTimeout(r,ms));
 const srv=makeServer(); srv.db.autoConfirm=true; srv.addUser('alex@example.com','Alex'); srv.addUser('nick@example.com','Nick'); srv.addUser('dan@example.com','Dan');
 srv.db.profiles.find(p=>p.id==='u-nick').handicap_index=8.4; srv.db.profiles.find(p=>p.id==='u-dan').handicap_index=15.1;
