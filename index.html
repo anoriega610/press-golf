@@ -122,6 +122,31 @@ sup{color:var(--green);font-size:10px}
 .wizhead{background:transparent;border:0;color:var(--cream);padding:6px 2px 0}
 .wizhead .hint{color:var(--cream2)}
 .wizhead h1{font:700 32px/1.12 var(--serif);margin:6px 0 0;letter-spacing:-.2px;text-wrap:balance}
+.btn.small,button.small{min-height:36px;padding:0 12px;font-size:14px;border-radius:99px}
+.wizhead .btn.ghost{color:var(--cream);border-color:rgba(242,237,221,.35)}
+.gjump{margin-top:12px;gap:8px}
+.gcard{padding:14px 0;border-top:1px solid var(--line)}.gcard:first-of-type{border-top:0;padding-top:4px}
+.ghead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}.ghead h3{margin:0}
+.gcard p{margin:6px 0 8px;line-height:1.5}
+.gfacts{display:grid;gap:4px;margin:0;font-size:14px}.gfacts div{display:grid;grid-template-columns:76px 1fr;gap:8px}
+.gfacts dt{color:var(--mute);font-weight:600}.gfacts dd{margin:0}
+.lgfmt{border:0;padding:0;margin:0;display:grid;gap:8px}.lgfmt legend{font-weight:600;font-size:14px;margin-bottom:6px;padding:0}
+.lgopt{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:var(--bg)}
+.lgopt input{grid-row:span 2;margin-top:3px;accent-color:var(--green)}.lgopt span{font-size:13px;color:var(--mute);line-height:1.4}.lgopt.on{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+.lglist li{padding:0}.lgrow{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 2px;color:inherit;text-decoration:none;width:100%}
+.lgme{text-align:right;white-space:nowrap}.lgme b{display:block;font:700 22px/1 var(--serif)}.lgme span{font-size:12px;color:var(--mute)}
+.lboard.lgboard li{grid-template-columns:30px minmax(0,1fr) 44px 60px}.lboard.lgboard .lghead{background:none;font-size:12px;color:var(--mute);font-weight:600;padding-top:0;padding-bottom:6px}.lgboard .lghead span:nth-child(n+3),.lgboard .lrds,.lgboard .lidx{text-align:right}
+.lgboard .lname small{display:block;margin-left:0}.lgboard .lrds{font-variant-numeric:tabular-nums}.lgboard .lrds small{display:block;font-size:11px;color:var(--mute)}
+.lgday h3{margin:12px 0 2px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.lgday h3 small{font-weight:400;color:var(--mute);font-size:13px}
+.lgsc{font-weight:700;font-variant-numeric:tabular-nums}.lgsc small{font-weight:400;color:var(--mute)}
+button.danger{color:var(--red);border-color:#E6C2BA}
+.plink{color:inherit;text-decoration:none}.plink:hover,.plink:focus-visible{text-decoration:underline}
+.phead h1{font:700 26px/1.15 var(--serif);margin:0}.prow1{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;margin-top:12px}
+.mono.big{width:56px;height:56px;font-size:24px;grid-row:auto}.pidx{text-align:right}.pidx b{display:block;font:700 28px/1 var(--serif)}.pidx span{font-size:12px;color:var(--mute)}
+.pstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}.pstat{background:var(--bg);border-radius:10px;padding:10px 12px}
+.pstat b{display:block;font:700 22px/1.1 var(--serif);font-variant-numeric:tabular-nums}.pstat>span{font-size:13px;color:var(--mute)}
+.pbars{list-style:none;margin:0;padding:0;display:grid;gap:8px}.pbars li{display:grid;grid-template-columns:minmax(0,1.3fr) 1fr 28px;gap:10px;align-items:center;font-size:14px}
+.pbars li>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pbar{height:8px;background:var(--bg);border-radius:99px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--green);border-radius:99px}.pbars b{text-align:right}
 .groups{display:grid;gap:10px;margin-top:12px}.gbox{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px}.gbox h3{margin:0 0 4px}
 .grp{margin:12px 0 0;font-weight:600}.cupround.nextr{box-shadow:0 0 0 1px var(--gold);border-radius:12px;padding-inline:12px}.cupround.done{opacity:.8}
 .tall{width:100%;justify-content:center;min-height:56px;font-size:17px}
@@ -339,7 +364,7 @@ details ul{font-size:14px;padding-left:18px}
     <a href="#account" id="acctBtn" class="avatar" aria-label="Account"></a>
   </div>
   <nav class="tabs" id="tabs">
-    <a href="#home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a><a href="#round"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 21V3"/><path d="M7 4l11 4-11 4"/><path d="M4 21h8"/></svg><span>Play</span></a><a href="#social" id="socialTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.6c2.6.2 4.6 1.9 5.3 4.9"/></svg><span>Social</span></a><a href="#results"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 2.6 4.5 3 4.5 1.3 4.5 3-2 3-4.5 3-4.5-1.3-4.5-3"/></svg><span>Pay</span></a><a href="#handicap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19l5-6 4 3 7-9"/><path d="M15 7h5v5"/></svg><span>Handicap</span></a>
+    <a href="#home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a><a href="#round"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 21V3"/><path d="M7 4l11 4-11 4"/><path d="M4 21h8"/></svg><span>Play</span></a><a href="#social" id="socialTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.6c2.6.2 4.6 1.9 5.3 4.9"/></svg><span>Social</span></a><a href="#results"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 2.6 4.5 3 4.5 1.3 4.5 3-2 3-4.5 3-4.5-1.3-4.5-3"/></svg><span>Pay</span></a><a href="#leagues"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/></svg><span>Leagues</span></a>
   </nav>
 </header>
 <main id="view"></main>
@@ -1130,7 +1155,7 @@ function viewSetup() {
   </section>`;
   const STEPS = steps(), step = STEPS.includes(setupStep) ? setupStep : STEPS[0], idx = STEPS.indexOf(step);
   const next = STEPS[idx + 1], prev = STEPS[idx - 1], pick = step === 'format' || step === 'event', block = stepBlock(step, c);
-  const head = `<section class="card wizhead"><span class="hint" style="margin:0">Step ${idx + 1} of ${STEPS.length}${isStarted() ? ' · editing the round in progress' : ''}</span>
+  const head = `<section class="card wizhead"><div class="row" style="align-items:center"><span class="hint" style="margin:0">Step ${idx + 1} of ${STEPS.length}${isStarted() ? ' · editing the round in progress' : ''}</span><a class="btn ghost end small" href="#games">Game Guide</a></div>
     <h1>${stepTitle(step)}</h1>${stepSub(step) ? `<p class="hint" style="margin:4px 0 0">${stepSub(step)}</p>` : ''}</section>`;
   const body = { when: whenCard, invite: inviteStepCard, format: formatCard, event: eventCard, players: () => inviteCard() + playersCard + teesCard(c), teams: () => teamsCard(c), games: () => gamesCard(c) + strokesView(c, true),
     cup: () => cupSetupCard(), course: () => courseCard, pairings: () => R().event === 'cup' ? cupPairingsCard() : groupsCard(c) }[step]();
@@ -1332,7 +1357,9 @@ function upcomingCard() {
 function eventCard() {
   const cup = R().event === 'cup';
   return `<section class="card"><div class="fmt">
-    <button data-act="pickEvent" data-e="single" class="${cup ? '' : 'on'}"><b>Single round</b>
+    ${(social.leagues || []).filter(L => L.mine === 'joined').map(L => `<button data-act="pickEvent" data-e="single" data-league="${esc(L.id)}" class="${!cup && R().leagueId === L.id ? 'on' : ''}"><b>League round: ${esc(L.name)}</b>
+      <span>Counts for the league: ${esc(leagueRuleText(L))}. Add any games too.</span></button>`).join('')}
+    <button data-act="pickEvent" data-e="single" class="${cup || R().leagueId ? '' : 'on'}"><b>Single round</b>
       <span>One round with any games you like: skins, Nassau, Stableford, Wolf, Vegas, team games and more.</span></button>
     <button data-act="pickEvent" data-e="cup" class="${cup ? 'on' : ''}"><b>Multi-round (Ryder Cup style)</b>
       <span>Two teams play for points over 1 to 5 rounds: four-ball, foursomes, scramble, singles, Stableford or Modified Stableford. Standings carry over.</span></button>
@@ -1568,7 +1595,7 @@ function viewRound() {
   return `
   <section class="card">
     <div class="rhead"><div><h2 style="margin:0">${esc(r.courseName)}</h2>
-      <p class="hint" style="margin:2px 0 0">${esc(dt.name)} · ${c.ids.length} players${isMulti() ? ` · ${R().groupN || 2} groups` : ''}${R().teamMode === 'teams' ? ` · ${teamsOf(c.ids).length} teams` : ''} · ${done === 18 ? 'all 18 in' : done ? 'thru ' + done : 'not started'}</p></div>
+      <p class="hint" style="margin:2px 0 0">${r.leagueId ? `<span class="chip good">League: ${esc((social.leagues || []).find(L => L.id === r.leagueId)?.name || 'league round')}</span> ` : ''}${esc(dt.name)} · ${c.ids.length} players${isMulti() ? ` · ${R().groupN || 2} groups` : ''}${R().teamMode === 'teams' ? ` · ${teamsOf(c.ids).length} teams` : ''} · ${done === 18 ? 'all 18 in' : done ? 'thru ' + done : 'not started'}</p></div>
       ${inShared === 'score' || r.cup ? '' : '<button class="ghost" data-act="editSetup">Edit Setup</button>'}</div>
     <div class="seg" role="tablist" aria-label="Round view">${seg.map(([k, l]) =>
       `<button role="tab" aria-selected="${roundMode === k}" class="${roundMode === k ? 'on' : ''}" data-act="rmode" data-m="${k}">${l}</button>`).join('')}</div>
@@ -1885,6 +1912,7 @@ function archiveRound(liveId) {
       gross: sum(HOLES.map(h => gross(i, h))), money: Math.round((totals[i] || 0) * 100) / 100 })) };
   S.rounds = [entry, ...(S.rounds || [])].slice(0, 200);
   createPost(entry);
+  if (R().leagueId && !R().cup) postLeagueScores(R().leagueId, entry, c);
 }
 
 // Delete a finished round everywhere: your money totals, the feed post, the shared live round
@@ -2026,7 +2054,7 @@ function viewHome() {
   const leaderCard = cloud.user ? `<section class="card leader wide">
       <div class="row"><h2 style="margin:0">Friends Leaderboard</h2><a class="btn ghost end" href="#social">Friends</a></div>
       ${board.length > 1 ? `<ol class="lboard">${board.map((x, i) => `<li class="${x.me ? 'me' : ''}"><span class="lrank">${x.idx == null ? '–' : i + 1}</span>
-          <span class="lname">${esc(x.name)}${x.me ? ' <small>You</small>' : ''}</span><span class="lidx">${x.idx == null ? '–' : esc(showIdx(x.idx))}</span></li>`).join('')}</ol>`
+          <a class="lname plink" href="#player/${x.me ? 'me' : esc(x.id)}">${esc(x.name)}${x.me ? ' <small>You</small>' : ''}</a><span class="lidx">${x.idx == null ? '–' : esc(showIdx(x.idx))}</span></li>`).join('')}</ol>`
         : '<p class="hint">Add friends on the Social tab and their GHIN indexes show up here next to yours.</p>'}
     </section>` : '';
   return `<div class="home">
@@ -2037,7 +2065,7 @@ function viewHome() {
         <div class="row" style="gap:8px;margin-top:8px"><span class="hint" style="margin:0">GHIN Index${pf.ghin ? ` · #${esc(pf.ghin)}` : ''}</span>${pf.ghinAt ? `<span class="chip">Updated ${esc(ago(pf.ghinAt))}</span>` : ''}</div>
         ${pf.index == null ? '<p class="hint">Add your GHIN Index in Account so games give the right strokes.</p>' : ''}
       </div>
-      <div class="row" style="justify-content:flex-end;align-self:end">${pf.ghin ? `<button class="ghost" data-act="checkGhin" data-g="${esc(pf.ghin)}">Check on GHIN</button>` : ''}<a class="btn" href="#account">${pf.index == null ? 'Add My Index' : 'Update'}</a></div>
+      <div class="row" style="justify-content:flex-end;align-self:end">${pf.ghin ? `<button class="ghost" data-act="checkGhin" data-g="${esc(pf.ghin)}">Check on GHIN</button>` : ''}<a class="btn ghost" href="#handicap">Handicap</a><a class="btn" href="#account">${pf.index == null ? 'Add My Index' : 'Update'}</a></div>
     </section>
 
     ${leaderCard}
@@ -2198,7 +2226,242 @@ function viewTerms() {
   <h2>Law and Contact</h2>
   <p>These terms are governed by the laws of the State of California. Questions: ${legalContact()}.</p></section>`;
 }
-const VIEWS = { home: viewHome, round: viewRound, social: viewSocialTab, results: viewResults, handicap: viewHandicap, account: viewAccount, rounds: viewRounds, privacy: viewPrivacy, terms: viewTerms,
+/* ---------- Leagues: multi-round, self-run, with a live leaderboard ----------
+   The commissioner picks how it's scored. Rounds marked for the league (Event step) post each member's
+   18-hole gross, net and Stableford points when the round finishes. */
+const LEAGUE_FORMATS = {
+  points: { name: 'Points per league day', short: 'Points', blurb: 'Everyone who plays on the same day is ranked by score, and places earn points (1st 10, 2nd 8…). Most points wins. Fair when not everyone plays every week.' },
+  total: { name: 'Lowest total of best rounds', short: 'Total', blurb: 'Add up each player\'s best rounds (you choose how many). Lowest total wins.' },
+  average: { name: 'Lowest scoring average', short: 'Average', blurb: 'Average of each player\'s rounds (or their best ones). Set a minimum number of rounds to qualify.' },
+  stableford: { name: 'Stableford points', short: 'Stableford', blurb: 'Stableford points (bogey 1, par 2, birdie 3, eagle 4) added up across rounds, or each player\'s best rounds. Most points wins.' } };
+const leagueDefaults = () => ({ format: 'points', basis: 'net', points: [10, 8, 6, 5, 4, 3, 2, 1], showUp: 0, bestN: 0, minRounds: 1 });
+const lset = L => ({ ...leagueDefaults(), ...(L.settings || {}) });
+const lg = { open: null, msg: '', creating: false, form: null, editing: false };
+async function loadLeagues(uid) {
+  const mine = await cloud.sb.from('league_members').select('league_id, status').eq('user_id', uid);
+  if (mine.error) { social.leagues = []; social.leaguesMissing = tableMissing(mine.error); return; }
+  social.leaguesMissing = false;
+  const ids = (mine.data || []).map(m => m.league_id), joined = (mine.data || []).filter(m => m.status === 'joined').map(m => m.league_id);
+  if (!ids.length) { social.leagues = []; return; }
+  const [ls, pe, sc] = await Promise.all([
+    cloud.sb.from('leagues').select('id, name, owner, settings, invite_code, created_at').in('id', ids),
+    joined.length ? cloud.sb.rpc('league_people', { lids: joined }) : { data: [] },
+    joined.length ? cloud.sb.from('league_scores').select('id, league_id, user_id, round_ref, played_on, course, holes, gross, net, points, gross_points, course_hcp, posted_by').in('league_id', joined).order('played_on', { ascending: false }) : { data: [] }]);
+  social.leagues = (ls.data || []).map(L => ({ ...L, mine: (mine.data || []).find(m => m.league_id === L.id)?.status,
+    members: (pe.data || []).filter(p => p.league_id === L.id), scores: (sc.data || []).filter(x => x.league_id === L.id) }))
+    .sort((a, b) => (a.mine === 'invited') - (b.mine === 'invited') || String(a.name).localeCompare(String(b.name)));
+}
+// Standings. Only complete 18-hole rounds count. Lower is better except points formats.
+function leagueBoard(L) {
+  const st = lset(L), gross = st.basis === 'gross', val = x => st.format === 'stableford' ? (gross ? x.gross_points : x.points) : (gross ? x.gross : x.net);
+  const rows = L.scores.filter(x => x.holes >= 18 && val(x) != null), who = L.members.filter(m => m.status === 'joined');
+  const byUser = id => rows.filter(x => x.user_id === id);
+  const best = (xs, hiGood) => { const v = xs.map(Number).sort((a, b) => hiGood ? b - a : a - b); return st.bestN > 0 ? v.slice(0, st.bestN) : v; };
+  let days = {};
+  if (st.format === 'points') {
+    const byDay = {}; rows.forEach(x => (byDay[x.played_on] ||= []).push(x));
+    Object.values(byDay).forEach(list => {
+      const sorted = [...list].sort((a, b) => val(a) - val(b));
+      sorted.forEach(x => { const place = sorted.findIndex(y => val(y) === val(x)); (days[x.user_id] ||= []).push((st.points[place] || 0) + (+st.showUp || 0)); });   // ties share the higher place
+    });
+  }
+  const out = who.map(m => {
+    const mine = byUser(m.id), n = mine.length; let score = null, counted = n;
+    if (st.format === 'points') { const p = best(days[m.id] || [], true); counted = p.length; score = p.reduce((a, b) => a + b, 0); }
+    else if (st.format === 'stableford') { const p = best(mine.map(val), true); counted = p.length; score = p.reduce((a, b) => a + b, 0); }
+    else if (st.format === 'total') { const p = best(mine.map(val), false); counted = p.length; score = p.length ? p.reduce((a, b) => a + b, 0) : null; }
+    else { const p = best(mine.map(val), false); counted = p.length; score = p.length ? p.reduce((a, b) => a + b, 0) / p.length : null; }
+    const need = st.format === 'average' ? Math.max(0, (+st.minRounds || 1) - n) : st.format === 'total' && st.bestN > 0 ? Math.max(0, st.bestN - n) : 0;
+    const low = mine.length ? Math.min(...mine.map(x => gross ? x.gross : x.net).filter(v => v != null)) : null;
+    return { ...m, rounds: n, counted, score, need, low: isFinite(low) ? low : null };
+  });
+  const hi = st.format === 'points' || st.format === 'stableford';
+  out.sort((a, b) => (a.need > 0) - (b.need > 0) || (a.score == null) - (b.score == null) || (hi ? b.score - a.score : a.score - b.score) || b.rounds - a.rounds || String(a.display_name).localeCompare(String(b.display_name)));
+  let place = 0; out.forEach((x, i) => { x.place = x.need > 0 || x.score == null ? null : i && out[i - 1].score === x.score && out[i - 1].place ? out[i - 1].place : (place = i + 1); });
+  return out;
+}
+const leagueScoreText = (L, x) => { const f = lset(L).format; return x.score == null ? '–' : f === 'average' ? x.score.toFixed(1) : String(x.score); };
+const leagueRuleText = L => { const st = lset(L), f = LEAGUE_FORMATS[st.format] || LEAGUE_FORMATS.points;
+  return `${f.name}, ${st.basis === 'gross' ? 'gross' : 'net'} scores${st.format === 'points' ? ` · points ${st.points.join('-')}${+st.showUp ? ` +${st.showUp} for playing` : ''}` : ''}${st.bestN > 0 ? ` · best ${st.bestN} round${st.bestN === 1 ? '' : 's'} count` : ''}${st.format === 'average' ? ` · ${st.minRounds || 1}+ rounds to qualify` : ''} · 18-hole rounds`; };
+function leagueForm(L) {
+  const st = lg.form || (L ? { ...lset(L), name: L.name } : leagueDefaults()), f = st.format;
+  return `<form id="leagueForm" class="grid2" data-id="${L ? esc(L.id) : ''}">
+    <label class="f" style="grid-column:1/-1">League name<input id="lgName" maxlength="40" value="${esc(st.name || '')}" placeholder="e.g. Sunday Morning League" required></label>
+    <fieldset class="lgfmt" style="grid-column:1/-1"><legend>How it's scored</legend>${Object.entries(LEAGUE_FORMATS).map(([k, F]) => `<label class="lgopt ${f === k ? 'on' : ''}"><input type="radio" name="lgFormat" value="${k}" ${f === k ? 'checked' : ''}><b>${F.name}</b><span>${F.blurb}</span></label>`).join('')}</fieldset>
+    <label class="f">Scores<select id="lgBasis"><option value="net" ${st.basis !== 'gross' ? 'selected' : ''}>Net (full course handicap)</option><option value="gross" ${st.basis === 'gross' ? 'selected' : ''}>Gross</option></select></label>
+    <label class="f">Rounds that count<select id="lgBest">${[0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20].map(n => `<option value="${n}" ${+st.bestN === n ? 'selected' : ''}>${n ? `Best ${n}` : 'Every round'}</option>`).join('')}</select></label>
+    ${f === 'points' ? `<label class="f">Points for 1st, 2nd, 3rd…<input id="lgPoints" value="${esc(st.points.join(', '))}" inputmode="numeric" placeholder="10, 8, 6, 5, 4, 3, 2, 1"></label>
+      <label class="f">Bonus for playing<input id="lgShow" type="number" min="0" max="20" value="${+st.showUp || 0}"></label>` : ''}
+    ${f === 'average' ? `<label class="f">Rounds to qualify<input id="lgMin" type="number" min="1" max="30" value="${+st.minRounds || 1}"></label>` : ''}
+    <div class="row" style="grid-column:1/-1">${L ? '<button type="button" data-act="lgEditCancel">Cancel</button>' : '<button type="button" data-act="lgCreateCancel">Cancel</button>'}<button class="pri end" type="submit">${L ? 'Save Scoring' : 'Create League'}</button></div>
+  </form>`;
+}
+function readLeagueForm() {
+  const f = document.querySelector('input[name=lgFormat]:checked')?.value || 'points';
+  const pts = ($('#lgPoints')?.value || '').split(/[\s,]+/).map(Number).filter(n => isFinite(n) && n >= 0).slice(0, 30);
+  return { name: ($('#lgName')?.value || '').trim().slice(0, 40), format: f, basis: $('#lgBasis')?.value === 'gross' ? 'gross' : 'net',
+    bestN: Math.max(0, +($('#lgBest')?.value || 0)), points: pts.length ? pts : leagueDefaults().points,
+    showUp: Math.max(0, Math.min(20, +($('#lgShow')?.value || 0))), minRounds: Math.max(1, Math.min(30, +($('#lgMin')?.value || 1))) };
+}
+async function leagueAction(kind, d = {}) {
+  const sb = cloud.sb, uid = cloud.user?.id; if (!sb || !uid) return;
+  lg.msg = ''; let r = { error: null };
+  if (kind === 'save') {
+    const v = readLeagueForm(), { name, ...settings } = v;
+    if (!name) { lg.msg = 'Give the league a name.'; return render(); }
+    if (d.id) { r = await sb.from('leagues').update({ name, settings }).eq('id', d.id); if (!r.error) { lg.editing = false; lg.form = null; lg.msg = 'Scoring saved.'; } }
+    else { r = await sb.rpc('league_create', { lname: name, lsettings: settings }); if (!r.error) { lg.creating = false; lg.form = null; lg.open = r.data; location.hash = '#leagues/' + r.data; } }
+  }
+  else if (kind === 'invite') { r = await sb.rpc('league_invite', { lid: d.l, friend: d.f }); if (!r.error) lg.msg = 'Invite sent.'; }
+  else if (kind === 'accept') r = await sb.from('league_members').update({ status: 'joined' }).eq('league_id', d.l).eq('user_id', uid);
+  else if (kind === 'leave') { r = await sb.from('league_members').delete().eq('league_id', d.l).eq('user_id', uid); if (!r.error && location.hash.startsWith('#leagues/')) location.hash = '#leagues'; }
+  else if (kind === 'remove') r = await sb.from('league_members').delete().eq('league_id', d.l).eq('user_id', d.u);
+  else if (kind === 'delete') { r = await sb.from('leagues').delete().eq('id', d.l); if (!r.error) location.hash = '#leagues'; }
+  else if (kind === 'unscore') r = await sb.from('league_scores').delete().eq('id', d.s);
+  else if (kind === 'newLink') { r = await sb.rpc('league_new_link', { lid: d.l }); if (!r.error) lg.msg = 'New link made. The old one no longer works.'; }
+  else if (kind === 'join') { r = await sb.rpc('join_league_by_code', { code: d.code }); if (!r.error) lg.msg = `You're in ${r.data}.`; }
+  if (r.error) { console.error(r.error); lg.msg = /friend|commissioner|full|valid|name/i.test(r.error.message) ? r.error.message : "Couldn't do that. Check your connection and try again."; }
+  await loadLeagues(uid); render();
+}
+// Fresh standings whenever Leagues opens or a league score lands (others post from their own rounds)
+async function refreshLeagues() { if (!cloud.sb || !cloud.user) return; await loadLeagues(cloud.user.id); if (route() === 'leagues' || route() === 'round') bgRender(); }
+async function shareLeague(btn, L) {
+  await shareOrCopy(btn, 'Join ' + L.name, `Join our golf league "${L.name}" on Strokes. Leaderboard, scores and standings all in one place: ${appUrl()}?league=${L.invite_code}`, 'Link copied. Paste it in a text');
+}
+// After a round marked for a league: one score row per league member who played (18-hole gross, net, Stableford)
+async function postLeagueScores(lid, entry, c) {
+  const L = (social.leagues || []).find(x => x.id === lid); if (!L || !cloud.user) return;
+  const r = R(), joined = new Set(L.members.filter(m => m.status === 'joined').map(m => m.id));
+  const rows = c.ids.map(i => {
+    const acct = i === S.meId ? cloud.user.id : P(i)?.friendId; if (!acct || !joined.has(acct)) return null;
+    const holes = HOLES.filter(h => c.done(h)), g = holes.reduce((a, h) => a + gross(i, h), 0), ch = courseHcp(P(i).index, teeOf(i), r.pars);
+    const pts = (h, strokes) => Math.max(0, 2 + r.pars[h] - (gross(i, h) - strokes));
+    return { league_id: lid, user_id: acct, round_ref: entry.liveId || entry.id, played_on: entry.date, course: (entry.course || '').slice(0, 80), holes: holes.length,
+      gross: g, net: holes.length >= 18 ? g - ch : null, course_hcp: ch, posted_by: cloud.user.id,
+      points: holes.reduce((a, h) => a + pts(h, strokesOn(ch, r.si[h])), 0), gross_points: holes.reduce((a, h) => a + pts(h, 0), 0) };
+  }).filter(Boolean);
+  if (!rows.length) return;
+  const { error } = await cloud.sb.from('league_scores').upsert(rows, { onConflict: 'league_id,user_id,round_ref' });
+  if (error) console.error(error); else { entry.league = { id: lid, name: L.name, n: rows.length }; S.updatedAt = Date.now(); save(); loadLeagues(cloud.user.id); }
+}
+function viewLeagues() {
+  if (!cloud.user && store.get('strokes-league')) { setTimeout(() => { location.hash = '#account'; }, 0); return ''; }
+  if (!cloud.user) return `<section class="card wizhead"><h1>Leagues</h1></section><section class="card"><h2>Run Your Own League</h2>
+    <p class="hint">Set up a season with your regulars: pick how it's scored, invite everyone, and the leaderboard updates every time a league round finishes.</p>
+    <a class="btn pri" href="#account">Sign In to Start a League</a></section>`;
+  if (social.leaguesMissing) return `<section class="card"><h2>Leagues</h2><p class="hint">Leagues are being switched on. Check back in a minute.</p></section>`;
+  const id = routeArg(), L = id && (social.leagues || []).find(x => x.id === id);
+  if (id && L && L.mine === 'joined') return viewLeague(L);
+  const mine = (social.leagues || []).filter(x => x.mine === 'joined'), inv = (social.leagues || []).filter(x => x.mine === 'invited');
+  const msg = lg.msg ? `<p class="${/^Couldn|valid|only|full/i.test(lg.msg) ? 'warn' : 'hint'}">${esc(lg.msg)}</p>` : '';
+  const myRow = L2 => { const b = leagueBoard(L2), me = b.find(x => x.id === cloud.user.id), lead = b.find(x => x.place === 1);
+    return `<li><a class="lgrow" href="#leagues/${esc(L2.id)}"><div><b>${esc(L2.name)}</b><div class="sub">${esc(LEAGUE_FORMATS[lset(L2).format]?.short || '')} · ${b.length} player${b.length === 1 ? '' : 's'} · ${L2.scores.filter(x => x.holes >= 18).length} scores${lead && lead.score != null ? ` · Leader: ${esc(lead.display_name)}` : ''}</div></div>
+      <div class="lgme">${me?.place ? `<b>${ordinal(me.place)}</b><span>${esc(leagueScoreText(L2, me))} ${esc(LEAGUE_FORMATS[lset(L2).format]?.short.toLowerCase() || '')}</span>` : '<span class="hint" style="margin:0">No rounds yet</span>'}</div></a></li>`; };
+  return `<section class="card wizhead"><h1>Leagues</h1><p class="hint" style="margin:4px 0 0">Multi-round seasons with your regulars. Mark a round for the league on the Event step and the leaderboard updates when it's done.</p></section>
+  ${inv.length ? `<section class="card"><h2>Invites</h2><ul class="list">${inv.map(x => `<li><div><b>${esc(x.name)}</b><div class="sub">${esc(leagueRuleText(x))}</div></div>
+    <div class="row"><button class="pri small" data-act="lgAccept" data-l="${esc(x.id)}">Join</button><button class="linkish" data-act="lgLeave" data-l="${esc(x.id)}">Decline</button></div></li>`).join('')}</ul></section>` : ''}
+  <section class="card"><div class="row"><h2 style="margin:0">Your Leagues</h2>${lg.creating ? '' : '<button class="pri end" data-act="lgCreate">Start a League</button>'}</div>${msg}
+    ${lg.creating ? `<div style="margin-top:12px">${leagueForm(null)}</div>` : ''}
+    ${mine.length ? `<ul class="list lglist">${mine.map(myRow).join('')}</ul>` : lg.creating ? '' : '<p class="hint" style="margin-top:10px">No leagues yet. Start one and invite your group, or open a league link a friend sent you.</p>'}</section>`;
+}
+const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+function viewLeague(L) {
+  const st = lset(L), owner = L.owner === cloud.user.id, b = leagueBoard(L), F = LEAGUE_FORMATS[st.format] || LEAGUE_FORMATS.points;
+  const msg = lg.msg ? `<p class="${/^Couldn|valid|only|full/i.test(lg.msg) ? 'warn' : 'hint'}">${esc(lg.msg)}</p>` : '';
+  const nameOfU = u => L.members.find(m => m.id === u)?.display_name || 'Golfer';
+  const canAdd = social.friends.filter(f => !L.members.some(m => m.id === f.id));
+  const recent = L.scores.slice(0, 40), byDay = {}; recent.forEach(x => (byDay[x.played_on] ||= []).push(x));
+  const fmtD = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  const scoreCell = x => st.format === 'stableford' ? `${st.basis === 'gross' ? x.gross_points : x.points} pts` : `${x.gross}${x.net != null ? ` <small>net ${x.net}</small>` : ''}`;
+  return `<section class="card wizhead"><a class="btn ghost small" href="#leagues">← Leagues</a><h1 style="margin-top:10px">${esc(L.name)}</h1><p class="hint" style="margin:4px 0 0">${esc(leagueRuleText(L))}</p></section>
+  <section class="card"><div class="row"><h2 style="margin:0">Leaderboard</h2><span class="chip end">${b.filter(x => x.rounds).length} of ${b.length} have played</span></div>${msg}
+    ${b.length ? `<ol class="lboard lgboard"><li class="lghead" aria-hidden="true"><span></span><span>Player</span><span>Rds</span><span>${esc(F.short)}</span></li>${b.map(x => `<li class="${x.id === cloud.user.id ? 'me' : ''}">
+      <span class="lrank">${x.place || '–'}</span><span class="lname"><a class="plink" href="#player/${x.id === cloud.user.id ? 'me' : esc(x.id)}">${esc(x.display_name || 'Golfer')}</a>${x.id === cloud.user.id ? ' <small>You</small>' : ''}${x.need ? `<small>${x.need} more to qualify</small>` : x.low != null ? `<small>low ${x.low}</small>` : ''}</span>
+      <span class="lrds">${x.rounds}${st.bestN > 0 && x.rounds > x.counted ? `<small>${x.counted} count</small>` : ''}</span><span class="lidx">${esc(leagueScoreText(L, x))}</span></li>`).join('')}</ol>` : ''}
+    <p class="hint" style="margin:10px 0 0">To add a round: on Play, pick <b>League round: ${esc(L.name)}</b> on the Event step. Scores post when you finish the round.</p></section>
+  <section class="card"><h2>League Rounds</h2>${Object.keys(byDay).length ? Object.entries(byDay).map(([d, xs]) => `<div class="lgday"><h3>${esc(fmtD(d))}<small>${esc([...new Set(xs.map(x => x.course))].join(', '))}</small></h3>
+    <ul class="list">${[...xs].sort((a, b) => (st.format === 'stableford' ? (b.points ?? 0) - (a.points ?? 0) : (a[st.basis] ?? 999) - (b[st.basis] ?? 999))).map(x => `<li><div><b>${esc(nameOfU(x.user_id))}</b>${x.holes < 18 ? `<div class="sub">${x.holes} holes: doesn't count</div>` : ''}</div>
+      <div class="row end"><span class="lgsc">${scoreCell(x)}</span>${owner || x.posted_by === cloud.user.id || x.user_id === cloud.user.id ? `<button class="linkish" data-act="lgUnscore" data-s="${esc(x.id)}" data-n="${esc(nameOfU(x.user_id))}">Remove</button>` : ''}</div></li>`).join('')}</ul></div>`).join('') : '<p class="hint">No league rounds yet.</p>'}</section>
+  <section class="card"><div class="row"><h2 style="margin:0">Members</h2><span class="chip">${L.members.filter(m => m.status === 'joined').length}</span>
+    <button class="end" data-act="lgShare" data-l="${esc(L.id)}">Share League Link</button></div>
+    <ul class="list">${L.members.map(m => `<li><div><a class="plink" href="#player/${m.id === cloud.user.id ? 'me' : esc(m.id)}"><b>${esc(m.display_name || 'Golfer')}</b></a>${m.id === L.owner ? ' <span class="chip">Commissioner</span>' : ''}${m.status === 'invited' ? ' <span class="chip">Invited</span>' : ''}
+      <div class="sub">${m.username ? '@' + esc(m.username) + ' · ' : ''}Index ${esc(showIdx(m.handicap_index == null ? null : +m.handicap_index))}</div></div>
+      ${owner && m.id !== cloud.user.id ? `<button class="linkish" data-act="lgRemove" data-l="${esc(L.id)}" data-u="${esc(m.id)}" data-n="${esc(m.display_name || 'this player')}">Remove</button>` : ''}</li>`).join('')}</ul>
+    ${owner && canAdd.length ? `<div class="row" style="margin-top:10px"><select id="lgAddPick" aria-label="Invite a friend" style="flex:1 1 180px;width:auto">${canAdd.map(f => `<option value="${esc(f.id)}">${esc(f.display_name || f.username)}</option>`).join('')}</select><button class="pri" data-act="lgInvite" data-l="${esc(L.id)}">Invite Friend</button></div>` : ''}
+    ${owner ? '' : '<p class="hint" style="margin:10px 0 0">Know someone who should join? Send them the league link.</p>'}</section>
+  <section class="card"><h2>${owner ? 'Commissioner Tools' : 'League'}</h2>
+    ${owner ? (lg.editing ? leagueForm(L) : `<div class="row"><button data-act="lgEdit">Change Scoring</button><button data-act="lgNewLink" data-l="${esc(L.id)}">Reset League Link</button><button class="danger end" data-act="lgDelete" data-l="${esc(L.id)}" data-n="${esc(L.name)}">Delete League</button></div>`)
+      : `<div class="row"><button class="danger" data-act="lgLeaveConfirm" data-l="${esc(L.id)}" data-n="${esc(L.name)}">Leave League</button></div>`}</section>`;
+}
+/* ---------- Player profile: who they are and the rounds they've shared ---------- */
+const pp = { id: null, rows: null, err: '' };
+async function loadPlayerRounds(id) {
+  pp.id = id; pp.rows = null; pp.err = '';
+  const { data, error } = await cloud.sb.from('posts').select('id, played_on, course, score, summary').eq('user_id', id).order('played_on', { ascending: false }).limit(100);
+  if (pp.id !== id) return;
+  pp.rows = error ? [] : (data || []); pp.err = error ? "Couldn't load their rounds. Check your connection and try again." : '';
+  bgRender();
+}
+// One shape for your own history and a friend's posts: date, course, score, holes, games, money
+function playerRounds(id) {
+  if (id === 'me') return (S.rounds || []).map(e => { const me = e.players.find(p => p.id === S.meId) || {}; return { date: e.date, course: e.course, score: me.gross ?? null, holes: e.holes, games: e.games || [], money: me.money ?? null }; });
+  return (pp.rows || []).map(r => { const sm = r.summary || {}, me = (sm.players || []).find(p => p.me) || {}; return { date: r.played_on, course: r.course, score: r.score, holes: sm.holes || 18, games: sm.games || [], money: me.money ?? null }; });
+}
+function viewPlayer() {
+  let id = routeArg() || 'me'; if (id === cloud.user?.id) id = 'me';
+  const pf = prof(), f = social.friends.find(x => x.id === id), gm = (social.groups || []).flatMap(g => g.members).find(m => m.id === id && m.status === 'joined');
+  const who = id === 'me' ? { name: pf.name || 'You', username: pf.username, index: pf.index, ghin: pf.ghin }
+    : f ? { name: f.display_name, username: f.username, index: f.handicap_index == null ? null : +f.handicap_index, ghin: f.ghin }
+    : gm ? { name: gm.display_name, username: gm.username, index: gm.handicap_index == null ? null : +gm.handicap_index, ghin: gm.ghin } : null;
+  const back = `<a class="btn ghost small" href="${id === 'me' ? '#social' : '#social'}">← Back</a>`;
+  if (!who) return `<section class="card">${back}<h2 style="margin-top:12px">Profile Not Available</h2><p class="hint">You can see a golfer's profile once you're friends or in the same group.</p></section>`;
+  if (id !== 'me' && f && pp.id !== id) { if (cloud.sb) loadPlayerRounds(id); }
+  const canSee = id === 'me' || !!f, loading = canSee && id !== 'me' && pp.rows == null;
+  const rows = canSee ? playerRounds(id) : [], full = rows.filter(r => r.holes >= 18 && r.score != null);
+  const avg = full.length ? full.reduce((a, r) => a + r.score, 0) / full.length : null, best = full.length ? full.reduce((a, r) => r.score < a.score ? r : a) : null;
+  const tally = xs => Object.entries(xs.reduce((m, x) => (m[x] = (m[x] || 0) + 1, m), {})).sort((a, b) => b[1] - a[1]);
+  const courses = tally(rows.map(r => r.course).filter(Boolean)), games = tally(rows.flatMap(r => r.games));
+  const money = rows.reduce((a, r) => a + (r.money || 0), 0), last5 = full.slice(0, 5);
+  const stat = (v, l) => `<div class="pstat"><b>${v}</b><span>${l}</span></div>`;
+  const bars = (list, unit) => list.length ? `<ul class="pbars">${list.slice(0, 5).map(([k, n]) => `<li><span>${esc(k)}</span><span class="pbar"><i style="width:${Math.round(n / list[0][1] * 100)}%"></i></span><b>${n}</b></li>`).join('')}</ul>` : `<p class="hint">No ${unit} yet.</p>`;
+  const date = d => { const x = new Date(d + 'T12:00'); return isNaN(x) ? d : x.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: x.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }); };
+  return `<section class="card phead">${back}
+    <div class="prow1"><span class="mono big" aria-hidden="true">${esc((who.name || '?')[0].toUpperCase())}</span>
+      <div><h1>${esc(who.name || 'Golfer')}</h1>${who.username ? `<p class="hint" style="margin:0">@${esc(who.username)}</p>` : ''}</div>
+      <div class="pidx"><b>${esc(showIdx(who.index))}</b><span>GHIN index</span></div></div>
+    <div class="row" style="margin-top:10px">${who.ghin ? `<button class="ghost small" data-act="checkGhin" data-g="${esc(who.ghin)}">Check on GHIN</button>` : ''}
+      ${id === 'me' ? '<a class="btn ghost small" href="#account">Edit Profile</a>' : f ? `<button class="pri small" data-act="frToRound" data-id="${esc(id)}">Add to Round</button>` : `<button class="pri small" data-act="frRequest" data-id="${esc(id)}">Add Friend</button>`}</div></section>
+  ${!canSee ? '<section class="card"><p class="hint" style="margin:0">Become friends to see their rounds, courses and games.</p></section>'
+    : loading ? '<section class="card"><p class="hint" style="margin:0">Loading rounds…</p></section>'
+    : !rows.length ? `<section class="card"><p class="hint" style="margin:0">${pp.err ? esc(pp.err) : id === 'me' ? 'Finish a round and your stats show up here.' : 'No shared rounds yet. Rounds show here when they finish one with sharing on.'}</p></section>`
+    : `<section class="card"><h2>Stats</h2><div class="pstats">
+      ${stat(rows.length, rows.length === 1 ? 'round' : 'rounds')}${stat(avg == null ? '–' : avg.toFixed(1), 'scoring average')}${stat(best ? best.score : '–', best ? 'best · ' + esc(best.course) : 'best round')}${stat(last5.length ? (last5.reduce((a, r) => a + r.score, 0) / last5.length).toFixed(1) : '–', 'last 5 average')}
+      ${stat(`<span class="${cls(money)}">${money > 0.004 ? '+' : money < -0.004 ? '−' : ''}${usd(Math.abs(money))}</span>`, 'games money')}</div></section>
+    <section class="card"><h2>Favorite Games</h2>${bars(games, 'games')}</section>
+    <section class="card"><h2>Courses</h2>${bars(courses, 'courses')}</section>
+    <section class="card"><h2>Recent Rounds</h2><ul class="list">${rows.slice(0, 15).map(r => `<li><div><b>${esc(r.course || 'Round')}</b>
+      <div class="sub">${esc(date(r.date))}${r.holes < 18 ? ` · ${r.holes} holes` : ''}${r.games.length ? ' · ' + esc(r.games.join(', ')) : ''}</div></div>
+      <div style="text-align:right"><div class="val">${r.score ?? '–'}</div>${r.money != null ? `<div class="sub ${cls(r.money)}">${r.money > 0.004 ? '+' : r.money < -0.004 ? '−' : ''}${usd(Math.abs(r.money))}</div>` : ''}</div></li>`).join('')}</ul></section>`}`;
+}
+/* ---------- Game Guide: every game, what kind it is, how many players, how it works ---------- */
+function gameKind(G) { return G.teams || G.team ? 'Team' : G.min === 2 && G.max === 2 ? 'Head to Head' : 'Individual'; }
+function gamePlayers(G) { return G.min === G.max ? `Exactly ${G.min} players` : `${G.min}–${G.max} players`; }
+function gameTeams(G) { return G.teams === 'pairs' ? 'Two teams of 2' : G.teams === 'any' ? '2 to 4 teams, any size' : G.team ? 'Teams' : 'Every player for themselves'; }
+function viewGames() {
+  const list = Object.entries(GAMES).filter(([, G]) => !G.hidden), kinds = ['Individual', 'Head to Head', 'Team'];
+  const sub = { Individual: 'Everyone plays their own ball against the whole group.', 'Head to Head': 'One player against one player.', Team: 'Pick teams on the Singles or Teams step, then choose one of these.' };
+  const card = ([k, G]) => `<article class="gcard" id="game-${k}"><div class="ghead"><h3>${esc(G.name)}</h3><span class="chip">${esc(gamePlayers(G))}</span></div>
+    <p>${esc(G.blurb)}</p>
+    <dl class="gfacts"><div><dt>Format</dt><dd>${esc(gameTeams(G))}</dd></div><div><dt>Money</dt><dd>${esc(G.unit)} (default $${G.stake})</dd></div>
+      ${G.opts?.length ? `<div><dt>Options</dt><dd>${G.opts.map(o => esc(o.label)).join('; ')}</dd></div>` : ''}</dl></article>`;
+  return `<section class="card wizhead"><h1>Game Guide</h1><p class="hint" style="margin:4px 0 0">${list.length} games, plus the multi-round Ryder Cup. Pick any of them on the Games step when you set up a round.</p>
+    <nav class="row gjump" aria-label="Game types">${kinds.map(t => `<a class="btn ghost small" href="#games" data-act="gjump" data-k="${t}">${t}</a>`).join('')}</nav></section>
+  ${kinds.map(t => `<section class="card" id="gk-${t.replace(/ /g, '')}"><h2>${t} Games</h2><p class="hint" style="margin:0 0 6px">${sub[t]}</p>${list.filter(([, G]) => gameKind(G) === t).map(card).join('')}</section>`).join('')}
+  <section class="card" id="gk-Cup"><h2>Multi-Round</h2><article class="gcard"><div class="ghead"><h3>Ryder Cup</h3><span class="chip">2–16 players</span></div>
+    <p>Two teams play for points over 1 to 5 rounds: four-ball, foursomes, scramble, singles, Stableford or Modified Stableford. Standings carry over between rounds. Choose Multi-round on the Event step.</p></article></section>
+  <div class="row"><a class="btn pri" href="#round">Set Up a Round</a></div>`;
+}
+const VIEWS = { home: viewHome, round: viewRound, games: viewGames, player: viewPlayer, leagues: viewLeagues, social: viewSocialTab, results: viewResults, handicap: viewHandicap, account: viewAccount, rounds: viewRounds, privacy: viewPrivacy, terms: viewTerms,
   live: () => shared.role === 'join' && live.data ? joinCardHtml() + (live.data.state?.round?.started ? viewLive() : '') : viewLive(), summary: viewSummary };
 // Invite link page: add yourself to someone's round
 function joinCardHtml() {
@@ -2268,11 +2531,13 @@ async function joinPlay() {
   store.set('strokes-joined-' + live.code, data); ping(live.id); render();
 }
 const ALIASES = { setup: 'round', play: 'round' };   // old links still work
-const route = () => { const h = location.hash.slice(1), t = ALIASES[h] || h; return VIEWS[t] ? t : 'home'; };
+const route = () => { const h = location.hash.slice(1).split('/')[0], t = ALIASES[h] || h; return VIEWS[t] ? t : 'home'; };
+const routeArg = () => decodeURIComponent(location.hash.slice(1).split('/')[1] || '');
+const TAB_OF = { games: 'round', player: 'social', handicap: 'home', rounds: 'home' };   // pages that live under another tab
 function render() {
   if (!S) return;                     // nothing to draw until data has loaded
   const t = route();
-  document.querySelectorAll('#tabs a').forEach(a => { const on = a.getAttribute('href') === '#' + t; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+  document.querySelectorAll('#tabs a').forEach(a => { const on = a.getAttribute('href') === '#' + (TAB_OF[t] || t); a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   const ab = $('#acctBtn');
   if (ab) { const u = cloud.user; ab.classList.toggle('in', !!u);
     ab.innerHTML = u ? esc((prof().name || u.email || u.phone || '?')[0].toUpperCase())
@@ -2343,6 +2608,7 @@ function onChange(e) {
   else if (d.me) { S.meId = v; applyProfileToMe(); }
   else if (d.share) S.shareRounds = !!v;
   else if (d.findable) { setFindable(!!v); return; }
+  else if (el.name === 'lgFormat') { lg.form = readLeagueForm(); return render(); }
   else if (d.course) { if (v) applyCourse(r, findCourse(v)); else { const was = r.courseId; r.courseId = null; r.noCourse = false; if (was) r.courseName = ''; } }   // picking a course fills everything in
   else if (d.teeidx) r.teeIdx = +v;
   else if (d.ptee) { if (v === '') delete r.ptee[d.ptee]; else r.ptee[d.ptee] = +v; }
@@ -2376,6 +2642,20 @@ function onClick(e) {
   if (d.act === 'phoneRestart') return phoneAction('restart');
   if (d.act === 'phoneResend') { cloud.codeSent = false; return phoneAction('send'); }
   if (d.act === 'frRequest') return socialAction('request', d.id);
+  if (d.act === 'lgCreate') { lg.creating = true; lg.msg = ''; lg.form = null; return render(); }
+  if (d.act === 'lgCreateCancel') { lg.creating = false; lg.form = null; return render(); }
+  if (d.act === 'lgEdit') { lg.editing = true; lg.form = null; return render(); }
+  if (d.act === 'lgEditCancel') { lg.editing = false; lg.form = null; return render(); }
+  if (d.act === 'lgAccept') return leagueAction('accept', d);
+  if (d.act === 'lgLeave') return leagueAction('leave', d);
+  if (d.act === 'lgInvite') return leagueAction('invite', { l: d.l, f: $('#lgAddPick')?.value });
+  if (d.act === 'lgNewLink') return leagueAction('newLink', d);
+  if (d.act === 'lgShare') { const L = (social.leagues || []).find(x => x.id === d.l); if (L) shareLeague(b, L); return; }
+  if (d.act === 'lgUnscore') { confirmBox({ title: `Remove ${d.n}'s score?`, body: esc('It comes off the league leaderboard. The round itself stays in their history.'), ok: 'Remove Score' }).then(ok => ok && leagueAction('unscore', d)); return; }
+  if (d.act === 'lgRemove') { confirmBox({ title: `Remove ${d.n} from the league?`, body: esc('Their scores come off the leaderboard. You can invite them back later.'), ok: 'Remove' }).then(ok => ok && leagueAction('remove', d)); return; }
+  if (d.act === 'lgLeaveConfirm') { confirmBox({ title: `Leave ${d.n}?`, body: esc('Your scores come off the leaderboard. You can rejoin with the league link.'), ok: 'Leave League' }).then(ok => ok && leagueAction('leave', d)); return; }
+  if (d.act === 'lgDelete') { confirmBox({ title: `Delete ${d.n}?`, body: esc('This removes the league, its leaderboard and every league score for all members. Rounds stay in everyone\'s history.'), ok: 'Delete League' }).then(ok => ok && leagueAction('delete', d)); return; }
+  if (d.act === 'gjump') { e.preventDefault(); $('#gk-' + d.k.replace(/ /g, ''))?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   if (d.act === 'hideSuggest') { S.hideSuggest = [...new Set([...(S.hideSuggest || []), d.id])].slice(-200); S.updatedAt = Date.now(); save(); return render(); }
   if (d.act === 'react') return feedAction('react', d.id, d.k);
   if (d.act === 'delComment') return feedAction('delComment', d.id);
@@ -2497,7 +2777,8 @@ function onClick(e) {
       if (d.e === 'cup') { r.event = 'cup';
         if (!S.cup || S.cup.status === 'done') S.cup = newCup(); else { r.playing = cupPlayers(); r.playing.forEach(i => r.scores[i] ||= HOLES.map(() => null)); }
         setupStep = S.cup.rounds.some(x => x.result) ? 'pairings' : 'course'; }
-      else { r.event = 'single'; setupStep = 'course'; }
+      else { r.event = 'single'; r.leagueId = d.league || null; setupStep = 'course'; }
+      if (d.e === 'cup') r.leagueId = null;
       window.scrollTo(0, 0); break;
     case 'shuffleGroups': shuffleGroups(); fixGames(); break;
     case 'setTee': if (d.p === '*') { r.teeIdx = +d.i; r.ptee = {}; } else r.ptee[d.p] = +d.i; break;
@@ -2598,6 +2879,7 @@ document.addEventListener('submit', e => {
   if (e.target.id === 'lkPassForm') { e.preventDefault(); return linkAction('password'); }
   if (e.target.id === 'codeForm') { e.preventDefault(); return phoneAction('verify'); }
   if (e.target.id === 'findForm') { e.preventDefault(); return socialAction('find'); }
+  if (e.target.id === 'leagueForm') { e.preventDefault(); return leagueAction('save', { id: e.target.dataset.id || null }); }
   if (e.target.id === 'groupForm') { e.preventDefault(); return groupAction('create'); }
   if (e.target.classList.contains('cform')) { e.preventDefault(); return feedAction('comment', e.target.dataset.post); }
   if (e.target.id !== 'histForm') return;
@@ -2610,7 +2892,7 @@ let lastRoute = '';
 // Visiting #sentry-test sends one deliberate error, to check error reports reach Sentry
 function sentryTest() { if (location.hash === '#sentry-test') { location.hash = '#home'; setTimeout(() => { throw new Error('Strokes test error: Sentry is connected'); }, 1500); } }
 window.addEventListener('hashchange', sentryTest); window.addEventListener('load', sentryTest);
-window.addEventListener('hashchange', () => { const t = route(); if (t !== lastRoute) window.scrollTo(0, 0); lastRoute = t; render(); });
+window.addEventListener('hashchange', () => { const t = route(); if (t !== lastRoute) window.scrollTo(0, 0); lastRoute = t; render(); if (t === 'leagues') refreshLeagues(); });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'cq') { e.preventDefault(); runSearch(e.target.value); } });
 
 /* =========================================================
@@ -3043,6 +3325,7 @@ async function loadSocialInner() {
   const sg = await cloud.sb.rpc('people_you_may_know');   // people you've played with, group-mates, friends of friends
   social.suggest = sg.error ? [] : (sg.data || []);
   await loadGroups(uid);
+  await loadLeagues(uid);
   await loadFeed(uid);
   social.ready = true;
   refreshLinkedPlayers();
@@ -3173,14 +3456,15 @@ function socialCards() {
     <div style="flex:1 1 200px"><b>${esc(pf2.name || 'Your name')}</b>${pf2.username ? ` <span class="hint" style="margin:0">@${esc(pf2.username)}</span>` : ''}
       <div class="hint" style="margin:2px 0 0">Index ${esc(showIdx(pf2.index))}${pf2.venmo ? ' · Venmo @' + esc(pf2.venmo) : ''}${pf2.ghin ? ' · GHIN ' + esc(pf2.ghin) : ''}</div>
       ${pf2.username ? '' : '<div class="hint" style="margin:2px 0 0">Add a username so friends can find you.</div>'}</div>
-    <a class="btn end" href="#account">Edit Profile</a>
+    <div class="row end"><a class="btn ghost" href="#player/me">View Profile</a><a class="btn" href="#account">Edit Profile</a></div>
   </section>`;
   // Friends: header with the invite button, search, then requests, your friends, and requests you've sent
   const mono = x => `<span class="mono" aria-hidden="true">${esc((x.display_name || x.username || '?').trim()[0].toUpperCase())}</span>`;
   const nameLine = x => `<div class="fname">${esc(x.display_name || 'Golfer')}${x.username ? `<small>@${esc(x.username)}</small>` : ''}</div>`;
+  const nameLink = x => `<div class="fname"><a class="plink" href="#player/${esc(x.id)}">${esc(x.display_name || 'Golfer')}</a>${x.username ? `<small>@${esc(x.username)}</small>` : ''}</div>`;
   const idxOf = x => x.handicap_index == null ? null : +x.handicap_index;
   const inRound = f => S.players.some(p => p.friendId === f.id && R().playing.includes(p.id));
-  const friendRow = f => `<li class="frow">${mono(f)}${nameLine(f)}
+  const friendRow = f => `<li class="frow">${mono(f)}${nameLink(f)}
       <div class="fidx">${esc(showIdx(idxOf(f)))}<small>index</small></div>
       <div class="fmeta">${f.ghin ? `GHIN <b class="ghin">${esc(f.ghin)}</b>` : 'No GHIN number yet'} · ${f.venmo ? 'Venmo @' + esc(f.venmo) : 'No Venmo yet'}</div>
       <div class="fact">${inRound(f) ? '<span class="chip good">In your round</span>' : `<button class="pri" data-act="frToRound" data-id="${esc(f.id)}">Add to Round</button>`}
@@ -3532,6 +3816,7 @@ function rtMe() {
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${uid}` }, kick)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'friendships' }, kick)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'round_members', filter: `user_id=eq.${uid}` }, kick)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'league_scores' }, () => { clearTimeout(rt.timers.lg); rt.timers.lg = setTimeout(refreshLeagues, 400); })
     .subscribe();
 }
 function rtRounds() {
@@ -3600,9 +3885,10 @@ function readLinks() {
   else links.ref = store.get('strokes-ref');
   if (watch) { live.code = watch; live.mode = 'card'; }
   if (q.get('join')) shared.role = 'join';
-  const grp = (q.get('group') || '').replace(/[^a-z0-9]/gi, '');
+  const grp = (q.get('group') || '').replace(/[^a-z0-9]/gi, ''), lea = (q.get('league') || '').replace(/[^a-z0-9]/gi, '');
   if (grp) { store.set('strokes-group', grp); cloud.mode = 'signup'; }
-  if (watch || ref || grp) history.replaceState(null, '', location.pathname + (watch ? '#live' : ref ? '#account' : grp ? '#social' : location.hash));
+  if (lea) { store.set('strokes-league', lea); cloud.mode = 'signup'; }
+  if (watch || ref || grp || lea) history.replaceState(null, '', location.pathname + (watch ? '#live' : ref ? '#account' : grp ? '#social' : lea ? '#leagues' : location.hash));
 }
 const appUrl = () => location.origin + location.pathname.replace(/index\.html$/, '');
 async function shareOrCopy(btn, title, text, done) {
@@ -3679,6 +3965,9 @@ async function handlePendingLinks() {
     if (!error && data) { social.msg = `You and ${data} are now friends.`; cloud.msg = `Welcome! You and ${data} are now friends on Strokes.`; await loadSocial(); render(); }
   }
   if (join) await joinByCode(join);
+  const lea = store.get('strokes-league');
+  if (lea) { store.set('strokes-league', null); await loadSocial(); await leagueAction('join', { code: lea });
+    const L = (social.leagues || []).find(x => x.invite_code === lea); location.hash = L ? '#leagues/' + L.id : '#leagues'; render(); }
   const grp = store.get('strokes-group');
   if (grp) { store.set('strokes-group', null); await loadSocial(); await groupAction('join', { code: grp });
     const g = (social.groups || []).find(x => x.invite_code === grp); if (g) social.groupOpen = g.id; location.hash = '#social'; render(); }
@@ -3759,6 +4048,9 @@ function noteLine(n) {
     case 'group_invite': { const g = (social.groups || []).find(x => x.id === n.group_id);
       return { text: `<b>${who}</b> invited you to the group ${esc(n.body)}`, act: g?.mine === 'invited' ? `<button class="pri" data-act="grAccept" data-g="${g.id}">Join</button>` : '' }; }
     case 'group_join': return { text: `<b>${who}</b> joined your group ${esc(n.body)}` };
+    case 'league_invite': { const L = (social.leagues || []).find(x => x.id === n.league_id);
+      return { text: `<b>${who}</b> invited you to the league ${esc(n.body)}`, act: L?.mine === 'invited' ? `<button class="pri" data-act="lgAccept" data-l="${esc(L.id)}">Join</button>` : '' }; }
+    case 'league_join': return { text: `<b>${who}</b> joined your league ${esc(n.body)}` };
     case 'declined': return { text: `<b>${who}</b> can't make your round at ${esc(n.body)}` };
     case 'round_final': return { text: `<b>${who}</b> finished the round at ${esc(n.body)}. See who owes what.`, act: `<button class="pri" data-act="openSummary" data-id="${esc(n.round_id)}">See Summary</button>` };
     case 'invite': return { text: `<b>${who}</b> invited you to play at ${esc(n.body)}`,
@@ -4165,10 +4457,12 @@ function viewAccount() {
     <label class="chk"><input type="checkbox" id="findChk" data-findable="1" ${social.profile?.findable !== false ? 'checked' : ''}> Let people find me by searching my name</label>` : ''}
     ${pmsg}
   </section>`;
+  if (store.get('strokes-league') && !links.groupName && cloud.sb && !links.leagueAsk) { links.leagueAsk = true;
+    cloud.sb.rpc('league_by_code', { code: store.get('strokes-league') }).then(({ data }) => { const g = Array.isArray(data) ? data[0] : data; if (g) { links.groupName = `${g.owner_name || 'A friend'} invited you to the league ${g.name}`; bgRender(); } }); }
   if (store.get('strokes-group') && !links.groupName && cloud.sb && !links.groupAsk) { links.groupAsk = true;
     cloud.sb.rpc('group_by_code', { code: store.get('strokes-group') }).then(({ data }) => { const g = Array.isArray(data) ? data[0] : data; if (g) { links.groupName = `${g.owner_name || 'A friend'} invited you to the group ${g.name}`; bgRender(); } }); }
-  const welcome = cloud.sb && !cloud.user && (links.ref || store.get('strokes-join') || store.get('strokes-joinplay') || store.get('strokes-group'))
-    ? `<div class="invite"><b>${links.ref ? `${esc(links.refName || '@' + links.ref)} invited you to Strokes` : store.get('strokes-group') && links.groupName ? esc(links.groupName) : 'Almost in'}</b>
+  const welcome = cloud.sb && !cloud.user && (links.ref || store.get('strokes-join') || store.get('strokes-joinplay') || store.get('strokes-group') || store.get('strokes-league'))
+    ? `<div class="invite"><b>${links.ref ? `${esc(links.refName || '@' + links.ref)} invited you to Strokes` : (store.get('strokes-group') || store.get('strokes-league')) && links.groupName ? esc(links.groupName) : 'Almost in'}</b>
         <div class="hint" style="margin:2px 0 0">${[links.ref ? 'Create your account and you\'ll be friends automatically.' : '', store.get('strokes-join') || store.get('strokes-joinplay') ? 'You\'ll be added to the round as soon as you\'re signed in.' : store.get('strokes-group') ? 'Sign in or create a free account and you\'ll join the group.' : ''].filter(Boolean).join(' ')}</div></div>` : '';
   const acctCard = `<section class="card"><h2>Account</h2>${welcome}${acct}${!cloud.user && captchaOn() ? '<div id="cfBox" class="cfbox" aria-label="Security check"></div>' : ''}</section>`;
   return `${cloud.user ? profileCard + alertsCard() + installCard + acctCard : acctCard + profileCard + installCard}${cloud.user && !cloud.recovery ? '<section class="card row"><div><h3>Friends, Feed and Invites</h3><p class="hint" style="margin:2px 0 0">Your profile, friends and their rounds live on the Social tab.</p></div><a class="btn pri end" href="#social">Open Social</a></section>' : ''}`;

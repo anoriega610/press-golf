@@ -1,23 +1,25 @@
 // In-memory stand-in for Supabase, with the same privacy rules and notification triggers as social.sql
 export function makeServer(){
-  const db={users:{}, user_state:[], profiles:[], friendships:[], posts:[], comments:[], reactions:[], live_rounds:[], round_members:[], notifications:[], push_subs:[], groups:[], group_members:[]};
+  const db={users:{}, user_state:[], profiles:[], friendships:[], posts:[], comments:[], reactions:[], live_rounds:[], round_members:[], notifications:[], push_subs:[], groups:[], group_members:[], leagues:[], league_members:[], league_scores:[]};
   let n=0; const id=()=> 'id'+(++n)+'-0000-0000-0000-000000000000'.slice(0,0);
   const friends=(a,b)=> a===b || db.friendships.some(f=>f.status==='accepted'&&((f.requester===a&&f.addressee===b)||(f.addressee===a&&f.requester===b)));
   const pname=u=>db.profiles.find(p=>p.id===u)?.display_name||'';
   const notify=(to,actor,kind,post,round,body)=>{ if(to&&to!==actor) pgNote({id:id(),user_id:to,actor,actor_name:pname(actor),kind,post_id:post||null,round_id:round||null,body:(body||'').slice(0,140),read:false,created_at:new Date(Date.now()+n).toISOString()}); };
   const pgNote=row=>{ db.notifications.push(row); setTimeout(()=>pg('notifications','INSERT',row),0); };
   const inGroup=(g,u)=>db.group_members.some(m=>m.group_id===g&&m.user_id===u&&m.status==='joined');
+  const inLeague=(l,u)=>db.league_members.some(m=>m.league_id===l&&m.user_id===u&&m.status==='joined'), lOwner=(l,u)=>db.leagues.some(x=>x.id===l&&x.owner===u);
   const mates=(a,b)=>db.group_members.some(x=>x.user_id===a&&x.status==='joined'&&db.group_members.some(y=>y.group_id===x.group_id&&y.user_id===b));
   const visible={
     user_state:(r,u)=>r.user_id===u, profiles:(r,u)=>friends(u,r.id)||mates(u,r.id), groups:(r,u)=>r.owner===u||db.group_members.some(m=>m.group_id===r.id&&m.user_id===u), group_members:(r,u)=>r.user_id===u||inGroup(r.group_id,u), friendships:(r,u)=>r.requester===u||r.addressee===u,
     posts:(r,u)=>friends(u,r.user_id), comments:(r,u)=>db.posts.some(p=>p.id===r.post_id&&friends(u,p.user_id)), reactions:(r,u)=>db.posts.some(p=>p.id===r.post_id&&friends(u,p.user_id)),
     notifications:(r,u)=>r.user_id===u, live_rounds:(r,u)=>r.host===u||db.round_members.some(m=>m.round_id===r.id&&m.user_id===u&&m.status!=='declined'),
-    round_members:(r,u)=>r.user_id===u||db.live_rounds.some(l=>l.id===r.round_id&&l.host===u), push_subs:(r,u)=>r.user_id===u };
+    round_members:(r,u)=>r.user_id===u||db.live_rounds.some(l=>l.id===r.round_id&&l.host===u), push_subs:(r,u)=>r.user_id===u,
+    leagues:(r,u)=>r.owner===u||db.league_members.some(m=>m.league_id===r.id&&m.user_id===u), league_members:(r,u)=>r.user_id===u||inLeague(r.league_id,u), league_scores:(r,u)=>inLeague(r.league_id,u) };
   const canInsert={
     friendships:(r,u)=>r.requester===u, posts:(r,u)=>r.user_id===u, comments:(r,u)=>r.user_id===u&&visible.comments(r,u), reactions:(r,u)=>r.user_id===u&&visible.reactions(r,u),
     live_rounds:(r,u)=>r.host===u, round_members:(r,u)=>db.live_rounds.some(l=>l.id===r.round_id&&l.host===u)&&friends(u,r.user_id) };
-  const canUpdate={ groups:(r,u)=>r.owner===u, group_members:(r,u)=>r.user_id===u, profiles:(r,u)=>r.id===u, friendships:(r,u)=>r.addressee===u, live_rounds:(r,u)=>r.host===u, round_members:(r,u)=>r.user_id===u, notifications:(r,u)=>r.user_id===u, posts:(r,u)=>r.user_id===u };
-  const canDelete={ live_rounds:(r,u)=>r.host===u, groups:(r,u)=>r.owner===u, group_members:(r,u)=>r.user_id===u||db.groups.some(g=>g.id===r.group_id&&g.owner===u), friendships:(r,u)=>r.requester===u||r.addressee===u, posts:(r,u)=>r.user_id===u, comments:(r,u)=>r.user_id===u||db.posts.some(p=>p.id===r.post_id&&p.user_id===u), reactions:(r,u)=>r.user_id===u, round_members:(r,u)=>r.user_id===u, push_subs:(r,u)=>r.user_id===u };
+  const canUpdate={ leagues:(r,u)=>r.owner===u, league_members:(r,u)=>r.user_id===u, groups:(r,u)=>r.owner===u, group_members:(r,u)=>r.user_id===u, profiles:(r,u)=>r.id===u, friendships:(r,u)=>r.addressee===u, live_rounds:(r,u)=>r.host===u, round_members:(r,u)=>r.user_id===u, notifications:(r,u)=>r.user_id===u, posts:(r,u)=>r.user_id===u };
+  const canDelete={ leagues:(r,u)=>r.owner===u, league_members:(r,u)=>r.user_id===u||lOwner(r.league_id,u), league_scores:(r,u)=>r.posted_by===u||r.user_id===u||lOwner(r.league_id,u), live_rounds:(r,u)=>r.host===u, groups:(r,u)=>r.owner===u, group_members:(r,u)=>r.user_id===u||db.groups.some(g=>g.id===r.group_id&&g.owner===u), friendships:(r,u)=>r.requester===u||r.addressee===u, posts:(r,u)=>r.user_id===u, comments:(r,u)=>r.user_id===u||db.posts.some(p=>p.id===r.post_id&&p.user_id===u), reactions:(r,u)=>r.user_id===u, round_members:(r,u)=>r.user_id===u, push_subs:(r,u)=>r.user_id===u };
   const afterInsert=(t,r)=>{
     setTimeout(()=>pg(t,'INSERT',r),0);
     if(t==='friendships') { if(r.status==='accepted') notify(r.requester,r.addressee,'referral'); else notify(r.addressee,r.requester,'friend_request'); }
@@ -45,6 +47,8 @@ export function makeServer(){
         update(v){st.op='update';st.vals=v;return b;}, delete(){st.op='delete';return b;},
         insert(v){st.op='insert';st.vals=v;return b;},
         async upsert(row){ const u=U(); if(!u) return {error:{message:'auth'}};
+          if(t==='league_scores'){ for(const x of [].concat(row)){ if(!inLeague(x.league_id,u)||x.posted_by!==u||!inLeague(x.league_id,x.user_id)) return {error:{message:'RLS league_scores'}}; }
+            for(const x of [].concat(row)){ db.league_scores=db.league_scores.filter(y=>!(y.league_id===x.league_id&&y.user_id===x.user_id&&y.round_ref===x.round_ref)); db.league_scores.push({id:id(),created_at:new Date().toISOString(),...clone(x)}); } return {error:null}; }
           if(t==='user_state'){ if(row.user_id!==u) return {error:{message:'RLS'}}; db.user_state=db.user_state.filter(r=>r.user_id!==u); db.user_state.push(clone(row)); return {error:null}; }
           if(t==='profiles'){ if(row.id!==u) return {error:{message:'RLS'}}; if(row.username&&db.profiles.some(p=>p.username===row.username&&p.id!==u)) return {error:{code:'23505',message:'dup'}}; const ex=db.profiles.find(p=>p.id===u); if(ex) Object.assign(ex,clone(row)); else db.profiles.push(clone(row)); return {error:null}; } },
         maybeSingle(){ return run().then(r=>({data:r.data?.[0]||null,error:r.error})); },
@@ -112,6 +116,13 @@ export function makeServer(){
           if(r.host!==u){ const m=db.round_members.find(x=>x.round_id===r.id&&x.user_id===u); if(m){ const o={...m}; m.status='joined'; afterUpdate('round_members',o,m);} else { const row={round_id:r.id,user_id:u,status:'joined',created_at:new Date().toISOString()}; db.round_members.push(row); afterInsert('round_members',row);} } return {data:r.id,error:null}; }
         if(name==='accept_referral'){ if(!u) return {data:null,error:null}; const p=db.profiles.find(x=>x.username===args.uname); if(!p||p.id===u) return {data:null,error:null};
           const f=db.friendships.find(x=>(x.requester===p.id&&x.addressee===u)||(x.requester===u&&x.addressee===p.id)); if(f){ if(f.status==='pending'){ f.status='accepted'; } } else { const row={id:id(),requester:p.id,addressee:u,status:'accepted',created_at:new Date().toISOString()}; db.friendships.push(row); afterInsert('friendships',row);} return {data:p.display_name,error:null}; }
+        if(name==='league_create'){ if(!u) return {data:null,error:{message:'Sign in first'}}; const l={id:id(),name:String(args.lname).trim().slice(0,40),owner:u,settings:args.lsettings||{},invite_code:'l'+Math.random().toString(36).slice(2,13),created_at:new Date().toISOString()}; db.leagues.push(l); db.league_members.push({league_id:l.id,user_id:u,status:'joined'}); return {data:l.id,error:null}; }
+        if(name==='league_invite'){ if(!lOwner(args.lid,u)) return {data:null,error:{message:'Only the commissioner can invite people'}}; if(!friends(u,args.friend)) return {data:null,error:{message:'You can only invite your friends. Share the league link instead.'}};
+          if(!db.league_members.some(m=>m.league_id===args.lid&&m.user_id===args.friend)){ db.league_members.push({league_id:args.lid,user_id:args.friend,status:'invited'}); pgNote({id:id(),user_id:args.friend,actor:u,actor_name:pname(u),kind:'league_invite',league_id:args.lid,body:db.leagues.find(l=>l.id===args.lid).name,read:false,created_at:new Date().toISOString()}); } return {data:null,error:null}; }
+        if(name==='league_people'){ return {data:db.league_members.filter(m=>args.lids.includes(m.league_id)&&inLeague(m.league_id,u)).map(m=>{const p=db.profiles.find(x=>x.id===m.user_id)||{}; return {league_id:m.league_id,id:m.user_id,display_name:p.display_name,username:p.username,handicap_index:p.handicap_index,status:m.status};}),error:null}; }
+        if(name==='league_by_code'){ const l=db.leagues.find(x=>x.invite_code===args.code); return {data:l?[{id:l.id,name:l.name,owner_name:pname(l.owner),members:db.league_members.filter(m=>m.league_id===l.id&&m.status==='joined').length,mine:inLeague(l.id,u)}]:[],error:null}; }
+        if(name==='join_league_by_code'){ const l=db.leagues.find(x=>x.invite_code===args.code); if(!l) return {data:null,error:{message:"This league link isn't valid anymore"}}; const ex=db.league_members.find(m=>m.league_id===l.id&&m.user_id===u); if(ex) ex.status='joined'; else db.league_members.push({league_id:l.id,user_id:u,status:'joined'}); return {data:l.name,error:null}; }
+        if(name==='league_new_link'){ const l=db.leagues.find(x=>x.id===args.lid&&x.owner===u); if(!l) return {data:null,error:{message:'Only the commissioner can do that'}}; l.invite_code='l'+Math.random().toString(36).slice(2,13); return {data:l.invite_code,error:null}; }
         if(name==='find_player'){ const raw=args.q.trim().toLowerCase(), q=raw.replace(/^@/,''); if(raw.length<3) return {data:[],error:null};
           const words=raw.split(/\s+/), exact=p=>p.username===q||Object.entries(db.users).find(([e,v])=>v.id===p.id)?.[0]===raw;
           const byName=p=>p.findable!==false&&words.every(w=>(' '+[p.first_name,p.last_name,p.display_name].join(' ').toLowerCase()).includes(' '+w));
