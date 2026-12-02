@@ -16,6 +16,9 @@ create table if not exists public.profiles (
 alter table public.profiles add column if not exists first_name text not null default '';
 alter table public.profiles add column if not exists last_name  text not null default '';
 
+-- Can people find you by searching your name? (exact username/email search always works)
+alter table public.profiles add column if not exists findable boolean not null default true;
+
 -- 2) Friend requests and friendships (one row per pair of people)
 create table if not exists public.friendships (
   id         uuid primary key default gen_random_uuid(),
@@ -75,15 +78,22 @@ create policy "Remove own friendships" on public.friendships for delete to authe
 create or replace function public.find_player(q text)
 returns table (id uuid, display_name text, username text)
 language sql stable security definer set search_path = public as $$
-  select p.id, p.display_name, p.username
-  from public.profiles p join auth.users u on u.id = p.id
-  where p.id <> auth.uid()
-    and length(trim(q)) >= 3
-    and (p.username = lower(trim(leading '@' from trim(q)))
-         or lower(u.email) = lower(trim(q))
-         or (length(regexp_replace(q, '\D', '', 'g')) >= 10
-             and u.phone in (regexp_replace(q, '\D', '', 'g'), '1' || regexp_replace(q, '\D', '', 'g'))))
-  limit 5
+  -- Exact username, email or phone always works. Names match the start of each word ("nick nor" finds
+  -- Nick Noriega), only for people who allow it, and only show name and username.
+  select x.id, x.display_name, x.username from (
+    select p.id, p.display_name, p.username,
+           (p.username = lower(trim(leading '@' from trim(q))) or lower(u.email) = lower(trim(q))
+            or (length(regexp_replace(q, '\D', '', 'g')) >= 10
+                and u.phone in (regexp_replace(q, '\D', '', 'g'), '1' || regexp_replace(q, '\D', '', 'g')))) as exact,
+           p.findable and not exists (
+             select 1 from unnest(regexp_split_to_array(lower(trim(q)), '\s+')) w
+             where position(' ' || w in ' ' || lower(p.first_name || ' ' || p.last_name || ' ' || p.display_name)) = 0) as by_name
+    from public.profiles p join auth.users u on u.id = p.id
+    where p.id <> auth.uid() and length(trim(q)) >= 3
+  ) x
+  where x.exact or x.by_name
+  order by x.exact desc, x.display_name
+  limit 10
 $$;
 
 -- 6) Pending requests with the other person's name (before you're friends you only see name and username)
@@ -744,3 +754,38 @@ begin
 end $$;
 revoke execute on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
+
+-- 19) People you may know: people you've played with, group-mates and friends of friends who aren't
+-- your friends yet (and have no request pending either way). Name and username only.
+create or replace function public.people_you_may_know()
+returns table (id uuid, display_name text, username text, reason text)
+language sql stable security definer set search_path = public as $$
+  with me as (select auth.uid() as uid),
+  linked as (select case when f.requester = me.uid then f.addressee else f.requester end as other
+             from public.friendships f, me where me.uid in (f.requester, f.addressee)),
+  friends as (select case when f.requester = me.uid then f.addressee else f.requester end as fid
+              from public.friendships f, me where f.status = 'accepted' and me.uid in (f.requester, f.addressee)),
+  my_rounds as (select r.id from public.live_rounds r, me where r.host = me.uid
+                union select m.round_id from public.round_members m, me where m.user_id = me.uid and m.status = 'joined'),
+  played as (select x.user_id as other, 1 as pri, 'Played a round with you' as why, 0::bigint as n from (
+               select m.round_id, m.user_id from public.round_members m where m.status = 'joined'
+               union select r.id, r.host from public.live_rounds r) x
+             where x.round_id in (select id from my_rounds)),
+  grouped as (select b.user_id as other, 2 as pri, 'In your group ' || min(g.name) as why, 0::bigint as n
+              from public.group_members a join public.group_members b on b.group_id = a.group_id
+              join public.groups g on g.id = a.group_id, me
+              where a.user_id = me.uid and a.status = 'joined' and b.status = 'joined' group by b.user_id),
+  fof as (select case when f.requester = fr.fid then f.addressee else f.requester end as other, 3 as pri, '' as why, count(*) as n
+          from friends fr join public.friendships f on f.status = 'accepted' and fr.fid in (f.requester, f.addressee)
+          group by 1),
+  pick as (select distinct on (c.other) c.* from (select * from played union all select * from grouped union all select * from fof) c
+           order by c.other, c.pri)
+  select p.id, p.display_name, p.username,
+         case when k.pri = 3 then k.n || ' mutual friend' || case when k.n = 1 then '' else 's' end else k.why end
+  from pick k join public.profiles p on p.id = k.other, me
+  where k.other <> me.uid and k.other not in (select other from linked) and (k.pri < 3 or p.findable)
+  order by k.pri, k.n desc, p.display_name
+  limit 8
+$$;
+revoke execute on function public.people_you_may_know() from public, anon;
+grant  execute on function public.people_you_may_know() to authenticated;
