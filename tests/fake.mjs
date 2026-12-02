@@ -1,6 +1,6 @@
 // In-memory stand-in for Supabase, with the same privacy rules and notification triggers as social.sql
 export function makeServer(){
-  const db={users:{}, user_state:[], profiles:[], friendships:[], posts:[], comments:[], reactions:[], live_rounds:[], round_members:[], notifications:[], push_subs:[], groups:[], group_members:[], leagues:[], league_members:[], league_scores:[]};
+  const db={users:{}, user_state:[], profiles:[], friendships:[], posts:[], comments:[], reactions:[], live_rounds:[], round_members:[], notifications:[], push_subs:[], groups:[], group_members:[], leagues:[], league_members:[], league_scores:[], pay_reminders:[], pay_marks:[]};
   let n=0; const id=()=> 'id'+(++n)+'-0000-0000-0000-000000000000'.slice(0,0);
   const friends=(a,b)=> a===b || db.friendships.some(f=>f.status==='accepted'&&((f.requester===a&&f.addressee===b)||(f.addressee===a&&f.requester===b)));
   const pname=u=>db.profiles.find(p=>p.id===u)?.display_name||'';
@@ -14,7 +14,7 @@ export function makeServer(){
     posts:(r,u)=>friends(u,r.user_id), comments:(r,u)=>db.posts.some(p=>p.id===r.post_id&&friends(u,p.user_id)), reactions:(r,u)=>db.posts.some(p=>p.id===r.post_id&&friends(u,p.user_id)),
     notifications:(r,u)=>r.user_id===u, live_rounds:(r,u)=>r.host===u||db.round_members.some(m=>m.round_id===r.id&&m.user_id===u&&m.status!=='declined'),
     round_members:(r,u)=>r.user_id===u||db.live_rounds.some(l=>l.id===r.round_id&&l.host===u), push_subs:(r,u)=>r.user_id===u,
-    leagues:(r,u)=>r.owner===u||db.league_members.some(m=>m.league_id===r.id&&m.user_id===u), league_members:(r,u)=>r.user_id===u||inLeague(r.league_id,u), league_scores:(r,u)=>inLeague(r.league_id,u) };
+    leagues:(r,u)=>r.owner===u||db.league_members.some(m=>m.league_id===r.id&&m.user_id===u), league_members:(r,u)=>r.user_id===u||inLeague(r.league_id,u), league_scores:(r,u)=>inLeague(r.league_id,u), pay_reminders:(r,u)=>r.user_id===u||r.created_by===u, pay_marks:()=>false };
   const canInsert={
     friendships:(r,u)=>r.requester===u, posts:(r,u)=>r.user_id===u, comments:(r,u)=>r.user_id===u&&visible.comments(r,u), reactions:(r,u)=>r.user_id===u&&visible.reactions(r,u),
     live_rounds:(r,u)=>r.host===u, round_members:(r,u)=>db.live_rounds.some(l=>l.id===r.round_id&&l.host===u)&&friends(u,r.user_id) };
@@ -57,6 +57,7 @@ export function makeServer(){
       const match=r=>st.f.every(([c,v])=>r[c]===v)&&(!st.inF||st.inF[1].includes(r[st.inF[0]]));
       async function run(){ const u=U(); if(!u) return {data:null,error:{message:'auth'}}; const T=db[t];
         if(st.op==='select'){ let rows=T.filter(r=>visible[t](r,u)&&match(r)); if(st.ord){const[c,a]=st.ord; rows.sort((x,y)=>(x[c]>y[c]?1:-1)*(a?1:-1));} if(st.lim) rows=rows.slice(0,st.lim); return {data:clone(rows),error:null}; }
+        if(st.op==='insert'&&t==='pay_reminders'){ for(const x of [].concat(st.vals)){ if(!(x.user_id===u||friends(u,x.user_id))) return {data:null,error:{message:'RLS pay_reminders'}}; } for(const x of [].concat(st.vals)) T.push({id:id(),created_by:u,sent_at:null,...clone(x)}); return {data:null,error:null}; }
         if(st.op==='insert'){ const row={...clone(st.vals)}; row.id??=id(); row.created_at??=new Date(Date.now()+(++n)).toISOString(); if(t==='live_rounds'){row.status??='live'; row.share_code??=('sc'+Math.random().toString(36).slice(2)+'0000000000').slice(0,12); row.score_code??=('ss'+Math.random().toString(36).slice(2)+'000000000000').slice(0,14); row.edit_code??=('se'+Math.random().toString(36).slice(2)+'00000000000000').slice(0,16); row.setup_rev??=0; row.join_code??=('sj'+Math.random().toString(36).slice(2)+'0000000000000').slice(0,13);} if(t==='round_members'){row.status??='invited';}
           if(t==='friendships'){ row.status??='pending'; if(T.some(f=>(f.requester===row.requester&&f.addressee===row.addressee)||(f.requester===row.addressee&&f.addressee===row.requester))) return {data:null,error:{code:'23505',message:'dup'}}; }
           if(t==='round_members'&&T.some(m=>m.round_id===row.round_id&&m.user_id===row.user_id)) return {data:null,error:{code:'23505',message:'dup'}};
@@ -123,6 +124,11 @@ export function makeServer(){
         if(name==='league_by_code'){ const l=db.leagues.find(x=>x.invite_code===args.code); return {data:l?[{id:l.id,name:l.name,owner_name:pname(l.owner),members:db.league_members.filter(m=>m.league_id===l.id&&m.status==='joined').length,mine:inLeague(l.id,u)}]:[],error:null}; }
         if(name==='join_league_by_code'){ const l=db.leagues.find(x=>x.invite_code===args.code); if(!l) return {data:null,error:{message:"This league link isn't valid anymore"}}; const ex=db.league_members.find(m=>m.league_id===l.id&&m.user_id===u); if(ex) ex.status='joined'; else db.league_members.push({league_id:l.id,user_id:u,status:'joined'}); return {data:l.name,error:null}; }
         if(name==='league_new_link'){ const l=db.leagues.find(x=>x.id===args.lid&&x.owner===u); if(!l) return {data:null,error:{message:'Only the commissioner can do that'}}; l.invite_code='l'+Math.random().toString(36).slice(2,13); return {data:l.invite_code,error:null}; }
+        if(name==='pay_mark'||name==='pay_unmark'||name==='pay_marks_for'){ const inv=ref=>db.pay_reminders.some(r=>r.round_ref===ref&&(r.user_id===u||r.created_by===u))||db.live_rounds.some(l=>l.id===ref&&(l.host===u||db.round_members.some(m=>m.round_id===l.id&&m.user_id===u&&m.status==='joined')));
+          if(name==='pay_marks_for') return {data:db.pay_marks.filter(m=>args.refs.includes(m.round_ref)&&inv(m.round_ref)),error:null};
+          if(!inv(args.ref)) return {data:null,error:{message:'Not part of this round'}};
+          db.pay_marks=db.pay_marks.filter(m=>!(m.round_ref===args.ref&&m.tx_key===args.k));
+          if(name==='pay_mark'){ db.pay_marks.push({round_ref:args.ref,tx_key:args.k,marked_by:u,marked_at:new Date().toISOString()}); db.pay_reminders=db.pay_reminders.filter(r=>!(r.round_ref===args.ref&&r.tx_key===args.k&&!r.sent_at)); } return {data:null,error:null}; }
         if(name==='find_player'){ const raw=args.q.trim().toLowerCase(), q=raw.replace(/^@/,''); if(raw.length<3) return {data:[],error:null};
           const words=raw.split(/\s+/), exact=p=>p.username===q||Object.entries(db.users).find(([e,v])=>v.id===p.id)?.[0]===raw;
           const byName=p=>p.findable!==false&&words.every(w=>(' '+[p.first_name,p.last_name,p.display_name].join(' ').toLowerCase()).includes(' '+w));

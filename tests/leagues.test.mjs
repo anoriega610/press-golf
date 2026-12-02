@@ -27,8 +27,8 @@ d.querySelector('#authForm').dispatchEvent(new w.Event('submit', { bubbles: true
 
 // bottom bar and the Game Guide
 console.log('tabs:', T('#tabs a span').join(', '));
-await go('#round'); console.log('guide button on Play:', !!d.querySelector('.wizhead a[href="#games"]'));
-await go('#games'); console.log('guide sections:', T('main h2').join(', '), '| games listed:', d.querySelectorAll('.gcard').length, '| Play tab lit:', d.querySelector('#tabs a.on')?.getAttribute('href'));
+await go('#round'); console.log('guide button on Play:', !!d.querySelector('.wizhead a[href="#discover"]'));
+await go('#games'); console.log('guide sections:', T('main h2').join(', '), '| games listed:', d.querySelectorAll('.gcard').length, '| tab lit:', d.querySelector('#tabs a.on')?.getAttribute('href'));
 console.log('hi-lo card:', T('#game-hilo .ghead').join(''), '|', T('#game-hilo dd')[0]);
 dump('guide');
 await go('#home'); console.log('handicap from home:', !!d.querySelector('a[href="#handicap"]'));

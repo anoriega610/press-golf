@@ -12,7 +12,7 @@ function open(seed) { const dom = new JSDOM(html, { runScripts: 'dangerously', p
     click: async (s, ms = 80) => { const el = d.querySelector(s); if (!el) throw new Error('missing ' + s); el.click(); await wait(ms); } }; }
 const A = open(); await wait(200);
 await A.click('[data-act=discardRound]'); await A.click('[data-act=discardRound]');
-A.w.location.hash = '#results'; await wait(60); console.log('pay before start:', A.T('main h2')[0], '|', A.T('main p')[0]?.slice(0, 40), '| game rows:', A.d.querySelectorAll('.mbar, .tx').length);
+A.w.location.hash = '#results'; await wait(80); console.log('old pay link lands on:', A.w.location.hash);
 A.w.location.hash = '#round'; await wait(60);
 await walkTo(A.d, A.w, 'course');
 const nx = () => A.d.querySelector('.stepnav .pri');
