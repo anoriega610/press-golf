@@ -1,3 +1,4 @@
+import { walkTo } from './walk.mjs';
 import {JSDOM} from 'jsdom'; import fs from 'fs';
 import { fileURLToPath } from 'url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), SHOTS = (process.env.SHOT_DIR || (await import('os')).tmpdir()) + '/';
@@ -16,7 +17,7 @@ console.log('sample = live round view:', T('.seg button').join(','), '| edit btn
 await click('[data-act=discardRound]'); console.log('first tap:', d.querySelector('[data-act=discardRound]').textContent);
 await click('[data-act=discardRound]'); await wait(20);
 console.log('after discard -> setup mode:', !!d.querySelector('.fmt'));
-await click('[data-act=pickFormat][data-f=four]'); await click('[data-act=pickEvent][data-e=single]'); {const sel=d.querySelector('#coursePick'); sel.value=[...sel.options].find(o=>o.value&&o.value!=='__none').value; sel.dispatchEvent(new w.Event('change',{bubbles:true})); await new Promise(r=>setTimeout(r,80));} await click('.stepnav .pri'); await click('.stepnav .pri'); await click('.stepnav .pri'); console.log('start bar:', T('.startbar')[0]?.slice(0,90));
+await walkTo(d, w, 'games'); console.log('start bar:', T('.startbar')[0]?.slice(0,90));
 // add the other games
 for (const t of ['stableford','medal','bestball']) { await click(`[data-act=addGame][data-t=${t}]`); }
 // games is the last step now

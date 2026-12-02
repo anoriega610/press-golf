@@ -1,3 +1,4 @@
+import { walkTo } from './walk.mjs';
 import {JSDOM} from 'jsdom'; import fs from 'fs'; import {makeServer} from './fake.mjs';
 import { fileURLToPath } from 'url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), SHOTS = (process.env.SHOT_DIR || (await import('os')).tmpdir()) + '/';
@@ -17,11 +18,10 @@ await wait(150); d.querySelector('#acEmail').value='alex@example.com'; d.querySe
 async function playRound(share){
   w.location.hash='#round'; await wait(80);
   if (d.querySelector('[data-act=discardRound]')) { await click('[data-act=discardRound]'); await click('[data-act=discardRound]'); }
-  await click('[data-act=pickFormat][data-f=four]'); await click('[data-act=pickEvent][data-e=single]'); {const sel=d.querySelector('#coursePick'); sel.value=[...sel.options].find(o=>o.value&&o.value!=='__none').value; sel.dispatchEvent(new w.Event('change',{bubbles:true})); await new Promise(r=>setTimeout(r,80));} await click('.stepnav .pri');
   if (share) await click('[data-act=shareLink][data-k=view]',700);
-  for (let k=0;k<2;k++) await click('.stepnav .pri');
+  await walkTo(d, w, 'start');
   await click('[data-act=startRound]',300);
-  for(let h=0;h<18;h++){ d.querySelector(`.dots [data-h="${h}"]`).click(); await wait(4); for(let i=0;i<8;i++){ const b=[...d.querySelectorAll('[data-act=sc][data-d="1"]')][i]; if(b && b.parentElement.querySelector('output').textContent==='–'){ b.click(); await wait(3);} } }
+  for(let h=0;h<18;h++){ d.querySelector('[data-act=go][data-fill]').click(); await wait(6); }   // Next Hole keeps par for everyone
   w.location.hash='#results'; await wait(100); if (d.querySelector('[data-act=postRound]')) await click('[data-act=postRound]',200);
   w.location.hash='#round'; await wait(100); await click('[data-act=finishRound]',1200);
 }

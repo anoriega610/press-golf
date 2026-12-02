@@ -13,6 +13,8 @@ const head=()=>T('.wizhead span')[0]+' — '+T('.wizhead h1')[0];
 await wait(200);
 await click('[data-act=discardRound]'); await click('[data-act=discardRound]');
 console.log(head());
+await click('.stepnav .pri'); console.log(head());
+console.log('format buttons:', [...d.querySelectorAll('[data-act=pickFormat]')].map(b=>b.querySelector('b').textContent+(b.disabled?' (off)':'')).join(', '), '|', T('.wizhead p')[0]);
 await click('[data-act=pickFormat][data-f=four]'); console.log(head());
 await click('[data-act=pickEvent][data-e=single]'); console.log(head());
 // choose a built-in course with several tees
@@ -30,6 +32,13 @@ ev[1] && d.querySelectorAll('.teerow.everyone .teeopt')[1].click(); await wait(6
 dump('step_players');
 await click('.stepnav .pri'); console.log(head());
 await click('.stepnav .pri'); console.log(head());
+// with 2 players: Multi-group is off and Singles or Teams is skipped
+for (let i = 0; i < 6; i++) await click('.stepnav button:first-child');
+console.log('back at:', head());
+for (let k = 0; k < 2; k++) { const c = [...d.querySelectorAll('[data-play]')].filter(x => x.checked).at(-1); c.checked=false; c.dispatchEvent(new w.Event('change',{bubbles:true})); await wait(60); }
+await click('.stepnav .pri'); console.log('2 players format:', [...d.querySelectorAll('[data-act=pickFormat]')].map(b=>b.querySelector('b').textContent+(b.disabled?' (off)':'')).join(', '));
+await click('[data-act=pickFormat][data-f=four]'); await click('[data-act=pickEvent][data-e=single]'); await click('.stepnav .pri'); await click('.stepnav .pri');
+console.log('2 players after tees:', head());
 console.log('strokes summary:', T('main h2').filter(t=>/Strokes/.test(t)).join(','), '| allowance control:', !!d.querySelector('#f-allow'), '| rows:', T('main .list li b').slice(0,4).join(', '));
 dump('step_games');
 console.log('ERRORS:', errs); process.exit(0);

@@ -1,3 +1,4 @@
+import { walkTo, stepOf } from './walk.mjs';
 import {JSDOM} from 'jsdom'; import fs from 'fs'; import {makeServer} from './fake.mjs';
 import { fileURLToPath } from 'url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), SHOTS = (process.env.SHOT_DIR || (await import('os')).tmpdir()) + '/';
@@ -34,9 +35,8 @@ console.log('host invite going:', A.T('main .list .fname').join(', '), '| out:',
 console.log('codes before done:', JSON.stringify(A.local().round.codes)); await A.click('[data-act=planDone]'); console.log('plan codes:', JSON.stringify(A.local().plans[0]?.round.codes)); console.log('home:', A.w.location.hash, '|', A.T('.upcoming .plan-row .pinfo b')[0], '|', A.T('.upcoming .plan-row button').join(' / '));
 dump(A,'plan_home');
 await A.click('[data-act=planSetup]'); console.log('4', head(A));
-await A.click('[data-act=pickFormat][data-f=four]'); console.log('5', head(A));
-await A.click('.stepnav .pri'); console.log('6', head(A), '| playing:', A.T('.teerow:not(.everyone) .teewho b').join(', '));
-await A.click('.stepnav .pri'); console.log('7', head(A)); await A.click('.stepnav .pri'); console.log('8', head(A), '| bar:', A.T('.startbar button').join(' / '));
+await walkTo(A.d, A.w, 'tees'); console.log('6', head(A), '| playing:', A.T('.teerow:not(.everyone) .teewho b').join(', '));
+await walkTo(A.d, A.w, 'start'); console.log('8', head(A), '| bar:', A.T('.startbar button').join(' / '));
 await A.click('[data-act=planDone]'); console.log('home again:', A.T('.upcoming .plan-row button').join(' / '));
 const lr=srv.db.live_rounds.at(-1); console.log('server playing names:', lr.state.round.playing.map(id=>lr.state.players.find(p=>p.id===id)?.name).join(', '), '| sched:', lr.state.round.sched?.date, lr.state.round.sched?.time);
 // calendar file for the round

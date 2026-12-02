@@ -1,3 +1,4 @@
+import { walkTo, stepOf } from './walk.mjs';
 // Leagues: create one with a scoring choice, invite a friend, join by link, standings for each format,
 // a league round from the Event step posts scores when it finishes, the commissioner's tools, the Game
 // Guide, and player profile pages.
@@ -69,13 +70,10 @@ await go('#leagues'); console.log('list:', T('.lglist li').join(' | '));
 
 // a league round: pick it on the Event step, play 18 with Nick, finish → scores post
 await go('#round');
-await click('[data-act=pickFormat][data-f=four]');
-console.log('event options:', T('[data-act=pickEvent] b').join(' | '));
-await click(`[data-act=pickEvent][data-league="${L.id}"]`);
-{ const sel = d.querySelector('#coursePick'); sel.value = [...sel.options].find(o => o.value && o.value !== '__none').value; sel.dispatchEvent(new w.Event('change', { bubbles: true })); await wait(80); }
-await click('.stepnav .pri');
 d.querySelector('#friendPick').value = 'u-nick'; await click('[data-act=addFriend]', 150);
-await click('.stepnav .pri'); await click('.stepnav .pri');
+await walkTo(d, w, 'event');
+console.log('event options:', T('[data-act=pickEvent] b').join(' | '));
+await walkTo(d, w, 'start', { league: L.id });
 await click('[data-act=startRound]', 100);
 console.log('round header:', T('.rhead .chip')[0]);
 for (let h = 0; h < 18; h++) { await click(`.dots [data-h="${h}"]`, 5); const n = d.querySelectorAll('[data-act=sc][data-d="1"]').length; for (let i = 0; i < n; i++) { d.querySelectorAll('[data-act=sc][data-d="1"]')[i].click(); await wait(2); } }

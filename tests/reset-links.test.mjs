@@ -13,7 +13,6 @@ function device(nm, url) { const dom = new JSDOM(html, { runScripts: 'dangerousl
     sub: async s => { d.querySelector(s).dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })); await wait(300); } }; }
 const A = device('alex'); await wait(120); A.d.querySelector('#acEmail').value = 'alex@example.com'; A.d.querySelector('#acPass').value = 'golf123'; await A.sub('#authForm'); await wait(200);
 A.w.location.hash = '#round'; await wait(60); await A.click('[data-act=discardRound]'); await A.click('[data-act=discardRound]');
-await A.click('[data-act=pickFormat][data-f=four]'); await A.click('[data-act=pickEvent][data-e=single]'); {const sel=A.d.querySelector('#coursePick'); sel.value=[...sel.options].find(o=>o.value&&o.value!=='__none').value; sel.dispatchEvent(new A.w.Event('change',{bubbles:true})); await new Promise(r=>setTimeout(r,80));} await A.click('.stepnav .pri');
 await A.click('[data-act=shareLink][data-k=join]', 500); const oldUrl = shared.pop().match(/https:\S+/)[0];
 await A.click('[data-act=resetLinks]'); console.log('popup:', A.T('.modal h2')[0]); await A.click('.modal [data-m="1"]', 400);
 await A.click('[data-act=shareLink][data-k=join]', 500); const newUrl = shared.pop().match(/https:\S+/)[0];

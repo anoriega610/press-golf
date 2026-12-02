@@ -1,3 +1,4 @@
+import { walkTo, stepOf } from './walk.mjs';
 // Favorites: star games in the Game Guide (they show first on the Games step) and star courses
 // (one-tap picks on the Course step); both are saved with your data.
 import { JSDOM } from 'jsdom'; import fs from 'fs'; import { fileURLToPath } from 'url';
@@ -20,17 +21,17 @@ await click('#gk-Favorites [data-act=fav][data-id=hilo]');
 console.log('after unstar:', T('#gk-Favorites h3').join(', '));
 await click('#game-hilo [data-act=fav]');   // back on: favorites are Hi-Lo then Wolf (newest first)
 // Games step: favorites first
-await go('#round'); await click('[data-act=discardRound]'); await click('[data-act=discardRound]'); await click('[data-act=pickFormat][data-f=four]'); await click('[data-act=pickEvent][data-e=single]');
+await go('#round'); await click('[data-act=discardRound]'); await click('[data-act=discardRound]'); await walkTo(d, w, 'course');
 const sel = d.querySelector('#coursePick'); const first = [...sel.options].find(o => o.value && o.value !== '__none');
 sel.value = first.value; sel.dispatchEvent(new w.Event('change', { bubbles: true })); await wait(80);
 console.log('course star:', T('.favrow')[0]);
 await click('.favrow [data-act=fav]');
 console.log('course starred:', T('.favrow .favbtn')[0], '| quick picks:', T('.favpick button').join(', '), '| select group:', [...sel.ownerDocument.querySelectorAll('#coursePick optgroup')].map(g => g.label)[0]);
 dump('favcourse');
-await click('.stepnav .pri'); await click('.stepnav .pri'); await click('.stepnav .pri');
+await walkTo(d, w, 'games');
 console.log('games step first picks:', T('.gpick button b').slice(0, 3).join(' | '));
 // a new setup: one tap on the favorite course
-for (let i = 0; i < 3; i++) await click('.stepnav button:first-child');
+while (stepOf(d) !== 'course') await click('.stepnav button:first-child');
 console.log('back on:', T('.wizhead h1')[0]);
 const other = [...d.querySelector('#coursePick').options].filter(o => o.value && o.value !== '__none')[3];
 const p = d.querySelector('#coursePick'); p.value = other.value; p.dispatchEvent(new w.Event('change', { bubbles: true })); await wait(80);

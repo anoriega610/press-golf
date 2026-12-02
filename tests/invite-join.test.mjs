@@ -1,3 +1,4 @@
+import { walkTo } from './walk.mjs';
 import {JSDOM} from 'jsdom'; import fs from 'fs'; import {makeServer} from './fake.mjs';
 import { fileURLToPath } from 'url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), SHOTS = (process.env.SHOT_DIR || (await import('os')).tmpdir()) + '/';
@@ -18,7 +19,6 @@ const signIn=async(D,e)=>{ D.d.querySelector('#acEmail').value=e; D.d.querySelec
 srv.db.log=[]; const A=device('alex'); await wait(120); await signIn(A,'alex@example.com');
 A.w.location.hash='#round'; await wait(60); await A.click('[data-act=discardRound]'); await A.click('[data-act=discardRound]');
 await wait(800);
-await A.click('[data-act=pickFormat][data-f=four]'); await A.click('[data-act=pickEvent][data-e=single]'); {const sel=A.d.querySelector('#coursePick'); sel.value=[...sel.options].find(o=>o.value&&o.value!=='__none').value; sel.dispatchEvent(new A.w.Event('change',{bubbles:true})); await new Promise(r=>setTimeout(r,80));} await A.click('.stepnav .pri');
 await A.click('[data-act=shareLink][data-k=join]',500); const url=shared.pop().match(/https:\S+/)[0]; console.log('URL', url);
 // 1) guest Jack
 const J=device('jack',url); await wait(400);
@@ -41,11 +41,13 @@ const names=()=>A.local().round.playing.map(id=>A.local().players.find(p=>p.id==
 console.log('host round now:', names().join(', '));
 const nickP=A.local().players.find(p=>/^Nick/.test(p.name) && p.friendId); console.log('nick linked to his account:', !!nickP, '| index', nickP?.index);
 // play and finish
-await A.click('.stepnav .pri'); await A.click('.stepnav .pri');
+await walkTo(A.d, A.w, 'start');
 console.log('before start:', A.d.querySelector('.wizhead h1')?.textContent, '|', A.T('.startbar')[0]?.slice(0,80));
 await A.click('[data-act=startRound]',1600); console.log('after start:', A.T('main .rhead .hint')[0]);
 console.log('sc buttons:', A.d.querySelectorAll('[data-act=sc][data-d="1"]').length, '| first output:', JSON.stringify(A.d.querySelector('.prow output')?.textContent));
-for(let h=0;h<18;h++){ A.d.querySelector(`.dots [data-h="${h}"]`).click(); await wait(4); for(let i=0;i<8;i++){ const b=[...A.d.querySelectorAll('[data-act=sc][data-d="1"]')][i]; if(b && b.parentElement.querySelector('output').textContent==='–'){ b.click(); await wait(3);} } }
+if (A.d.querySelector('[data-act=grp][data-v=all]')) await A.click('[data-act=grp][data-v=all]');   // score every group at once
+for(let h=0;h<18;h++){ A.d.querySelector('[data-act=go][data-fill]').click(); await wait(6); }   // Next Hole keeps par for everyone
+A.w.location.hash='#round'; await wait(60);
 {const lr=srv.db.live_rounds.at(-1); console.log('pubs:', JSON.stringify(srv.db.log.filter(x=>x[0]==='pub')));
 console.log('revs server/host:', srv.db.live_rounds.at(-1).setup_rev, A.local().liveSync, '| host liveId', A.local().round.liveId, 'server id', srv.db.live_rounds.at(-1).id, srv.db.live_rounds.length);
 console.log('server scores for:', Object.keys(lr.state.round.scores).join(','), '| host playing:', A.local().round.playing.join(','), '| started on server:', lr.state.round.started, lr.status);}
