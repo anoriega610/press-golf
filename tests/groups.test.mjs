@@ -49,5 +49,5 @@ A.w.location.hash='#round'; await wait(100);
 await A.click('[data-act=planDone]',100).catch(()=>{});
 A.w.location.hash='#home'; await wait(80); await A.click('[data-act=newDraft]'); await A.click('[data-act=pickFormat][data-f=four]'); await A.click('[data-act=pickEvent][data-e=single]'); {const sel=A.d.querySelector('#coursePick'); sel.value=[...sel.options].find(o=>o.value&&o.value!=='__none').value; sel.dispatchEvent(new A.w.Event('change',{bubbles:true})); await new Promise(r=>setTimeout(r,80));} await A.click('.stepnav .pri');
 console.log('players step group buttons:', A.T('.grouppick button').join(','));
-await A.click('[data-act=grAddPlay]'); console.log('playing after group:', A.T('.teerow:not(.everyone) .teewho b').join(', '));
+await A.click('[data-act=grAddPlay]'); console.log('playing after group:', A.T('.teerow:not(.everyone) .teewho b').join(', '), '| notice:', A.T('.warn').find(t => /friend/.test(t)));
 console.log('ERRORS:', errs); process.exit(0);

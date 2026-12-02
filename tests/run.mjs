@@ -13,7 +13,7 @@ const EXPECT = {
   'guest-form': [/name = "Jac" \| ghin = 1234567 \| focused: true \| caret: 3 \| page redrew: true/, /jack: You're in ✓/, /check button: Check GHIN 1234567/],
   'schedule-invite': [/Step 3 of 3 — Invite your group/, /host invite going: Alexyou, Jack, Kim \| out: Can't make it: Sam/, /playing: Alex, Jack, Kim/, /home again: Edit setup/, /playing line: true/],
   'groups': [/date box same element: true \| focused: true/, /time box same element: true \| focused: true \| next disabled: false/, /nick after join: Alex, Nick/,
-    /dan after sign in: #social \| You're in Saturday Foursome\. \| members: Alex, Dan, Nick/, /playing after group: Alex, Dan, Nick/],
+    /dan after sign in: #social \| You're in Saturday Foursome\. \| members: Alex, Dan, Nick/, /playing after group: Alex, Nick \| notice: Added 1 friend\. Dan isn't your friend yet/],
   'rounds-delete': [/note gone: true/, /round popup: Delete this round\?/, /cancel kept it: 1/, /esc closes: true/, /after deleting the round: rounds 0 \| tied score left false \| posts 0 \| live 0/],
   'delete-account': [/cancel keeps account: true/, /after delete: user false \| profile false \| friendships 0 \| local data null \| alex still there true/],
   'reset-links': [/popup: Reset this round's links\?/, /link changed: true/, /old link form: false \| Round unavailable/, /new link form: true/],

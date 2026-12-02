@@ -1129,7 +1129,7 @@ function teesCard(c) {
   const opt = (pid, t, i, on) => `<button type="button" class="teeopt ${on ? 'on' : ''}" aria-pressed="${on}" data-act="setTee" data-p="${pid}" data-i="${i}">
       <b>${teeDot(t)}${esc(t.name)}</b><span>${t.yards ? t.yards.toLocaleString() + ' yds' : '–'}</span><span>${rate1(t.rating)} / ${t.slope}</span></button>`;
   const same = ids.every(i => pick(i) === pick(ids[0])) ? pick(ids[0]) : -1;
-  return `<section class="card"><h2>Tees</h2>
+  return `${roundNotice ? `<section class="card"><p class="warn" style="margin:0">${esc(roundNotice)} <button class="linkish" data-act="roundNoticeOk">OK</button></p></section>` : ''}<section class="card"><h2>Tees</h2>
     <p class="hint" style="margin:0 0 10px">Yards · course rating / slope. Course handicap updates as you pick.</p>
     ${ids.length > 1 ? `<div class="teerow everyone"><div class="teewho"><b>Everyone</b><small>sets all players</small></div>
       <div class="teeopts">${r.tees.map((t, i) => opt('*', t, i, same === i)).join('')}</div></div>` : ''}
@@ -2427,6 +2427,7 @@ function onClick(e) {
   if (d.act === 'grToRound') { if (isStarted()) editing = true; addGroupToGame(d.g); inviteFriends(social.groups.find(g => g.id === d.g)?.members.filter(m => m.status === 'joined' && social.friends.some(f => f.id === m.id)).map(m => m.id) || []);
     setupStep = R().sched && !planSetup() ? setupStep : 'players'; commit(); location.hash = '#round'; return; }
   if (d.act === 'grAddPlay') { addGroupToGame(d.g); return commit(); }
+  if (d.act === 'roundNoticeOk') { roundNotice = ''; return render(); }
   if (d.act === 'frToRound') { addFriendToGame(d.id); inviteFriends([d.id]); if (isStarted()) editing = true; setupStep = 'players'; commit(); location.hash = '#round'; return; }
   if (d.act === 'frAccept') return socialAction('accept', d.fid);
   if (d.act === 'frRemove') return socialAction('remove', d.fid);
@@ -3018,10 +3019,16 @@ async function shareGroup(btn, g) {
   await shareOrCopy(btn, 'Join ' + g.name, `Join our group "${g.name}" on Strokes so we can set up rounds together: ${appUrl()}?group=${g.invite_code}`, 'Link copied. Paste it in a text');
 }
 // Add a group's members to the round you're setting up
+// Only friends can be added to your round; group-mates who aren't your friends join with the round's link
 function addGroupToGame(gid) {
   const g = (social.groups || []).find(x => x.id === gid); if (!g) return;
-  g.members.filter(m => m.status === 'joined' && m.id !== cloud.user?.id).forEach(addProfileToGame);
+  const others = g.members.filter(m => m.status === 'joined' && m.id !== cloud.user?.id);
+  const friends = others.filter(m => social.friends.some(f => f.id === m.id)), rest = others.filter(m => !friends.includes(m));
+  friends.forEach(addProfileToGame);
+  social.groupMsg = rest.length ? `Added ${friends.length} friend${friends.length === 1 ? '' : 's'}. ${rest.map(m => m.display_name || 'Golfer').join(', ')} ${rest.length === 1 ? "isn't" : "aren't"} your friend${rest.length === 1 ? '' : 's'} yet: send them the round's invite link, or a friend request first.` : '';
+  roundNotice = social.groupMsg;
 }
+let roundNotice = '';
 // Friends in your roster keep their latest handicap index and Venmo from their own profile
 function refreshLinkedPlayers() {
   let changed = false;
