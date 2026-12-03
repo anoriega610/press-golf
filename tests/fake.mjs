@@ -42,7 +42,7 @@ export function makeServer(){
     function from(t){
       const st={op:'select',f:[],inF:null,ord:null,lim:null,vals:null,ret:false};
       const b={
-        select(){ if(st.op==='insert') st.ret=true; return b; }, eq(c,v){st.f.push([c,v]);return b;}, in(c,v){st.inF=[c,v];return b;},
+        select(){ if(st.op==='insert') st.ret=true; return b; }, eq(c,v){st.f.push([c,v]);return b;}, in(c,v){st.inF=[c,v];return b;}, gte(c,v){(st.g||=[]).push([c,v]);return b;},
         order(c,o){st.ord=[c,o?.ascending!==false];return b;}, limit(k){st.lim=k;return b;},
         update(v){st.op='update';st.vals=v;return b;}, delete(){st.op='delete';return b;},
         insert(v){st.op='insert';st.vals=v;return b;},
@@ -54,7 +54,7 @@ export function makeServer(){
         maybeSingle(){ return run().then(r=>({data:r.data?.[0]||null,error:r.error})); },
         single(){ return run().then(r=>({data:r.data?.[0]||null,error:r.error||(r.data?.length?null:{message:'none'})})); },
         then(res,rej){ return run().then(res,rej); } };
-      const match=r=>st.f.every(([c,v])=>r[c]===v)&&(!st.inF||st.inF[1].includes(r[st.inF[0]]));
+      const match=r=>st.f.every(([c,v])=>r[c]===v)&&(!st.inF||st.inF[1].includes(r[st.inF[0]]))&&(st.g||[]).every(([c,v])=>r[c]>=v);
       async function run(){ const u=U(); if(!u) return {data:null,error:{message:'auth'}}; const T=db[t];
         if(st.op==='select'){ let rows=T.filter(r=>visible[t](r,u)&&match(r)); if(st.ord){const[c,a]=st.ord; rows.sort((x,y)=>(x[c]>y[c]?1:-1)*(a?1:-1));} if(st.lim) rows=rows.slice(0,st.lim); return {data:clone(rows),error:null}; }
         if(st.op==='insert'&&t==='pay_reminders'){ for(const x of [].concat(st.vals)){ if(!(x.user_id===u||friends(u,x.user_id))) return {data:null,error:{message:'RLS pay_reminders'}}; } for(const x of [].concat(st.vals)) T.push({id:id(),created_by:u,sent_at:null,...clone(x)}); return {data:null,error:null}; }

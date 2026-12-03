@@ -172,6 +172,7 @@ async function loadSocialInner() {
   await loadLeagues(uid);
   syncPaidMarks();
   await loadFeed(uid);
+  loadStatPosts();
   social.ready = true;
   refreshLinkedPlayers();
   await syncMyIndex();

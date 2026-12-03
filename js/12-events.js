@@ -80,6 +80,7 @@ function onClick(e) {
   if (d.act === 'discShow') { disc.show = d.v; window.scrollTo(0, 0); return render(); }
   if (d.act === 'discSave') return discoverSave(d.id);
   if (d.act === 'playCourse') { const c = findCourse(d.id); if (!c || isStarted()) return; applyCourse(R(), c); S.updatedAt = Date.now(); save(); location.hash = '#round'; return; }
+  if (d.act === 'homeBoard') { homeBoard = d.v; return render(); }
   if (d.act === 'openMoney') { roundMode = 'money'; location.hash = '#round'; return render(); }
   if (d.act === 'markPaid') { const e = (S.rounds || []).find(x => x.id === d.e); if (e) markPaid(e, d.k, d.v === '1'); return; }
   if (d.act === 'sumPaid') return summaryPaid(d.k, d.v === '1');

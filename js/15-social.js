@@ -101,7 +101,7 @@ async function closeLive(status) {
 async function createPost(entry) {
   if (!cloud.user || S.shareRounds === false) return;
   const me = entry.players.find(p => p.id === S.meId);
-  const summary = { holes: entry.holes, games: entry.games, players: entry.players.map(p => ({ name: p.name, gross: p.gross, money: p.money, me: p.id === S.meId })) };
+  const summary = { holes: entry.holes, games: entry.games, players: entry.players.map(p => ({ name: p.name, gross: p.gross, money: p.money, birdies: p.birdies ?? null, net: p.net ?? null, me: p.id === S.meId })) };
   const { data, error } = await cloud.sb.from('posts').insert({ user_id: cloud.user.id, played_on: entry.date, course: entry.course, score: me ? me.gross : null, summary }).select('id').maybeSingle();
   if (error) console.error(error); else { const e = (S.rounds || []).find(x => x.id === entry.id); if (e && data?.id) { e.postId = data.id; S.updatedAt = Date.now(); save(); } loadSocial(); }
 }

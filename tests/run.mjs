@@ -55,6 +55,8 @@ const EXPECT = {
   'standin': [/stand-in tag: 1 \| editor box off until they join: true/, /claim list: I'm Nick 2 holes scored, kept for you \| I'm someone new/, /button: Take My Spot/, /nick: You're in ✓/,
     /host: spot taken over: true \| name: Nick \| scores kept: 2 \| still one Nick: 1/, /editor box now on: true/, /nick phone: Score keeper \| scoring screen: true/, /server has nick hole 3: 5/],
   'weather': [/forecast: 200 true 65° Partly cloudy 10% wind 9 gust 18 range 65-69 \| hour: 15:00 \| US town picked: true/, /too far: false too-far/, /no town: false no-place/, /bad time: 400/],
+  'boards': [/tabs: Index, Most Birdies, Low Gross, Low Net/, /index: 1 Sam3\.2 \| 2 Nick8\.4 \| 3 Alex 11\.7/, /birdies: 1 Nick2 rounds5 \| 2 Alex 1 round2 \| – Sam–/,
+    /gross: 1 Alex Omni La Costa – Champions \(South\) · \w+ \d+70 \| 2 SamLa Costa · \w+ \d+74 \| 3 NickAviara · \w+ \d+78/, /net: 1 Alex .*57 \| 2 NickAviara · \w+ \d+70 \| – Sam–/],
   'names': [/sign-up fields: First name, Last name, Email/, /without names: Add your first and last name/, /name prompt: Add Your Name \| .*friends see you as anoriega610/, /only first name: Add both/,
     /saved: true \| Alex \/ Noriega \/ Alex Noriega/, /profile form: Alex Noriega/, /leaderboard: 1 Nick Noriega8\.4 \| – Alex Noriega You/, /feed author: @nickn/, /second device asks again: false \| name there: Alex Noriega/],
   'signup-typing': [/sign-up form: true/, /banner: Alex invited you to the group Denver/, /email = friend@gmail\.com \| password kept: true \| focus kept: acPass/, /names kept: Jo Park/],

@@ -1,6 +1,49 @@
 // Strokes · Home tab
 // Part of the app script, loaded in order by index.html (all files share one scope).
 /* ---------- Home ---------- */
+// Friends' shared rounds from the last 12 months, for the stat boards (yours come from your round history)
+async function loadStatPosts() {
+  const ids = (social.friends || []).map(f => f.id); if (!cloud.sb || !ids.length) { social.statPosts = []; return; }
+  const since = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
+  const { data, error } = await cloud.sb.from('posts').select('user_id, played_on, course, score, summary').in('user_id', ids).gte('played_on', since).order('played_on', { ascending: false }).limit(1000);
+  social.statPosts = error ? [] : (data || []); if (route() === 'home') bgRender();
+}
+let homeBoard = 'index';
+const BOARDS = [['index', 'Index'], ['birdies', 'Most Birdies'], ['gross', 'Low Gross'], ['net', 'Low Net']];
+// Everyone's rounds as { gross, net, birdies, holes, course, date }: yours from history, friends' from their posts
+function boardRounds() {
+  const since = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10), out = { me: [] };
+  (S.rounds || []).filter(e => e.date >= since).forEach(e => { const p = e.players.find(x => x.id === S.meId); if (p) out.me.push({ gross: p.gross, net: p.net ?? null, birdies: p.birdies ?? null, holes: e.holes, course: e.course, date: e.date }); });
+  (social.statPosts || []).forEach(x => { const sm = x.summary || {}, p = (sm.players || []).find(y => y.me) || {};
+    (out[x.user_id] ||= []).push({ gross: x.score ?? p.gross ?? null, net: p.net ?? null, birdies: p.birdies ?? null, holes: sm.holes || 18, course: x.course, date: x.played_on }); });
+  return out;
+}
+function leaderboardCard(myName) {
+  const pf = prof(), people = [{ id: 'me', name: myName, idx: pf.index, me: true }, ...(social.friends || []).map(f => ({ id: f.id, name: f.display_name || f.username || 'Friend', idx: f.handicap_index == null ? null : +f.handicap_index }))];
+  const rounds = boardRounds(), day = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  let rows, note = '';
+  if (homeBoard === 'index') rows = people.map(p => ({ ...p, v: p.idx, show: p.idx == null ? '–' : showIdx(p.idx), sub: '' })).sort((a, b) => (a.v == null) - (b.v == null) || (a.v ?? 0) - (b.v ?? 0));
+  else if (homeBoard === 'birdies') {
+    rows = people.map(p => { const rs = (rounds[p.id] || []).filter(r => r.birdies != null), n = sum(rs.map(r => r.birdies)); return { ...p, v: rs.length ? n : null, show: rs.length ? String(n) : '–', sub: rs.length ? `${rs.length} round${rs.length === 1 ? '' : 's'}` : '' }; })
+      .sort((a, b) => (a.v == null) - (b.v == null) || (b.v ?? 0) - (a.v ?? 0));
+    note = 'Birdies or better, from rounds finished in Strokes from Dec 2 on.';
+  } else {
+    const k = homeBoard;
+    rows = people.map(p => { const best = (rounds[p.id] || []).filter(r => r.holes >= 18 && r[k] != null).sort((a, b) => a[k] - b[k])[0];
+      return { ...p, v: best ? best[k] : null, show: best ? String(best[k]) : '–', sub: best ? `${esc(best.course || '')} · ${day(best.date)}` : '' }; })
+      .sort((a, b) => (a.v == null) - (b.v == null) || (a.v ?? 0) - (b.v ?? 0));
+    note = k === 'net' ? 'Best 18-hole round after full course handicap.' : 'Best 18-hole round.';
+  }
+  let place = 0; rows.forEach((x, i) => { x.rank = x.v == null ? '–' : i && rows[i - 1].v === x.v ? rows[i - 1].rank : (place = i + 1); });
+  return `<section class="card leader wide">
+    <div class="row"><h2 style="margin:0">Friends Leaderboard</h2><a class="btn ghost end" href="#social">Friends</a></div>
+    <div class="seg boardseg" role="tablist" aria-label="Leaderboard">${BOARDS.map(([k, l]) => `<button role="tab" data-act="homeBoard" data-v="${k}" class="${homeBoard === k ? 'on' : ''}" aria-selected="${homeBoard === k}">${l}</button>`).join('')}</div>
+    ${people.length > 1 ? `<ol class="lboard">${rows.map(x => `<li class="${x.me ? 'me' : ''}"><span class="lrank">${x.rank}</span>
+        <a class="lname plink" href="#player/${x.me ? 'me' : esc(x.id)}">${esc(x.name)}${x.me ? ' <small>You</small>' : ''}${x.sub ? `<small class="lsub">${x.sub}</small>` : ''}</a><span class="lidx">${esc(x.show)}</span></li>`).join('')}</ol>
+      ${homeBoard === 'index' ? '' : `<p class="hint" style="margin:8px 0 0">${note} Last 12 months; friends' rounds count when they share them.</p>`}`
+      : '<p class="hint">Add friends on the Social tab and their GHIN indexes, birdies and best rounds show up here next to yours.</p>'}
+  </section>`;
+}
 // Money you owe or are owed from finished rounds, with Venmo and Mark as Paid right there
 function moneyCard() {
   const open = openPayments(); if (!open.length) return '';
@@ -54,16 +97,8 @@ function viewHome() {
   // most-played games across your finished rounds
   const gameCount = {}; (S.rounds || []).forEach(x => (x.games || []).forEach(g => { gameCount[g] = (gameCount[g] || 0) + 1; }));
   const topGames = Object.entries(gameCount).sort((a, b) => b[1] - a[1]).slice(0, 3);
-  // friends' GHIN indexes, lowest first, with you in the list
-  const meRow = { id: 'me', name: pf.name || name, idx: pf.index, me: true };
-  const board = [meRow, ...(social.friends || []).map(f => ({ id: f.id, name: f.display_name || f.username || 'Friend', idx: f.handicap_index == null ? null : +f.handicap_index }))]
-    .sort((a, b) => (a.idx == null) - (b.idx == null) || (a.idx ?? 0) - (b.idx ?? 0));
-  const leaderCard = cloud.user ? `<section class="card leader wide">
-      <div class="row"><h2 style="margin:0">Friends Leaderboard</h2><a class="btn ghost end" href="#social">Friends</a></div>
-      ${board.length > 1 ? `<ol class="lboard">${board.map((x, i) => `<li class="${x.me ? 'me' : ''}"><span class="lrank">${x.idx == null ? '–' : i + 1}</span>
-          <a class="lname plink" href="#player/${x.me ? 'me' : esc(x.id)}">${esc(x.name)}${x.me ? ' <small>You</small>' : ''}</a><span class="lidx">${x.idx == null ? '–' : esc(showIdx(x.idx))}</span></li>`).join('')}</ol>`
-        : '<p class="hint">Add friends on the Social tab and their GHIN indexes show up here next to yours.</p>'}
-    </section>` : '';
+  // the leaderboard: GHIN index, most birdies, lowest gross, lowest net
+  const leaderCard = cloud.user ? leaderboardCard(pf.name || name) : '';
   return `<div class="home">
     <section class="card hero wide">
       <div>

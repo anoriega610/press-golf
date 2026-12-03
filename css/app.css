@@ -351,3 +351,4 @@ details ul{font-size:14px;padding-left:18px}
 @media(max-width:600px){table{font-size:13px}.hn{font-size:42px}.prow{grid-template-columns:1fr 48px 76px 48px}
   .mbar{grid-template-columns:80px 1fr 70px}
   .stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+.boardseg{margin-top:12px}.boardseg button{font-size:13px;padding:0 6px}.lboard .lsub{display:block;margin-left:0;font-size:12px;color:var(--mute);font-weight:400}

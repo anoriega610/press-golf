@@ -421,7 +421,9 @@ function archiveRound(liveId) {
   const entry = { id: uid(), rid: R().rid || null, date: today(), course: R().courseName, holes: played, liveId: liveId || null,
     games: R().games.filter(g => fits(g, c)).map(g => GAMES[g.type].name),
     players: c.ids.map(i => ({ id: i, name: c.name(i), venmo: P(i)?.venmo || '', friendId: P(i)?.friendId || null, team: R().teamMode === 'teams' ? teamOf(i) || null : null, group: isMulti() ? groupOf(i) : null,
-      gross: sum(HOLES.map(h => gross(i, h))), money: cents(totals[i]) })),
+      gross: sum(HOLES.map(h => gross(i, h))), money: cents(totals[i]),
+      birdies: HOLES.filter(h => c.done(h) && gross(i, h) != null && gross(i, h) < R().pars[h]).length,
+      net: played >= 18 ? sum(HOLES.map(h => gross(i, h))) - courseHcp(P(i)?.index ?? 18, teeOf(i), R().pars) : null })),
     detail: results.filter(x => !x.bad && GAMES[x.g.type]).map(x => ({ name: GAMES[x.g.type].name, stake: x.g.stake, unit: GAMES[x.g.type].unit, line: x.line,
       money: Object.fromEntries((x.gc?.ids || c.ids).map(i => [i, cents(x.money?.[i])])) })),
     tx: settle(totals).map(t => ({ from: t.from, to: t.to, amt: t.amt, key: t.from + '|' + t.to })), paid: {} };
