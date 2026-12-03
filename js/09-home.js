@@ -36,7 +36,7 @@ function leaderboardCard(myName) {
   }
   let place = 0; rows.forEach((x, i) => { x.rank = x.v == null ? '–' : i && rows[i - 1].v === x.v ? rows[i - 1].rank : (place = i + 1); });
   return `<section class="card leader wide">
-    <div class="row"><h2 style="margin:0">Friends Leaderboard</h2><a class="btn ghost end" href="#social">Friends</a></div>
+    <div class="row"><h2 style="margin:0">Friends Leaderboard</h2></div>
     <div class="seg boardseg" role="tablist" aria-label="Leaderboard">${BOARDS.map(([k, l]) => `<button role="tab" data-act="homeBoard" data-v="${k}" class="${homeBoard === k ? 'on' : ''}" aria-selected="${homeBoard === k}">${l}</button>`).join('')}</div>
     ${people.length > 1 ? `<ol class="lboard">${rows.map(x => `<li class="${x.me ? 'me' : ''}"><span class="lrank">${x.rank}</span>
         <a class="lname plink" href="#player/${x.me ? 'me' : esc(x.id)}">${esc(x.name)}${x.me ? ' <small>You</small>' : ''}${x.sub ? `<small class="lsub">${x.sub}</small>` : ''}</a><span class="lidx">${esc(x.show)}</span></li>`).join('')}</ol>
