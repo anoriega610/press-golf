@@ -18,7 +18,7 @@ function device(nm,url){ const dom=new JSDOM(html,{runScripts:'dangerously',pret
 const dump=(D,n)=>fs.writeFileSync(SHOTS+'_shot_'+n+'.html','<!doctype html>'+D.d.documentElement.outerHTML.replace(/<script[\s\S]*?<\/script>/g,''));
 const head=D=>D.T('.wizhead span')[0]+' — '+D.T('.wizhead h1')[0];
 const A=device('alex'); await wait(120); A.d.querySelector('#acEmail').value='alex@example.com'; A.d.querySelector('#acPass').value='golf123'; await A.sub('#authForm'); await wait(200);
-A.w.location.hash='#round'; await wait(60); await A.click('[data-act=discardRound]'); await A.click('[data-act=discardRound]'); A.w.location.hash='#home'; await wait(60);
+A.w.location.hash='#round'; await wait(60); await A.click('[data-act=discardRound]'); await A.click('[data-act=discardRound]'); A.w.location.hash='#round'; await wait(60);
 await A.click('[data-act=newPlan]'); console.log('1', head(A), '| steps:', A.T('.wizhead').join('').slice(0,0));
 const day=new Date(Date.now()+3*864e5).toISOString().slice(0,10);
 await A.set('[data-sched=date]',day); await A.set('[data-sched=time]','08:10'); await A.set('[data-sched=notes]','Meet at the range');

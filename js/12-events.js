@@ -193,7 +193,7 @@ function onClick(e) {
     case 'newDraft': newDraft(); location.hash = '#round'; window.scrollTo(0, 0); break;
     case 'playAgain': playAgain(); location.hash = '#round'; window.scrollTo(0, 0); break;
     case 'playContinue': r.drafting = true; window.scrollTo(0, 0); break;
-    case 'playCancel': r.drafting = false; window.scrollTo(0, 0); break;
+    case 'playCancel': if (r.sched) { stashPlan(); S.round = cleanRound(); S.liveSync = null; setupStep = 'players'; } else r.drafting = false; window.scrollTo(0, 0); break;   // a scheduled round stays saved
     case 'planOpen': if (!openPlan(d.id)) return; R().sched.view = 'invite'; setupStep = 'when'; location.hash = '#round'; window.scrollTo(0, 0); break;
     case 'planSetup': if (!openPlan(d.id)) return; { const rr = R(); rr.sched.view = 'setup';
       if (P(S.meId) && !rr.playing.includes(S.meId)) { rr.playing.unshift(S.meId); rr.scores[S.meId] = HOLES.map(() => null); }

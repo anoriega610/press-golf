@@ -11,7 +11,7 @@ function open(url, seed) { const dom = new JSDOM(html, { runScripts: 'dangerousl
   w.addEventListener('error', e => errs.push(e.message)); w.console.error = (...a) => errs.push(a.map(x => x?.message || String(x)).join(' ')); } });
   const w = dom.window, d = w.document; return { w, d, T: s => [...d.querySelectorAll(s)].map(e => e.textContent.replace(/\s+/g, ' ').trim()) }; }
 const A = open('https://s.test/#home'); await wait(250);
-console.log('new person home:', A.T('.home h2').join(' | '), '| round in progress:', A.T('.home').join(' ').includes('Round in Progress'), '| greeting:', A.T('.hello')[0], '| set up button:', !!A.d.querySelector('[data-act=newDraft]'));
+console.log('new person home:', A.T('.home h2').join(' | '), '| round in progress:', A.T('.home').join(' ').includes('Round in Progress'), '| greeting:', A.T('.hello')[0], '| set up button:', !!A.d.querySelector('.home [data-act=newDraft]'), '| order:', A.T('.home > section h2').filter(t => /Your Stats|Friends Leaderboard/.test(t)).join(' > '));
 A.w.location.hash = '#round'; await wait(60);
 console.log('play starts at:', A.T('.wizhead h1')[0], '| play again:', !!A.d.querySelector('[data-act=playAgain]'));
 // the demo still works

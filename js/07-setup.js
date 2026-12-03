@@ -96,7 +96,7 @@ function viewSetup() {
   const STEPS = steps(), step = STEPS.includes(setupStep) ? setupStep : STEPS[0], idx = STEPS.indexOf(step);
   if (R().event === 'cup' && (step === 'tees' || step === 'pairings') && !isStarted()) syncCupCourse();
   const next = STEPS[idx + 1], prev = STEPS[idx - 1], pick = step === 'how', block = stepBlock(step, c);
-  const head = `<section class="card wizhead"><div class="row" style="align-items:center"><span class="hint" style="margin:0">Step ${idx + 1} of ${STEPS.length}${isStarted() ? ' · editing the round in progress' : ''}</span><a class="btn ghost end small" href="#discover" data-act="discShow" data-v="games">Game Guide</a>${!isStarted() && R().drafting && !R().sched ? '<button class="ghost small" data-act="playCancel">Close</button>' : ''}</div>
+  const head = `<section class="card wizhead"><div class="row" style="align-items:center"><span class="hint" style="margin:0">Step ${idx + 1} of ${STEPS.length}${isStarted() ? ' · editing the round in progress' : ''}</span><a class="btn ghost end small" href="#discover" data-act="discShow" data-v="games">Game Guide</a>${!isStarted() && (R().drafting || R().sched) ? '<button class="ghost small" data-act="playCancel">Close</button>' : ''}</div>
     <h1>${stepTitle(step)}</h1>${stepSub(step) ? `<p class="hint" style="margin:4px 0 0">${stepSub(step)}</p>` : ''}</section>`;
   const body = { when: whenCard, invite: inviteStepCard, how: howCard, players: () => (roundNotice ? `<section class="card"><p class="warn" style="margin:0">${esc(roundNotice)} <button class="linkish" data-act="roundNoticeOk">OK</button></p></section>` : '') + inviteCard() + playersCard, tees: () => teesCard(c), teams: () => teamsCard(c), games: () => (R().sched ? voteResultCard(R()) : '') + gamesCard(c) + strokesView(c, true),
     cup: () => cupSetupCard(), course: () => courseCard, pairings: () => R().event === 'cup' ? cupPairingsCard() : groupsCard(c) }[step]();
@@ -176,7 +176,7 @@ function stashPlan() {
 function cleanRound(extra) {
   const r = JSON.parse(JSON.stringify(R()));
   Object.assign(r, { scores: {}, wolf: {}, picks: {}, hole: 0, started: false, liveId: null, shareCode: null, codes: null, joinSeen: [], outs: [],
-    cup: null, silent: [], alias: {}, event: 'single', planId: null, sched: null, noCourse: true }, extra || {});
+    cup: null, silent: [], alias: {}, event: 'single', planId: null, sched: null, noCourse: true, drafting: false }, extra || {});
   r.playing.forEach(i => r.scores[i] = HOLES.map(() => null));
   return r;
 }

@@ -82,7 +82,8 @@ function viewHome() {
       </div>
       <div class="row" style="margin-top:14px">${done === 18 ? '<button class="pri" data-act="openMoney">Settle Up</button>' : '<a class="btn pri" href="#round">Continue Scoring</a>'}<button data-act="openMoney">Money</button></div>
     </section>`
-    : `<section class="card live-round"><div class="grid2"><button class="pri tall" data-act="newDraft">Set Up a Round</button><button class="tall" data-act="newPlan">Schedule a Round</button></div></section>`) + moneyCard() + upcomingCard();
+    : '');   // starting or scheduling a round lives on Play
+  const afterBoard = moneyCard() + upcomingCard();
 
   // stats from posted scores
   const yr = String(new Date().getFullYear()), scores = hist.map(x => x.score);
@@ -110,8 +111,6 @@ function viewHome() {
       <div class="row" style="justify-content:flex-end;align-self:end">${pf.ghin ? `<button class="ghost" data-act="checkGhin" data-g="${esc(pf.ghin)}">Check on GHIN</button>` : ''}<a class="btn ghost" href="#handicap">Handicap</a><a class="btn" href="#account">${pf.index == null ? 'Add My Index' : 'Update'}</a></div>
     </section>
 
-    ${leaderCard}
-
     ${roundCard}
 
     <section class="card">
@@ -123,6 +122,10 @@ function viewHome() {
         <div class="tile"><b>${thisYear}</b><span>Rounds in ${yr}</span></div>
       </div>
     </section>
+
+    ${leaderCard}
+
+    ${afterBoard}
 
     <section class="card">
       <div class="row"><h2 style="margin:0">Recent Scores</h2><a class="btn ghost end" href="#rounds">All Rounds</a></div>

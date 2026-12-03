@@ -20,7 +20,7 @@ const dump=(D,n)=>fs.writeFileSync(SHOTS+'_shot_'+n+'.html','<!doctype html>'+D.
 const signIn=async(D,e)=>{ D.d.querySelector('#acEmail').value=e; D.d.querySelector('#acPass').value='golf123'; const c2=D.d.querySelector('#acPass2'); if(c2) c2.value='golf123'; if(D.d.querySelector('#acFirst')){ D.d.querySelector('#acFirst').value='Dan'; D.d.querySelector('#acLast').value='Test'; } await D.sub('#authForm'); await wait(400); };
 // --- tee time boxes keep focus
 const A=device('alex'); await wait(120); await signIn(A,'alex@example.com');
-A.w.location.hash='#round'; await wait(60); await A.click('[data-act=discardRound]'); await A.click('[data-act=discardRound]'); A.w.location.hash='#home'; await wait(80);
+A.w.location.hash='#round'; await wait(60); await A.click('[data-act=discardRound]'); await A.click('[data-act=discardRound]'); A.w.location.hash='#round'; await wait(80);
 await A.click('[data-act=newPlan]');
 const dt=A.d.querySelector('#scDate'); dt.focus(); dt.value='2026-12-12'; dt.dispatchEvent(new A.w.Event('change',{bubbles:true})); await wait(100);
 console.log('date box same element:', A.d.querySelector('#scDate')===dt, '| focused:', A.d.activeElement===dt, '| next disabled:', A.d.querySelector('.stepnav .pri').disabled, '|', A.T('#whenSum')[0]);
@@ -49,7 +49,7 @@ console.log('alex group:', A.T('#groups-card .gname small').join(' | '));
 dump(A,'groups');
 A.w.location.hash='#round'; await wait(100);
 await A.click('[data-act=planDone]',100).catch(()=>{});
-A.w.location.hash='#home'; await wait(80); await A.click('[data-act=newDraft]');
+A.w.location.hash='#round'; await wait(80); if (A.d.querySelector('[data-act=playCancel]')) await A.click('[data-act=playCancel]'); await A.click('[data-act=newDraft]');
 console.log('players step group buttons:', A.T('.grouppick button').join(','));
 await A.click('[data-act=grAddPlay]'); const notice = A.T('.warn').find(t => /friend/.test(t)); await walkTo(A.d, A.w, 'tees');
 console.log('playing after group:', A.T('.teerow:not(.everyone) .teewho b').join(', '), '| notice:', notice);
