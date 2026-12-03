@@ -68,3 +68,12 @@ After the first visit it opens and keeps scoring even with no signal; it syncs a
 ## Data credits
 
 Course data from [OpenGolfAPI](https://opengolfapi.org), © OpenStreetMap contributors, licensed under ODbL 1.0. Course ratings are community data, so check them against the course scorecard.
+
+## iPhone app (Capacitor)
+
+The iPhone app is a native shell (in `ios/`) that loads the live site, so website updates reach the app without a new App Store release. It needs a Mac with Xcode and Node 24 or newer.
+
+    npm install
+    npm run ios      # copies the config into the Xcode project and opens it
+
+In Xcode: pick your iPhone at the top, set your Apple ID under Signing & Capabilities, and press Run.

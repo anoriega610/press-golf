@@ -4,3 +4,6 @@ supabase/
 .github/
 README.md
 tools/
+ios/
+www/
+capacitor.config.json

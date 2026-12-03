@@ -1,0 +1,13 @@
+{
+  "appId": "com.anoriega.strokes",
+  "appName": "Strokes",
+  "webDir": "www",
+  "server": {
+    "url": "https://strokes-golf-games.vercel.app",
+    "allowNavigation": ["strokes-golf-games.vercel.app"]
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#0B2E22"
+  }
+}
