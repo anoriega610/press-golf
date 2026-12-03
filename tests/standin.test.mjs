@@ -28,7 +28,7 @@ A.w.location.hash = '#round'; await wait(100); await walkTo(A.d, A.w, 'players')
 await A.click('[data-act=addPlayer]', 100);
 const nmIn = [...A.d.querySelectorAll('input[data-k=name]')].find(i => !i.disabled && !i.value || /Player/.test(i.value));
 nmIn.value = 'Nick'; nmIn.dispatchEvent(new A.w.Event('change', { bubbles: true })); await wait(100);
-console.log('stand-in tag:', A.T('.chip').filter(t => t === 'Stand-in').length, '| editor box off until they join:', A.d.querySelector('[data-editor]')?.disabled);
+console.log('stand-in tag:', A.T('.chip').filter(t => t === 'Stand-in').length, '| editor box off until they join:', !A.d.querySelector('[data-editor]') && !!A.d.querySelector('.editchk.muted'));
 dump(A, 'standin_players');
 await A.click('[data-act=shareLink][data-k=join]', 500); const url = shared.pop().match(/https:\S+/)[0];
 await walkTo(A.d, A.w, 'start'); await A.click('[data-act=startRound]', 300);

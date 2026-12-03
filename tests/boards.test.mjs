@@ -24,7 +24,7 @@ await wait(150); d.querySelector('#acEmail').value = 'alex@example.com'; d.query
 d.querySelector('#authForm').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })); await wait(700);
 // Alex plays 18 with Nick: birdies on holes 1 and 2, par everywhere else
 w.location.hash = '#round'; await wait(100); await walkTo(d, w, 'players');
-d.querySelector('#friendPick').value = 'u-nick'; await click('[data-act=addFriend]', 150);
+{ const fb = d.querySelector('[data-friendplay="u-nick"]'); fb.checked = true; fb.dispatchEvent(new w.Event('change', { bubbles: true })); await wait(150); }
 await walkTo(d, w, 'start'); await click('[data-act=startRound]');
 for (let h = 0; h < 18; h++) { if (h < 2) { const me = [...d.querySelectorAll('.prow')].find(r => /Alex/.test(r.textContent)); me.querySelector('[data-act=sc][data-d="-1"]').click(); await wait(10); } d.querySelector('[data-act=go][data-fill]').click(); await wait(10); }
 await click('[data-act=finishRound]', 400);

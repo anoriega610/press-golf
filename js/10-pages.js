@@ -44,7 +44,7 @@ function viewTerms() {
   <p>By using ${A} you agree to these terms. If you don't agree, please don't use the app.</p>
   <h2>What ${A} Does</h2>
   <p>${A} keeps score, runs golf side games, and shows who owes whom so your group can settle up. It's for friendly games between people who know each other.</p>
-  <h2>No Real-money Gambling Service</h2>
+  <h2>No Real-Money Gambling Service</h2>
   <p>${A} never holds, transfers or guarantees money, and it isn't a betting or gambling service. Any money you settle is between you and the other players, paid through services like Venmo under their own terms. You're responsible for following the laws where you live and play, and you must be 18 or older to use ${A}.</p>
   <h2>Handicaps and Scores</h2>
   <p>Handicap figures in ${A} are estimates for friendly games. Your official Handicap Index comes from the USGA's GHIN system. Game results depend on the scores entered; check them with your group before settling up.</p>
@@ -265,7 +265,7 @@ function viewPlayer() {
   const rows = canSee ? playerRounds(id) : [], full = rows.filter(r => r.holes >= 18 && r.score != null);
   const avg = full.length ? full.reduce((a, r) => a + r.score, 0) / full.length : null, best = full.length ? full.reduce((a, r) => r.score < a.score ? r : a) : null;
   const tally = xs => Object.entries(xs.reduce((m, x) => (m[x] = (m[x] || 0) + 1, m), {})).sort((a, b) => b[1] - a[1]);
-  const courses = tally(rows.map(r => r.course).filter(Boolean)), games = tally(rows.flatMap(r => r.games));
+  const courses = tally(rows.map(r => r.course).filter(Boolean)), games = tally(rows.flatMap(r => r.games.map(canonGame)));
   const money = rows.reduce((a, r) => a + (r.money || 0), 0), last5 = full.slice(0, 5);
   const stat = (v, l) => `<div class="pstat"><b>${v}</b><span>${l}</span></div>`;
   const bars = (list, unit) => list.length ? `<ul class="pbars">${list.slice(0, 5).map(([k, n]) => `<li><span>${esc(k)}</span><span class="pbar"><i style="width:${Math.round(n / list[0][1] * 100)}%"></i></span><b>${n}</b></li>`).join('')}</ul>` : `<p class="hint">No ${unit} yet.</p>`;

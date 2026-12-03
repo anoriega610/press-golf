@@ -182,14 +182,14 @@ function withShared(fn) {
 }
 const setupPart = st => { const c = JSON.parse(JSON.stringify(st)); ['scores', 'wolf', 'picks', 'hole', 'liveId', 'shareCode', 'codes'].forEach(k => delete c.round[k]); return JSON.stringify(c); };
 const cellsOf = r => JSON.parse(JSON.stringify({ scores: r.scores || {}, wolf: r.wolf || {}, picks: r.picks || {} }));
-const SCORE_ACTS = new Set(['sc', 'scPar', 'go', 'wolf', 'bbb', 'grp', 'rmode', 'liveMode', 'venmo', 'joinByCode', 'joinAfterSignup', 'liveSummary', 'sharedDismiss']);
+const SCORE_ACTS = new Set(['sc', 'scPar', 'go', 'catchUpOpen', 'catchUpClose', 'catchUpSave', 'catchUpPar', 'wolf', 'bbb', 'grp', 'rmode', 'liveMode', 'venmo', 'joinByCode', 'joinAfterSignup', 'liveSummary', 'sharedDismiss']);
 const HOST_ONLY = new Set(['finishRound', 'discardRound', 'newRound', 'startRound', 'shareLink', 'searchCourse', 'pickRemote', 'addFriend', 'frToRound', 'saveCourse', 'forgetCourse', 'postRound', 'copy']);
 // Every click and change goes through here: normal on your own round, redirected on a shared one
 function sharedWrap(e, fn) {
   const role = route() === 'live' ? sharedRole() : 'view';
   if (role === 'view') {                  // your own round: send score cells up if it's live
     const b = e.type === 'click' ? e.target.closest('[data-act]') : null;
-    if (!b || !['sc', 'scPar', 'go', 'wolf', 'bbb'].includes(b.dataset.act) || !R().liveId || !cloud.user) return fn(e);   // 'go' can keep par for everyone
+    if (!b || !['sc', 'scPar', 'go', 'wolf', 'bbb', 'catchUpSave', 'catchUpPar'].includes(b.dataset.act) || !R().liveId || !cloud.user) return fn(e);   // 'go' can keep par for everyone
     const before = cellsOf(R()); fn(e); sendCells(hostSync, before, R(), () => R().codes?.edit, R().liveId); return;
   }
   if (!e.target.closest('#view')) return fn(e);   // header and tabs still act on your own data

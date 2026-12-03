@@ -31,7 +31,7 @@ function clearLeftoverSample(st) {
 // opens with ?demo=1 in the address, handy for showing the app off.)
 function freshState(demo) {
   if (!demo) {
-    const round = { playing: ['p1'], allowance: 100, offLow: true, games: [newGame('skins'), newGame('nassau')], scores: { p1: HOLES.map(() => null) }, wolf: {}, hole: 0, started: false };
+    const round = { playing: ['p1'], allowance: 100, offLow: true, games: [], scores: { p1: HOLES.map(() => null) }, wolf: {}, hole: 0, started: false };
     applyCourse(round, findCourse('153d9fce') || BLANK_COURSE); round.noCourse = true;
     return { v: 2, meId: 'p1', sample: false, myCourses: [], rounds: [],
       profile: { name: '', username: '', venmo: '', ghin: '', index: null, updatedAt: 0 },

@@ -29,6 +29,7 @@ function onChange(e) {
   else if (d.cupf) { const v2 = el.value.trim().slice(0, 30); if (d.cupf === 'name') S.cup.name = v2 || 'Ryder Cup'; else S.cup.names[d.cupf === 'n1' ? 0 : 1] = v2 || (d.cupf === 'n1' ? 'Team 1' : 'Team 2'); }
 
   else if (d.cupm) { const m = S.cup.rounds[+d.r].matches[+d.cupm]; m[d.side][+d.slot] = el.value; }
+  else if (d.friendplay) { if (v) { addFriendToGame(d.friendplay); inviteFriends([d.friendplay]); } }
   else if (d.play) { r.playing = S.players.map(p => p.id).filter(id => id === d.play ? v : r.playing.includes(id)); if (v) placeNew(d.play); else if (r.event === 'cup' && S.cup) delete S.cup.side[d.play]; }
   else if (d.p) { const p = P(d.p);
     if (d.k === 'index') { const n = parseFloat(String(v).replace('+', '')); p.index = isNaN(n) ? 0 : Math.min(54, String(v).trim().startsWith('+') ? -Math.abs(n) : n); }
@@ -183,7 +184,14 @@ function onClick(e) {
     return socialAction('remove', d.fid); }
   if (d.act === 'install') { installPrompt?.prompt(); installPrompt?.userChoice.finally(() => { installPrompt = null; render(); }); return; }
   switch (d.act) {
-    case 'addPlayer': { const id = uid(); S.players.push({ id, name: 'Player ' + (S.players.length + 1), index: 18, venmo: '' }); r.playing.push(id); r.scores[id] = HOLES.map(() => null); placeNew(id); break; }
+    case 'addPlayer': { const id = uid(); S.players.push({ id, name: '', index: 18, venmo: '' }); r.playing.push(id); r.scores[id] = HOLES.map(() => null); placeNew(id); pEdit = id; render(); setTimeout(() => $('#pn-' + id)?.focus(), 30); return; }
+    case 'catchUpOpen': catchUpOpen = d.p; render(); return;
+    case 'catchUpClose': catchUpOpen = null; render(); return;
+    case 'catchUpSave': case 'catchUpPar': { const a = r.scores[d.p] ||= HOLES.map(() => null);
+      document.querySelectorAll('.catchup [data-cu]').forEach(inp => { const h = +inp.dataset.cu, v = parseInt(inp.value, 10);
+        if (d.act === 'catchUpPar') a[h] = r.pars[h]; else if (v >= 1 && v <= 15) a[h] = v; });
+      catchUpOpen = null; break; }
+    case 'pEdit': pEdit = pEdit === d.id ? null : d.id; render(); return;
     case 'delPlayer': S.players = S.players.filter(p => p.id !== d.id); r.playing = r.playing.filter(i => i !== d.id); delete r.scores[d.id];
       if (r.team) delete r.team[d.id]; if (r.group) delete r.group[d.id]; if (S.cup) delete S.cup.side[d.id]; r.games.forEach(g => { if (g.who) g.who = g.who.filter(i => i !== d.id); }); break;
     case 'addGame': { if (r.games.some(x => x.type === (d.t || $('#addType')?.value))) return;   // each game once

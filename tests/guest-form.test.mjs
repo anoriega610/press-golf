@@ -27,5 +27,5 @@ console.log('after refreshes: name =', JSON.stringify(nm2.value), '| ghin =', J.
 nm2.value='Jack'; J.d.querySelector('#jnLast').value='Ryan'; await J.sub('#joinForm'); console.log('jack:', J.T('main h2')[0]);
 await wait(9000);
 const jp=A.local().players.find(p=>p.name==='Jack Ryan'); console.log('host has Jack ghin:', jp?.ghin, '| on:', A.T('.wizhead h1')[0], '| check button:', A.T('[data-act=checkGhin]').join(','));
-await A.click('[data-act=step][data-s=players]'); console.log('check button:', A.T('[data-act=checkGhin]').join(',')); await A.click('[data-act=checkGhin]'); console.log('note:', A.T('main .hint').find(t=>/Golfer Lookup/.test(t)));
+await A.click('[data-act=step][data-s=players]'); await A.click(`[data-act=pEdit][data-id="${jp.id}"]`); console.log('check button:', A.T('[data-act=checkGhin]').join(',')); await A.click('[data-act=checkGhin]'); console.log('note:', A.T('main .hint').find(t=>/Golfer Lookup/.test(t)));
 console.log('ERRORS:', errs); process.exit(0);

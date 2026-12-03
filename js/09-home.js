@@ -96,7 +96,7 @@ function viewHome() {
   const season = sum(mine.map(o => o.p.money)), up = mine.filter(o => o.p.money > 0).length;
   const used = new Set(calc.used), pf = prof();
   // most-played games across your finished rounds
-  const gameCount = {}; (S.rounds || []).forEach(x => (x.games || []).forEach(g => { gameCount[g] = (gameCount[g] || 0) + 1; }));
+  const gameCount = {}; (S.rounds || []).forEach(x => (x.games || []).forEach(g => { g = canonGame(g); gameCount[g] = (gameCount[g] || 0) + 1; }));
   const topGames = Object.entries(gameCount).sort((a, b) => b[1] - a[1]).slice(0, 3);
   // the leaderboard: GHIN index, most birdies, lowest gross, lowest net
   const leaderCard = cloud.user ? leaderboardCard(pf.name || name) : '';

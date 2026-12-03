@@ -5,6 +5,8 @@
 import { spawn } from 'child_process'; import fs from 'fs'; import { fileURLToPath } from 'url';
 const DIR = fileURLToPath(new URL('.', import.meta.url));
 const EXPECT = {
+  'late-add': [/list rows: Alex You \/ Jack Ryan/, /on hole: 4/, /mid-round hint: true/, /catch-up line: Kim Lee joined late: holes 1–3 to fill in\./, /boxes: 3/,
+    /kim scores: 5,4,-/, /still to fill: Kim Lee joined late: hole 3 to fill in\./, /after par fill: 5,4,\d \| card gone: true/],
   'play-round': [/scorecard rows: 6/, /finish button: true/, /after finish -> hash: #summary/],
   'invite-join': [/jack: You're in ✓/, /nick after signing in: #live \| You're in ✓/, /pat: You're in ✓/, /sam after signup: #live \| You're in ✓/,
     /nick linked to his account: true/, /started on server: true/, /next round playing: Alex \| Jack still saved: false \| Nick still saved: true/],
@@ -13,7 +15,7 @@ const EXPECT = {
     /Step 3 of 6 — Where Are You Playing\?/, /Step 4 of 6 — Pick Everyone's Tees/, /everyone set: Green \(M\), Green \(M\), Green \(M\), Green \(M\)/,
     /Step 5 of 6 — Singles or Teams\?/, /Step 6 of 6 — Pick Your Games/, /2 players after tees: Step 5 of 5 — Pick Your Games/, /strokes summary: Strokes summary \| allowance control: true/],
   'guest-form': [/name = "Jac" \| ghin = 1234567 \| focused: true \| caret: 3 \| page redrew: true/, /jack: You're in ✓/, /check button: Check GHIN 1234567/],
-  'schedule-invite': [/vote shortlist: Skins, Wolf, Hi-Lo/, /jack vote card: Vote on the Games \| Skins, Wolf, Hi-Lo/, /jack voted: Vote saved ✓/, /host tally: 2 votes so far: Skins 2 · Hi-Lo 1/, /vote on games step: The Group Voted \| Skins 2 · Hi-Lo 1 \| Add Hi-Lo/, /games after vote: skins,nassau,wolf,hilo \| Top picks added ✓/, /Step 3 of 3 — Invite your group/, /host invite going: Alexyou, Jack Ryan, Kim Lee \| out: Can't make it: Sam Fox/, /playing: Alex, Jack Ryan, Kim Lee/, /home again: Edit setup/, /playing line: true/],
+  'schedule-invite': [/vote shortlist: Skins, Wolf, Hi-Lo/, /jack vote card: Vote on the Games \| Skins, Wolf, Hi-Lo/, /jack voted: Vote saved ✓/, /host tally: 2 votes so far: Skins 2 · Hi-Lo 1/, /vote on games step: The Group Voted \| Skins 2 · Hi-Lo 1 \| Add Skins, Hi-Lo/, /games after vote: skins,hilo \| Top picks added ✓/, /Step 3 of 3 — Invite your group/, /host invite going: Alexyou, Jack Ryan, Kim Lee \| out: Can't make it: Sam Fox/, /playing: Alex, Jack Ryan, Kim Lee/, /home again: Edit setup/, /playing line: true/],
   'groups': [/date box same element: true \| focused: true/, /time box same element: true \| focused: true \| next disabled: false/, /nick after join: Alex, Nick/,
     /dan after sign in: #social \| You're in Saturday Foursome\. \| members: Alex, Dan Test, Nick/, /playing after group: Alex, Nick \| notice: Added 1 friend\. Dan Test isn't your friend yet/],
   'rounds-delete': [/reminders scheduled: 4h,12h,24h \| You owe .* Mark it paid in Strokes\./, /detail: true \| group: 4 \| sections: The Group, Games, Settle Up \| settle: 3 of 3 open/, /marked paid: Paid ✓ \| server mark: true \| reminders cleared: true/,
@@ -39,7 +41,7 @@ const EXPECT = {
   'favorites': [/empty favorites: Tap ☆ Favorite/, /favorites: Wolf, Hi-Lo \| hi-lo star: ★Favorite true \| jump chip: ★ Favorites/, /after unstar: Wolf$/m,
     /course starred: ★Favorite \| quick picks: Omni La Costa – Champions \(South\) \| select group: ★ Favorites/, /games step first picks: (✓ )?Wolf/,
     /quick pick: Park Hyatt Aviara -> Omni La Costa – Champions \(South\)/, /saved: \["hilo","wolf"\] \| true/],
-  'cup-par': [/hole 1 start: Alex par:4\/Par\?\(unsaved\) ; Nick par:4\/Par\?\(unsaved\)/, /after taps: Alex birdie:3\/−1 · Birdie ; Nick dbl:6\/\+2 · Double ; Jordan par:4\/Par ; Chris par:4\/Par\?\(unsaved\)/,
+  'cup-par': [/hole 1 start: Alex par:4\/Par\(unsaved\) ; Nick par:4\/Par\(unsaved\)/, /after taps: Alex birdie:3\/−1 · Birdie ; Nick dbl:6\/\+2 · Double ; Jordan par:4\/Par ; Chris par:4\/Par\(unsaved\)/,
     /hole 1 saved: 3,6,4,4 \| now on hole: Hole 2/, /eagle: Alex eagle:2\/−2 · Eagle/, /hole 2 after just looking: 2,–,–,–/, /card marks: birdie3 eagle2 dbl6 par4/,
     /cup step: cup \| rounds: Round 1, Round 2, Round 3 \| course pickers: 3/, /added: Round 1, Round 2, Round 3, Round 4/, /cut popup: Cut round 3\?/, /after cut: Round 1, Round 2, Round 3 \| round 2 course: true/,
     /round 1 plays its course: true/, /cup round live: .* \| edit button: Edit Cup/, /editing: Edit the Ryder Cup \| steps: Step 1 of 1 .* \| live round locked: Being played now \| cut buttons: 2 \| team buttons off: true/,

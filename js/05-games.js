@@ -164,7 +164,7 @@ const GAMES = {
     }
   },
   medal: {
-    name: 'Stroke play pot', stake: 10, unit: '$ buy-in each', min: 2, max: 16, col: 'Score',
+    name: 'Stroke Play Pot', stake: 10, unit: '$ buy-in each', min: 2, max: 16, col: 'Score',
     blurb: 'Everyone puts in the buy-in. Lowest 18-hole total takes the pot; ties split it.',
     opts: [{ k:'net', label:'Use net scores', def:true }],
     run(c, g) {
@@ -182,7 +182,7 @@ const GAMES = {
     }
   },
   bestball: {
-    name: 'Best ball, 2 v 2', stake: 10, unit: '$ per player', min: 4, max: 4, col: 'Team', teams: 'pairs', group: true, team: true,
+    name: 'Best Ball, 2 v 2', stake: 10, unit: '$ per player', min: 4, max: 4, col: 'Team', teams: 'pairs', group: true, team: true,
     blurb: 'Two-player teams. The better net score on each team counts; win more holes than the other team to win the match.',
     opts: [{ k:'teams', label:'Teams', type:'teams', def:null }],
     run(c, g) {
@@ -227,7 +227,7 @@ const GAMES = {
     }
   },
   match: {
-    name: 'Match play (singles)', stake: 10, unit: '$ for the match', min: 2, max: 2, col: 'Match', group: true,
+    name: 'Match Play (Singles)', stake: 10, unit: '$ for the match', min: 2, max: 2, col: 'Match', group: true,
     blurb: 'One on one, hole by hole. Lower score wins the hole; most holes won takes the match. The higher handicap gets the difference in strokes. Ends early once someone is up more holes than are left (e.g. 3 & 2).',
     opts: [{ k:'net', label:'Use handicap strokes', def:true }],
     run(c, g) {
@@ -332,7 +332,7 @@ const GAMES = {
     }
   },
   teambb: {
-    name: 'Team best ball', stake: 10, unit: '$ buy-in each', min: 4, max: 16, col: 'Score', teams: 'any', team: true,
+    name: 'Team Best Ball', stake: 10, unit: '$ buy-in each', min: 4, max: 16, col: 'Score', teams: 'any', team: true,
     blurb: 'Every team counts its best net score on each hole (or its 2 best). Lowest team total after 18 takes the pot; ties split it. Works for 2 to 4 teams of any size.',
     opts: [{ k:'two', label:'Count the 2 best balls on each team', def:false }],
     run(c, g) {
@@ -362,7 +362,7 @@ const GAMES = {
     }
   },
   ryder: {
-    name: 'Team matches (one round)', hidden: true, stake: 20, unit: '$ per player, winning team vs losing team', min: 2, max: 16, col: 'Points', teams: 'two', team: true,
+    name: 'Team Matches (One Round)', hidden: true, stake: 20, unit: '$ per player, winning team vs losing team', min: 2, max: 16, col: 'Points', teams: 'two', team: true,
     blurb: 'Two teams. In each group, players from each team are paired off in singles match play (net). A match win is 1 point, a halve ½. The team with more points wins.',
     opts: [{ k:'net', label:'Use handicap strokes', def:true }],
     run(c, g) {
@@ -384,9 +384,9 @@ const GAMES = {
    S.cup = { name, names:[team 1, team 2], side:{playerId: 1|2}, rounds:[{ fmt, size, win, halve, allow, matches:[{a:[ids], b:[ids]}], result }] }
    Each round is played as a normal round with one "cup" game; finishing it records the points. */
 const CUP_FORMATS = {
-  singles:    { name: 'Singles match play', size: 1, allow: 100, how: 'One on one, net match play. The higher handicap gets the difference in strokes.' },
-  fourball:   { name: 'Four-ball (best ball)', size: 2, allow: 90, how: '2 v 2. Everyone plays their own ball; the better net score of each pair counts on each hole. Strokes are given off the lowest player in the match.' },
-  foursomes:  { name: 'Foursomes (alternate shot)', size: 2, allow: 50, one: true, how: '2 v 2 with one ball per pair; partners take turns hitting. The pair\'s handicap is a share of their combined handicaps (50% is standard). One score per pair.' },
+  singles:    { name: 'Singles Match Play', size: 1, allow: 100, how: 'One on one, net match play. The higher handicap gets the difference in strokes.' },
+  fourball:   { name: 'Four-Ball (Best Ball)', size: 2, allow: 90, how: '2 v 2. Everyone plays their own ball; the better net score of each pair counts on each hole. Strokes are given off the lowest player in the match.' },
+  foursomes:  { name: 'Foursomes (Alternate Shot)', size: 2, allow: 50, one: true, how: '2 v 2 with one ball per pair; partners take turns hitting. The pair\'s handicap is a share of their combined handicaps (50% is standard). One score per pair.' },
   scramble:   { name: 'Scramble', size: 2, allow: null, one: true, how: '2 v 2. Both hit, pick the best shot, both play from there. Pair handicap: 35% of the low player plus 15% of the high (USGA guidance). One score per pair.' },
   stableford: { name: 'Stableford', size: 1, allow: 100, pts: true, how: 'Each side scores net Stableford points (bogey 1, par 2, birdie 3, eagle 4). Most points over 18 wins the match. As pairs, the better score on each hole counts.' },
   modstable:  { name: 'Modified Stableford', size: 1, allow: 100, pts: true, mod: true, how: 'PGA Tour points (eagle 5, birdie 2, par 0, bogey −1, double bogey or worse −3), net. Most points over 18 wins the match. As pairs, the better score on each hole counts.' },
@@ -426,7 +426,7 @@ function cupMatch(c, m, o) {
       : `${nm(lead)} ${over ? 'win ' + (closed || Math.abs(up) + ' up') : Math.abs(up) + ' up thru ' + played} (v ${nm(lead === 'a' ? 'b' : 'a')})` };
 }
 GAMES.cup = {
-  name: 'Ryder Cup round', stake: 0, unit: 'points', min: 1, max: 16, col: 'Points', team: true, hidden: true,
+  name: 'Ryder Cup Round', stake: 0, unit: 'points', min: 1, max: 16, col: 'Points', team: true, hidden: true,
   blurb: 'A round of your Ryder Cup. Set it up from Play → Ryder Cup.', opts: [],
   run(c, g) {
     const o = g.opts, log = []; let pa = 0, pb = 0, open = 0;
@@ -455,4 +455,5 @@ function runAll(c) {
   });
   return { results, totals };
 }
-
+// Game names were title-cased in Dec 2026; rounds saved before that use the old capitals
+const canonGame = n => { const k = Object.keys(GAMES).find(k => GAMES[k].name.toLowerCase() === String(n).toLowerCase()); return k ? GAMES[k].name : n; };

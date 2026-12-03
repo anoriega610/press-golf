@@ -68,30 +68,8 @@ function viewSetup() {
     </div>`}`}
     <p class="hint">${COURSES.length ? `${COURSES.length} San Diego-area courses built in. ` : ''}Course list from <a href="https://opengolfapi.org" target="_blank" rel="noopener">OpenGolfAPI</a>, course data © OpenStreetMap contributors (ODbL). It's community data, so check it against the scorecard. Not found? Choose "Not listed" and type it in, then save it to My courses.</p>
   </section>`;
-  const playersCard = `
-  <section class="card">
-    <h2>Players</h2>
-    <table class="stack">
-      <thead><tr><th>Playing</th><th>Name</th><th>Handicap index</th><th>Venmo username</th><th></th></tr></thead>
-      <tbody>${S.players.map(p => { const on = r.playing.includes(p.id); return `<tr>
-        <td><input type="checkbox" id="pl-${p.id}" data-play="${p.id}" ${on ? 'checked' : ''} aria-label="${esc(p.name)} is playing"></td>
-        <td><input id="pn-${p.id}" data-p="${p.id}" data-k="name" value="${esc(p.name)}" aria-label="Name" ${p.id === S.meId ? 'disabled' : ''}>${p.id === S.meId ? '<a class="chip good" style="margin-top:4px;text-decoration:none" href="#account">You · edit in Account</a>' : ''}${p.friendId ? `<span class="chip good" style="margin-top:4px">${(() => { const m = social.members.find(x => x.user_id === p.friendId); return m ? (m.status === 'joined' ? 'Joined' : m.status === 'declined' ? 'Declined' : 'Invite sent') : 'Friend'; })()}</span>` : p.id !== S.meId && on ? '<span class="chip" style="margin-top:4px" title="They can take over this spot by opening your invite link">Stand-in</span>' : ''}
-          ${on && p.id !== S.meId ? `<label class="chk editchk"><input type="checkbox" data-editor="${p.id}" ${(r.editors || []).includes(p.id) ? 'checked' : ''} ${p.friendId ? '' : 'disabled'}> Allowed to edit scores${p.friendId ? '' : ' <small>(needs their account)</small>'}</label>` : ''}</td>
-        <td><input id="pi-${p.id}" data-p="${p.id}" data-k="index" ${p.id === S.meId ? 'disabled' : ''} inputmode="decimal" value="${showIdx(p.index)}" aria-label="Handicap index">${p.ghin && p.id !== S.meId ? `<button class="linkish" style="margin-top:4px" data-act="checkGhin" data-g="${esc(p.ghin)}">Check GHIN ${esc(p.ghin)}</button>` : ''}</td>
-        <td><input id="pv-${p.id}" data-p="${p.id}" data-k="venmo" ${p.id === S.meId ? 'disabled' : ''} placeholder="@username" value="${esc(p.venmo)}" aria-label="Venmo username"></td>
-        <td><button class="ghost" data-act="delPlayer" data-id="${p.id}" aria-label="Remove ${esc(p.name)}">Remove</button></td></tr>`; }).join('')}
-      </tbody>
-    </table>
-    <div class="row" style="margin-top:12px">
-      ${friendPicker()}
-      <button data-act="addPlayer">+ Add Player</button>
-    </div>
-    <p class="hint">No need to wait on anyone: add a friend by name now and they're a <b>stand-in</b>. When they open your invite link, they take over that spot, scores and all. Tick <b>Allowed to edit scores</b> for anyone with an account and they can enter scores from their phone too.</p>
-    <p class="hint">Enter each player's handicap index from the GHIN app, <a href="https://www.ghin.com/" target="_blank" rel="noopener">ghin.com</a> or 18Birdies. Use + for plus handicaps.</p>
-    ${ghinNote && route() === 'round' ? `<p class="hint">${ghinNote}</p>` : ''}
-  </section>
-
-  </section>`;
+  // Who's playing: one list of you, your friends and people you've played with. Tap to pick.
+  const playersCard = playersList(r);
   if (fewPlayers() && r.teamMode === 'teams' && R().event !== 'cup') { r.teamMode = 'singles'; fixGames(); }   // 1-2 players: always singles
   const STEPS = steps(), step = STEPS.includes(setupStep) ? setupStep : STEPS[0], idx = STEPS.indexOf(step);
   if (R().event === 'cup' && (step === 'tees' || step === 'pairings') && !isStarted()) syncCupCourse();
@@ -151,7 +129,7 @@ const stepSub = k => ({ when: 'Enter the tee time you booked. Next you pick the 
 function stepBlock(k, c) {
   if (k === 'course') return R().noCourse ? 'Pick a course to continue.' : !R().courseId && !String(R().courseName || '').trim() ? 'Give the course a name.' : '';
   if (k === 'when') return !R().sched?.date || !R().sched?.time ? 'Pick a date and tee time.' : '';
-  if (k === 'players') return c.ids.length < 2 ? 'Add at least 2 players.' : '';
+  if (k === 'players') return c.ids.length < 2 ? 'Add at least 2 players.' : c.ids.some(i => !String(P(i)?.name || '').trim()) ? 'Give every player a name.' : '';
   if (k === 'teams' && R().teamMode === 'teams' && c.ids.some(i => !teamOf(i))) return 'Put every player on a team.';
   if (k === 'cup' && S.cup && [1, 2].some(t => !cupPlayers().some(i => cupSideOf(i, t)))) return 'Each team needs at least one player.';
   return '';
@@ -184,7 +162,7 @@ function newPlan() {
   stashPlan();
   S.round = cleanRound({ planId: uid(), sched: { view: 'invite', date: '', time: '', at: null, gap: 10, notes: '', tz: Intl.DateTimeFormat().resolvedOptions().timeZone } });
   S.round.playing = P(S.meId) ? [S.meId] : S.round.playing.slice(0, 1);   // an invite starts with just you; people add themselves
-  S.round.team = {}; S.round.group = {}; S.round.games.forEach(g => { g.who = []; });
+  S.round.team = {}; S.round.group = {}; S.round.games = [];
   S.liveSync = null; plans().push({ id: R().planId, round: JSON.parse(JSON.stringify(R())) });
   editing = false; setupStep = 'when';
 }
@@ -193,7 +171,7 @@ function newDraft() {
   stashPlan();
   S.round = cleanRound(); const r = S.round;
   r.playing = P(S.meId) ? [S.meId] : r.playing.slice(0, 1); r.scores = {}; r.playing.forEach(i => r.scores[i] = HOLES.map(() => null));
-  r.team = {}; r.group = {}; r.teamsManual = false; r.leagueId = null; r.games.forEach(g => { g.who = []; });
+  r.team = {}; r.group = {}; r.teamsManual = false; r.leagueId = null; r.games = [];   // games start blank
   r.drafting = true; S.liveSync = null; editing = false; setupStep = 'players';
 }
 // Play Again: same group, course and games as the last round, ready to review and start
@@ -371,6 +349,49 @@ function inviteCard() {
     ${roundLinkErr ? `<p class="warn">${esc(roundLinkErr)}</p>` : ''}` : '<a class="btn pri" href="#account">Sign In to Send Links</a>'}
   </section>`;
 }
+let pEdit = null;   // the player whose details are open for editing
+function playersList(r) {
+  const me = P(S.meId), pf = prof(), mid = isStarted();
+  const fr = id => social.friends.find(f => f.id === id);
+  const savedFriendIds = new Set(S.players.filter(p => p.friendId).map(p => p.friendId));
+  const others = S.players.filter(p => p.id !== S.meId);
+  const picked = others.filter(p => r.playing.includes(p.id)), rest = others.filter(p => !r.playing.includes(p.id));
+  const newFriends = cloud.user && !inShared ? social.friends.filter(f => !savedFriendIds.has(f.id)) : [];
+  const sub = (p, on) => [p.friendId ? (fr(p.friendId) ? 'Friend' : 'Linked account') : on ? '<span class="chip">Stand-in</span>' : '', `Index ${esc(showIdx(p.index))}`, p.venmo ? 'Venmo @' + esc(p.venmo) : ''].filter(Boolean).join(' · ');
+  const missed = p => mid && r.playing.includes(p.id) ? HOLES.filter(h => h < r.hole && (r.scores[p.id] || [])[h] == null).length : 0;
+  const row = p => { const on = r.playing.includes(p.id), open = pEdit === p.id;
+    return `<li class="prow2 ${on ? 'on' : ''}">
+      <label class="ppick"><input type="checkbox" id="pl-${p.id}" data-play="${p.id}" ${on ? 'checked' : ''}><span class="mono" aria-hidden="true">${esc((p.name || '?')[0].toUpperCase())}</span>
+        <span class="pinfo"><b>${esc(p.name)}</b><small>${sub(p, on)}${missed(p) ? ` · <b class="warn-t">${missed(p)} hole${missed(p) === 1 ? '' : 's'} to fill in</b>` : ''}</small></span></label>
+      <button class="linkish" data-act="pEdit" data-id="${p.id}" aria-expanded="${open}">${open ? 'Done' : 'Edit'}</button>
+      ${on && p.friendId ? `<label class="chk editchk"><input type="checkbox" data-editor="${p.id}" ${(r.editors || []).includes(p.id) ? 'checked' : ''}> Allowed to edit scores</label>`
+        : on ? '<span class="editchk muted">Can edit scores once they take this spot with your invite link</span>' : ''}
+      ${open ? `<div class="pedit grid2">
+        <label class="f">Name<input id="pn-${p.id}" data-p="${p.id}" data-k="name" value="${esc(p.name)}" placeholder="First and last name"></label>
+        <label class="f">Handicap index<input id="pi-${p.id}" data-p="${p.id}" data-k="index" inputmode="decimal" value="${showIdx(p.index)}"></label>
+        <label class="f">Venmo username<input id="pv-${p.id}" data-p="${p.id}" data-k="venmo" placeholder="@username" value="${esc(p.venmo)}"></label>
+        <div class="row" style="align-items:flex-end">${p.ghin ? `<button class="ghost" data-act="checkGhin" data-g="${esc(p.ghin)}">Check GHIN ${esc(p.ghin)}</button>` : ''}<button class="ghost danger" data-act="delPlayer" data-id="${p.id}">Remove ${esc(short(p.name))}</button></div></div>` : ''}
+    </li>`; };
+  const friendRow = f => `<li class="prow2"><label class="ppick"><input type="checkbox" data-friendplay="${esc(f.id)}"><span class="mono" aria-hidden="true">${esc((f.display_name || '?')[0].toUpperCase())}</span>
+      <span class="pinfo"><b>${esc(f.display_name || f.username || 'Friend')}</b><small>Friend${f.handicap_index != null ? ` · Index ${esc(showIdx(+f.handicap_index))}` : ''}</small></span></label></li>`;
+  const n = r.playing.length;
+  return `<section class="card">
+    <div class="row"><h2 style="margin:0">Players</h2><span class="chip end">${n} playing</span></div>
+    <p class="hint" style="margin:4px 0 8px">Tick everyone who's playing.${mid ? ' Adding someone mid-round? Tick them here, then fill in the holes they missed on the scorecard.' : ''}</p>
+    <ul class="plist">
+      ${me ? `<li class="prow2 on me"><label class="ppick"><input type="checkbox" data-play="${me.id}" ${r.playing.includes(me.id) ? 'checked' : ''}><span class="mono" aria-hidden="true">${esc((pf.name || me.name || '?')[0].toUpperCase())}</span>
+        <span class="pinfo"><b>${esc(pf.name || me.name)} <span class="chip good">You</span></b><small>Index ${esc(showIdx(pf.index ?? me.index))}${pf.venmo ? ' · Venmo @' + esc(pf.venmo) : ''}</small></span></label><a class="linkish" href="#account">Edit</a></li>` : ''}
+      ${picked.map(row).join('')}
+      ${newFriends.length || rest.length ? `<li class="plsep">${picked.length ? 'Add more' : 'Your people'}</li>` : ''}
+      ${newFriends.map(friendRow).join('')}
+      ${rest.map(row).join('')}
+    </ul>
+    <div class="row" style="margin-top:12px"><button data-act="addPlayer">+ Add Someone New</button>${cloud.user && !social.friends.length ? '<a class="btn ghost" href="#social">+ Find Friends</a>' : ''}
+      ${(social.groups || []).some(g => g.mine === 'joined') && !inShared ? social.groups.filter(g => g.mine === 'joined').map(g => `<button class="ghost" data-act="grAddPlay" data-g="${g.id}">+ ${esc(g.name)}</button>`).join('') : ''}</div>
+    <p class="hint">No need to wait on anyone: add a friend by name and they're a <b>stand-in</b>. When they open your invite link, they take over that spot, scores and all.</p>
+    ${ghinNote && route() === 'round' ? `<p class="hint">${ghinNote}</p>` : ''}
+  </section>`;
+}
 function howCard() {
   const r = R(), n = makeCtx().ids.length, cup = r.event === 'cup', m = isMulti(), multiOk = n >= 6, fourOk = n <= 5, leagues = (social.leagues || []).filter(L => L.mine === 'joined');
   const opt = (v, on, ok, title, text, extra = '') => `<button data-act="pickHow" data-v="${v}" ${extra} class="${on && ok ? 'on' : ''}" ${ok ? '' : 'disabled aria-disabled="true"'}><b>${title}</b><span>${text}</span></button>`;
@@ -443,16 +464,21 @@ function defaultWho(type) {
 }
 function gamesCard(c) {
   const list = Object.entries(GAMES).filter(([, G]) => !G.hidden).map(([k, G]) => ({ k, G, why: whyNot(k) }));
-  const favRank = k => { const i = (S.favGames || []).indexOf(k); return i < 0 ? 999 : i; };
-  const ok = list.filter(x => !x.why).sort((a, b) => favRank(a.k) - favRank(b.k)), no = list.filter(x => x.why);
+  // Favorites first, then games from your recent rounds, then everything else
+  const favs = S.favGames || [], byName = Object.fromEntries(Object.entries(GAMES).map(([k, G]) => [G.name.toLowerCase(), k]));
+  const recent = [...new Set((S.rounds || []).slice(0, 15).flatMap(e => (e.games || []).map(n => byName[String(n).toLowerCase()]).filter(Boolean)))].filter(k => !favs.includes(k));
+  const okAll = list.filter(x => !x.why), no = list.filter(x => x.why);
+  const groups = [['Favorites', okAll.filter(x => favs.includes(x.k)).sort((a, b) => favs.indexOf(a.k) - favs.indexOf(b.k))],
+    ['Recent', okAll.filter(x => recent.includes(x.k)).sort((a, b) => recent.indexOf(a.k) - recent.indexOf(b.k))],
+    [favs.length || recent.length ? 'More Games' : 'All Games', okAll.filter(x => !favs.includes(x.k) && !recent.includes(x.k))]].filter(([, xs]) => xs.length);
   const first = t => t.split(/(?<=\.) /)[0];
   return `<section class="card">
     <h2>Games &amp; Stakes</h2>
-    ${R().games.length ? R().games.map(g => gameSetup(g, c)).join('') : '<p class="hint">No games yet. Pick from the games that fit your setup below.</p>'}
+    ${R().games.length ? R().games.map(g => gameSetup(g, c)).join('') : '<p class="hint">No games picked yet. Tap one below to add it: favorites first, then what you\'ve played lately.</p>'}
   </section>
   <section class="card">
     <div class="row" style="align-items:baseline"><h3>Add a Game</h3><a class="linkish end" href="#discover" data-act="discShow" data-v="games">Game Guide${(S.favGames || []).length ? '' : ': star your favorites'}</a></div>
-    <div class="gpick">${ok.map(x => { const have = R().games.some(g => g.type === x.k); return `<button data-act="addGame" data-t="${x.k}" ${have ? 'disabled aria-disabled="true"' : ''}><b>${have ? '✓ ' : isFav('favGames', x.k) ? '<span class="favstar" aria-label="Favorite">★</span> ' : ''}${x.G.name}${x.G.team ? ' <span class="chip">Team</span>' : ''}</b><span>${have ? 'Added above' : esc(first(x.G.blurb))}</span></button>`; }).join('')}</div>
+    ${groups.map(([title, xs]) => `<h4 class="gpickh">${title === 'Favorites' ? '★ ' : ''}${title}</h4><div class="gpick">${xs.map(x => { const have = R().games.some(g => g.type === x.k); return `<button data-act="addGame" data-t="${x.k}" ${have ? 'disabled aria-disabled="true"' : ''}><b>${have ? '✓ ' : isFav('favGames', x.k) ? '<span class="favstar" aria-label="Favorite">★</span> ' : ''}${x.G.name}${x.G.team ? ' <span class="chip">Team</span>' : ''}</b><span>${have ? 'Added above' : esc(first(x.G.blurb))}</span></button>`; }).join('')}</div>`).join('')}
     ${no.length ? `<details style="margin-top:10px"><summary>Other games (need a different setup)</summary><ul class="live">${no.map(x => `<li><b>${x.G.name}:</b> ${esc(x.why)}</li>`).join('')}</ul></details>` : ''}
   </section>`;
 }
@@ -536,7 +562,7 @@ function playParts() {
       <div><b>${teamOf(i) ? `<span class="tdot t${teamOf(i)}" title="Team ${teamOf(i)}"></span>` : ''}${esc(c.name(i))}</b><small>${rowNote(i, t, h, st, g)}</small></div>
       <button class="step" data-act="sc" data-p="${i}" data-d="-1" aria-label="${esc(c.name(i))}: one better">−</button>
       <button type="button" class="scnum ${g == null ? 'pend' : ''}" data-act="scPar" data-p="${i}" aria-label="${esc(c.name(i))}: ${g == null ? `par ${par}, not saved yet. Tap to keep par` : `${g}, ${toParWord(g, par)}`}">
-        <output aria-live="polite"><span class="mk big ${markKind(g ?? par, par)}">${g ?? par}</span></output><small>${g == null ? 'Par?' : toParWord(g, par)}</small></button>
+        <output aria-live="polite"><span class="mk big ${markKind(g ?? par, par)}">${g ?? par}</span></output><small>${toParWord(g ?? par, par)}</small></button>
       <button class="step" data-act="sc" data-p="${i}" data-d="1" aria-label="${esc(c.name(i))}: one worse">+</button></div>`; }).join('')}
     ${wolves.map(x => { const ids = x.gc.ids, wolf = ids[h % 4], pick = wolfPick(x.g, h); return `<div class="wolf"><b>${esc(c.name(wolf))} is the Wolf.</b> Pick a partner or go alone:
       <div class="row" style="margin-top:8px">${ids.filter(i => i !== wolf).map(i =>

@@ -24,6 +24,19 @@ function playHome() {
   ${upcomingCard()}
   <section class="card"><div class="row"><a class="btn ghost" href="#discover" data-act="discShow" data-v="games">Game Guide</a><a class="btn ghost" href="#discover" data-act="discShow" data-v="courses">Courses</a><a class="btn ghost" href="#rounds">Past Rounds</a></div></section>`;
 }
+// Someone added mid-round: fill in the holes they missed (others' scores are already in)
+let catchUpOpen = null;
+function missedHoles(c, i) { const r = R(); return HOLES.filter(h => h < r.hole && gross(i, h) == null && c.ids.some(j => j !== i && gross(j, h) != null)); }
+function catchUpCard(c) {
+  const vg = curGroup(c), vis = isMulti() && vg !== 'all' ? c.ids.filter(i => groupOf(i) === vg) : c.ids;
+  const late = vis.map(i => ({ i, holes: missedHoles(c, i) })).filter(x => x.holes.length); if (!late.length) return '';
+  const span = hs => { const out = []; hs.forEach(h => { const l = out[out.length - 1]; if (l && l[1] === h - 1) l[1] = h; else out.push([h, h]); }); return out.map(([a, b]) => a === b ? `${a + 1}` : `${a + 1}–${b + 1}`).join(', '); };
+  return `<section class="card catchup">${late.map(({ i, holes }) => catchUpOpen === i ? `<h3 style="margin:0 0 4px">${esc(c.name(i))}: Fill In Missed Holes</h3>
+      <p class="hint" style="margin:0 0 8px">Leave a box empty to skip it for now. Games and money update as soon as you save.</p>
+      <div class="cugrid">${holes.map(h => `<label><span>Hole ${h + 1}<small>Par ${R().pars[h]}</small></span><input type="number" inputmode="numeric" min="1" max="15" data-cu="${h}" placeholder="${R().pars[h]}" aria-label="Hole ${h + 1} score"></label>`).join('')}</div>
+      <div class="row" style="margin-top:10px"><button class="pri" data-act="catchUpSave" data-p="${i}">Save Scores</button><button data-act="catchUpPar" data-p="${i}">Par on Every Hole</button><button class="linkish" data-act="catchUpClose">Later</button></div>`
+    : `<div class="row"><span style="flex:1 1 200px"><b>${esc(c.name(i))}</b> joined late: hole${holes.length === 1 ? '' : 's'} ${span(holes)} to fill in.</span><button class="small" data-act="catchUpOpen" data-p="${i}">Fill In</button></div>`).join('')}</section>`;
+}
 function viewRound() {
   const r = R(), c = makeCtx();
   if (inShared && !isStarted()) return `<section class="card"><h2>${esc(r.courseName)}</h2><p class="hint">The host hasn't started the round yet.</p></section>`;
@@ -32,26 +45,20 @@ function viewRound() {
   if (!c.ids.length) { editing = true; return viewSetup(); }
   const parts = playParts(), done = HOLES.filter(c.done).length, dt = r.tees[r.teeIdx] || r.tees[0];
   const seg = [['enter', 'Scores'], ['card', 'Card'], ['games', 'Games'], ['money', 'Money'], ['strokes', 'Strokes']];
-  const body = roundMode === 'card' ? parts.card : roundMode === 'games' ? gameSheets(c) : roundMode === 'money' ? moneyView() : roundMode === 'strokes' ? strokesView(c) : parts.entry + parts.live;
+  const body = roundMode === 'card' ? parts.card : roundMode === 'games' ? gameSheets(c) : roundMode === 'money' ? moneyView() : roundMode === 'strokes' ? strokesView(c) : catchUpCard(c) + parts.entry + parts.live;
   return `
   <section class="card">
     <div class="rhead"><div><h2 style="margin:0">${esc(r.courseName)}</h2>
-      <p class="hint" style="margin:2px 0 0">${r.leagueId ? `<span class="chip good">League: ${esc((social.leagues || []).find(L => L.id === r.leagueId)?.name || 'league round')}</span> ` : ''}${esc(dt.name)} · ${c.ids.length} players${isMulti() ? ` · ${R().groupN || 2} groups` : ''}${R().teamMode === 'teams' ? ` · ${teamsOf(c.ids).length} teams` : ''} · ${done === 18 ? 'all 18 in' : done ? 'thru ' + done : 'not started'}</p></div>
+      <p class="hint" style="margin:2px 0 0">${r.leagueId ? `<span class="chip good">League: ${esc((social.leagues || []).find(L => L.id === r.leagueId)?.name || 'league round')}</span> ` : ''}${esc(dt.name)} · ${c.ids.length} players${isMulti() ? ` · ${R().groupN || 2} groups` : ''}${R().teamMode === 'teams' ? ` · ${teamsOf(c.ids).length} teams` : ''} · ${done === 18 ? 'all 18 in' : done ? 'thru ' + done : HOLES.some(h => c.ids.some(i => gross(i, h) != null)) ? 'in progress' : 'not started'}</p></div>
       ${inShared === 'score' ? '' : r.cup ? '<button class="ghost" data-act="editCup">Edit Cup</button>' : '<button class="ghost" data-act="editSetup">Edit Setup</button>'}</div>
     <div class="seg" role="tablist" aria-label="Round view">${seg.map(([k, l]) =>
       `<button role="tab" aria-selected="${roundMode === k}" class="${roundMode === k ? 'on' : ''}" data-act="rmode" data-m="${k}">${l}</button>`).join('')}</div>
   </section>
   ${body}
-  ${inShared ? '' : `<section class="card">
-    <h3>Share This Round</h3>
-    <p class="hint" style="margin:2px 0 10px">Text a link. It opens in any browser, no app or account needed, and updates the moment a score goes in.</p>
-    ${roundLinkErr ? `<p class="warn" style="margin:0 0 8px">${esc(roundLinkErr)}</p>` : ''}
-    ${cloud.user ? `<div class="links">
-      <div><b>Viewer</b><span class="hint">Watch the scorecard and games</span><button data-act="shareLink" data-k="view">Share</button></div>
-      <div><b>Score keeper</b><span class="hint">Can enter scores</span><button data-act="shareLink" data-k="score">Share</button></div>
-      <div><b>Editor</b><span class="hint">Scores, plus players, games and course</span><button data-act="shareLink" data-k="edit">Share</button></div>
-    </div><p class="hint" style="margin:8px 0 0">Anyone with a link can do what it allows, so send each one only to your group.${R().liveId ? ' <button class="linkish" data-act="resetLinks">Reset Links</button>' : ''}</p>`
-    : '<a class="btn pri" href="#account">Sign In to Share Links</a>'}
+  ${inShared ? '' : `<section class="card row">
+    <div style="flex:1 1 220px"><h3>Share the Scorecard</h3><p class="hint" style="margin:2px 0 0">Anyone with the link can follow along live, no app or account needed. To let someone enter scores, tick <b>Allowed to edit scores</b> for them on the Players step. Only you can change the games and setup.</p>
+      ${roundLinkErr ? `<p class="warn" style="margin:6px 0 0">${esc(roundLinkErr)}</p>` : ''}</div>
+    <div class="row end">${cloud.user ? '<button class="pri" data-act="shareLink" data-k="view">Share Scorecard</button>' : '<a class="btn pri" href="#account">Sign In to Share</a>'}</div>
   </section>`}
   ${inShared ? '' : `<section class="card row">
     <div style="flex:1 1 220px"><h3>Done Playing?</h3><p class="hint" style="margin:2px 0 0">Finish saves the round to your history and season money. Discard throws the scores away.</p></div>
